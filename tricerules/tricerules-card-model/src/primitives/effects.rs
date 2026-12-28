@@ -2864,6 +2864,20 @@ pub enum SpellEffectKind {
         #[serde(default)]
         capture_exile_cohort: Option<ExiledCohortId>,
     },
+    /// "Exile a card at random from your graveyard." The bound result is the exiled card, or empty
+    /// when the graveyard has none. Tersa Lightshatter and Advanced Reconstruction.
+    ExileRandomGraveyardCard,
+    /// "You may play that card this turn": the controller may play each card the bound exile
+    /// instruction put into exile, for its normal costs and at its normal times. A card that has
+    /// since left exile gets no permission (CR 400.7). Tersa Lightshatter, Advanced Reconstruction;
+    /// [`Self::ExileTopWithPlayPermission`] is the one-instruction form for a library's top cards.
+    AllowPlayingExiledCards {
+        #[serde(
+            default,
+            skip_serializing_if = "ExilePlayPermissionDuration::is_default"
+        )]
+        duration: ExilePlayPermissionDuration,
+    },
     /// Return the surviving captured incarnations, simultaneously under their owners' control.
     ReturnExiledCohortToOwnersBattlefield {
         cohort_id: ExiledCohortId,
@@ -4972,6 +4986,16 @@ impl SpellEffectKind {
                 damaged_player: Some(PlayerRecipient::TargetedPlayer { group_index, kind }),
                 ..
             }
+            // "Target player discards any number of cards, then draws that many cards" (Steal the
+            // Show). Both instructions bind the one player target.
+            | Self::Discard {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::Draw {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
             // "Target player investigates" (Panther Pounce).
             | Self::Investigate {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
@@ -6271,6 +6295,8 @@ impl SpellEffectKind {
             | SpellEffectKind::CastMadness { .. }
             | SpellEffectKind::SiegeDefeat
             | SpellEffectKind::ExileGraveyards { .. }
+            | SpellEffectKind::ExileRandomGraveyardCard
+            | SpellEffectKind::AllowPlayingExiledCards { .. }
             | SpellEffectKind::TakeExtraTurns { .. }
             | SpellEffectKind::ExtraLandPlaysThisTurn { .. }
             | SpellEffectKind::GainPlayerHexproofThisTurn
@@ -7280,6 +7306,8 @@ impl SpellEffectKind {
                 | Self::PutSelectedHandCardsOnLibraryTop
                 | Self::ChooseCard { .. }
                 | Self::PutMilledCardsIntoHand { .. }
+                | Self::ExileRandomGraveyardCard
+                | Self::AllowPlayingExiledCards { .. }
                 | Self::RevealCohort
                 | Self::ChooseCohortPartition { .. }
                 | Self::MoveCohortPartition { .. }

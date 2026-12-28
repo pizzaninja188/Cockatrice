@@ -979,3 +979,6 @@ mod issue_341_spell_cost_statics;
 
 #[path = "scenario/issue_567_replacement_order.rs"]
 mod issue_567_replacement_order;
+
+#[path = "scenario/issue_382_chosen_discards.rs"]
+mod issue_382_chosen_discards;

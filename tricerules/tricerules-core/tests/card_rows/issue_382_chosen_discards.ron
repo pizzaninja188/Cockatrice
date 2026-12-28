@@ -1,0 +1,130 @@
+// Discarding a chosen number of cards, then drawing that many (#382).
+[
+  (
+    name: "tersa lightshatter discards two of three cards and draws two",
+    setup: [
+      Hand(card: "tersa_lightshatter"),
+      Hand(card: "shock"),
+      Hand(card: "murder"),
+      Hand(card: "ornithopter"),
+    ],
+    play: [
+      Cast(card: "tersa_lightshatter"),
+      Pass,
+      Pass,
+      Rejected(Choose(["shock", "murder", "ornithopter"])),
+      Choose(["shock", "murder"]),
+      Expect([
+        InZone("shock", "Graveyard"),
+        InZone("murder", "Graveyard"),
+        InZone("ornithopter", "Hand"),
+        LibraryLost(0, 2),
+        LibraryLost(1, 0),
+        HandChange(0, -1),
+      ]),
+    ],
+  ),
+  (
+    name: "tersa lightshatter discards one card and draws one",
+    setup: [Hand(card: "tersa_lightshatter"), Hand(card: "shock"), Hand(card: "murder")],
+    play: [
+      Cast(card: "tersa_lightshatter"),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard"), InZone("murder", "Hand"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "tersa lightshatter has haste and can discard nothing to draw nothing",
+    setup: [Hand(card: "tersa_lightshatter"), Hand(card: "shock")],
+    play: [
+      Cast(card: "tersa_lightshatter"),
+      Pass,
+      Pass,
+      Choose([]),
+      Expect([InZone("shock", "Hand"), LibraryLost(0, 0), Has("tersa_lightshatter", Haste)]),
+      Attack(["tersa_lightshatter"]),
+      // Fewer than seven cards in the graveyard: the attack ability doesn't trigger.
+      Expect([StackSize(0)]),
+    ],
+  ),
+  (
+    name: "steal the show makes the target discard any number and draw that many",
+    setup: [
+      Hand(card: "steal_the_show"),
+      Hand(card: "shock"),
+      Hand(card: "murder", player: 1),
+      Hand(card: "serra_angel", player: 1),
+      Hand(card: "ornithopter", player: 1),
+    ],
+    play: [
+      Cast(card: "steal_the_show", modes: [(0, [Player(1)])]),
+      Pass,
+      Rejected(Choose(["shock"])),
+      Choose(["murder", "serra_angel", "ornithopter"]),
+      Expect([
+        InZone("murder", "Graveyard"),
+        InZone("serra_angel", "Graveyard"),
+        InZone("ornithopter", "Graveyard"),
+        InZone("shock", "Hand"),
+        LibraryLost(1, 3),
+        LibraryLost(0, 0),
+        HandChange(1, 0),
+        InZone("steal_the_show", "Graveyard"),
+      ]),
+    ],
+  ),
+  (
+    name: "steal the show target can discard nothing",
+    setup: [Hand(card: "steal_the_show"), Hand(card: "murder", player: 1)],
+    play: [
+      Cast(card: "steal_the_show", modes: [(0, [Player(1)])]),
+      Pass,
+      Choose([]),
+      Expect([InZone("murder", "Hand"), LibraryLost(1, 0), HandChange(1, 0)]),
+    ],
+  ),
+  (
+    name: "steal the show with both modes counts the cards just discarded but not itself",
+    setup: [
+      Hand(card: "steal_the_show"),
+      Hand(card: "shock"),
+      Hand(card: "murder"),
+      Hand(card: "ornithopter"),
+      Graveyard(card: "true_ancestry"),
+      // Neither counts: a creature card and the opponent's instant.
+      Graveyard(card: "grizzly_bears", name: "dead_bears"),
+      Graveyard(card: "shock", name: "theirs", player: 1),
+      Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      // The angel has toughness 4: a sorcery and two instants deal only 3.
+      Cast(card: "steal_the_show", modes: [(0, [Player(0)]), (1, [Object("serra_angel")])]),
+      Pass,
+      Choose(["shock", "murder"]),
+      Expect([
+        LibraryLost(0, 2),
+        InZone("ornithopter", "Hand"),
+        InZone("serra_angel", "Battlefield"),
+      ]),
+      Cast(card: "ornithopter"),
+      ResolveAll,
+    ],
+  ),
+  (
+    name: "steal the show damages a planeswalker for each instant and sorcery card",
+    setup: [
+      Hand(card: "steal_the_show"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "murder"),
+      Battlefield(card: "daretti,_scrap_savant", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "steal_the_show", modes: [(1, [Player(1)])])),
+      Cast(card: "steal_the_show", modes: [(1, [Object("daretti,_scrap_savant")])]),
+      ResolveAll,
+      Expect([Counters("daretti,_scrap_savant", Loyalty, 1)]),
+    ],
+  ),
+]

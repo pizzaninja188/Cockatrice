@@ -1,0 +1,48 @@
+// Oracle ID de403543-e61a-44fc-85e1-1e621d90ca8b; source checked 2026-12-27; no rulings.
+// CR 700.2 (choose one or both). The damage counts the graveyard after the first mode's discards
+// and while this spell is still on the stack (CR 608.2c, 608.2n).
+(
+  id: "steal_the_show",
+  name: "Steal the Show",
+  face_id: "steal_the_show",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "discard_draw",
+        presentation: OracleLines([2]),
+        program: Some((body: (steps: [
+          (id: "discard", bind: ["discarded"], kind: Perform(Discard(
+            who: TargetedPlayer(group_index: 0, kind: AnyPlayer), quantity: AnyNumber))),
+          (id: "draw", input: Some("discarded"), kind: Perform(Draw(
+            who: TargetedPlayer(group_index: 0, kind: AnyPlayer),
+            count: Count(BoundCardResultCount(aggregation: Total))))),
+        ]), target_bindings: [
+          (instruction_id: "discard", role: Target, target_group_index: 0),
+          (instruction_id: "draw", role: Target, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+      ),
+      (
+        mode_id: "damage",
+        presentation: OracleLines([3]),
+        program: Some((body: (steps: [
+          (id: "damage_target", kind: Perform(DamageTarget(
+            amount: Count(GraveyardCards(owners: Controller, filter: Some((any_of: Some([
+              (card_type: Some(Instant)), (card_type: Some(Sorcery)),
+            ]))))),
+            target: (any_of: Some([
+              (kind: Creature), (kind: AnyPermanent, permanent_types: [Planeswalker]),
+            ])),
+          ))),
+        ]), target_bindings: [
+          (instruction_id: "damage_target", role: Target, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+      ),
+    ],
+  ),
+)

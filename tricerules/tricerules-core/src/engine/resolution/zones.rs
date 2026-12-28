@@ -790,6 +790,62 @@ pub(in crate::engine) fn exile_library_card_face_up(
     Ok(())
 }
 
+fn exile_play_window(duration: ExilePlayPermissionDuration) -> &'static str {
+    match duration {
+        ExilePlayPermissionDuration::UntilEndOfRecipientNextTurn => {
+            "until the end of that player's next turn"
+        }
+        ExilePlayPermissionDuration::ThisTurn => "this turn",
+    }
+}
+
+/// Tersa Lightshatter: permission for the cards the bound instruction exiled that are still those
+/// objects in exile (CR 400.7).
+pub(super) fn allow_playing_exiled_cards(
+    cx: &mut EffectCx<'_>,
+    duration: ExilePlayPermissionDuration,
+) -> Result<EffectOutcome, EngineError> {
+    let state = &cx.engine.state;
+    let object_ids = cx
+        .previous_effect_result
+        .card_entries()
+        .iter()
+        .filter(|entry| {
+            state
+                .objects
+                .get(&entry.object_id)
+                .is_some_and(|object| object.zone == Zone::Exile)
+                && state.zone_change_generation.get(&entry.object_id)
+                    == Some(&entry.zone_change_generation)
+        })
+        .map(|entry| entry.object_id)
+        .collect::<Vec<_>>();
+    if object_ids.is_empty() {
+        return Ok(EffectOutcome::Continue);
+    }
+    let names = object_ids
+        .iter()
+        .map(|&id| object_display_name(state, cx.engine.registry, id))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let holder = cx.controller;
+    cx.engine.grant_exile_play_permission_group(
+        holder,
+        &object_ids,
+        cx.spell_label,
+        crate::state::ExilePlayPermissionGrant::printed(
+            ExilePlayPermissionScope::PlayCard,
+            duration.into(),
+        ),
+    )?;
+    cx.events.push(ev_log(format!(
+        "P{holder} may play {names} {} ({}).",
+        exile_play_window(duration),
+        cx.spell_label
+    )));
+    Ok(EffectOutcome::Continue)
+}
+
 pub(super) fn exile_top_with_play_permission(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -803,12 +859,7 @@ pub(super) fn exile_top_with_play_permission(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let window = match duration {
-        ExilePlayPermissionDuration::UntilEndOfRecipientNextTurn => {
-            "until the end of that player's next turn"
-        }
-        ExilePlayPermissionDuration::ThisTurn => "this turn",
-    };
+    let window = exile_play_window(duration);
     let count = cx.engine.resolve_amount(
         &count,
         AmountContext::for_stack_item(cx.top, cx.top.controller)
@@ -4473,6 +4524,24 @@ pub(super) fn exile_graveyards(
     } else {
         EffectOutcome::Continue
     })
+}
+
+/// Tersa Lightshatter: the engine picks, so nobody chooses or targets the card.
+pub(super) fn exile_random_graveyard_card(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    let state = &cx.engine.state;
+    let Some(index) = state.player_idx(cx.controller) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let cards = state.players[index]
+        .graveyard
+        .iter()
+        .copied()
+        .filter(|&object_id| state.is_card_object(object_id))
+        .collect::<Vec<_>>();
+    let chosen = choose_random_object_for_current_command(state, cx.controller, &cards);
+    exile_graveyard_cohort(cx, chosen.into_iter().collect(), None)
 }
 
 pub(super) fn return_exiled_cohort_to_owners_battlefield(

@@ -18404,6 +18404,90 @@ fn bound_card_result_count_rejects_unsafe_and_mismatched_shapes() {
 }
 
 #[test]
+fn targeted_player_draw_reads_only_that_targets_own_bound_discard() {
+    let fixture = |draw_who: &str, bindings: &str| {
+        format!(
+            r#"(id: "program_fixture", name: "Program Fixture", face_id: "program_fixture",
+                mana_cost: "{{0}}", types: ["Sorcery"],
+                targeting: Some((groups: [
+                    (min: 1, max: 1, effect_indices: []),
+                    (min: 1, max: 1, effect_indices: []),
+                ])),
+                spell_program: Some((body: (steps: [
+                    (id: "discard", bind: ["discarded"], kind: Perform(Discard(
+                        who: TargetedPlayer(group_index: 0, kind: AnyPlayer), quantity: AnyNumber))),
+                    (id: "draw", input: Some("discarded"), kind: Perform(Draw(who: {draw_who},
+                        count: Count(BoundCardResultCount(aggregation: Total))))),
+                    (id: "damage", kind: Perform(DamageTarget(
+                        amount: 1, target: (kind: Creature)))),
+                ]), target_bindings: [
+                    (instruction_id: "discard", role: Target, target_group_index: 0),
+                    (instruction_id: "damage", role: Target, target_group_index: 1),
+                    {bindings}
+                ])))"#
+        )
+    };
+    let target = "TargetedPlayer(group_index: 0, kind: AnyPlayer)";
+    let bound = r#"(instruction_id: "draw", role: Target, target_group_index: 0)"#;
+    crate::CardRegistry::from_chunks_and_tokens(&[&fixture(target, bound)], &[])
+        .expect("one player discards and draws");
+    for (label, definition) in [
+        ("controller draws", fixture("Controller", "")),
+        ("draw without its target binding", fixture(target, "")),
+        (
+            "draw naming another group",
+            fixture("TargetedPlayer(group_index: 1, kind: AnyPlayer)", bound),
+        ),
+        (
+            "draw of another player kind",
+            fixture(
+                "TargetedPlayer(group_index: 0, kind: OpponentPlayer)",
+                bound,
+            ),
+        ),
+        (
+            "two target players",
+            fixture(target, bound).replacen("max: 1", "max: 2", 1),
+        ),
+    ] {
+        assert!(
+            crate::CardRegistry::from_chunks_and_tokens(&[&definition], &[]).is_err(),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn permission_to_play_exiled_cards_requires_a_bound_exile_result() {
+    let allow = |input: &str| {
+        format!(
+            r#"(id: "allow", {input} kind: Perform(AllowPlayingExiledCards(duration: ThisTurn)))"#
+        )
+    };
+    let exile = r#"(id: "first", bind: ["result"], kind: Perform(ExileRandomGraveyardCard))"#;
+    let mill = r#"(id: "first", bind: ["result"], kind: Perform(Mill(count: 1)))"#;
+    let bound = allow(r#"input: Some("result"),"#);
+    let compile = |id: &str, first: &str, second: &str| {
+        ability_program_fixture(id, &format!("(steps: [{first}, {second}])"))
+    };
+    compile("exile_then_play", exile, &bound).expect("the exiled card may be played");
+    for (id, first, second) in [
+        ("unbound_permission", exile, allow("")),
+        ("milled_permission", mill, bound.clone()),
+    ] {
+        assert!(compile(id, first, &second).is_err(), "{id}");
+    }
+
+    for effect in ["ExileRandomGraveyardCard", "AllowPlayingExiledCards()"] {
+        let effect: super::SpellEffectKind = ron::from_str(effect).unwrap();
+        assert!(
+            effect.validate(EffectContext::Ability).is_err(),
+            "{effect:?}"
+        );
+    }
+}
+
+#[test]
 fn spell_program_rejects_non_controller_context_and_cross_object_choices() {
     let invalid_effects = [
         (

@@ -504,7 +504,7 @@ timing for playing the exiled card, and creates no permission when the library i
 Inferno uses this profile in its Delirium arm. Burning Curiosity and Clockwork
 Percussionist remain effect-list consumers of the same operation; Burning Curiosity's `count` is a
 `CastCost(...)` amount. Other Program recipients, counts, and ability contexts remain unsupported. Spell-face and modal-spell
-programs limit draw/discard recipients to `Controller`. Triggered ability programs may also use
+programs limit draw/discard recipients to `Controller` or a bound `TargetedPlayer`. Triggered ability programs may also use
 `AffectedPlayer` for a draw/discard recipient or as a `Choose` chooser when their trigger supplies
 that captured event-time player. For `Draw`, ability programs also admit
 `EachOtherPlayerThanAffectedPlayer`, anchored to the same required input; this recipient is not
@@ -2197,6 +2197,17 @@ nobody is asked when only one kind applies.
 "Mill six cards, then put all instant and sorcery cards from among them into your hand" binds the
 `Mill` result and passes it to `PutMilledCardsIntoHand(filter: ..)` (Gleam of Death). The filter must
 match only instant and sorcery cards.
+
+### Playing exiled cards, and a target player's discard
+
+"Exile a card at random from your graveyard. You may play that card this turn" (Tersa Lightshatter)
+binds `ExileRandomGraveyardCard` and passes the result to `AllowPlayingExiledCards(duration:
+ThisTurn)`. Without `duration` it lasts until the end of your next turn. Both are Program
+instructions. The permission does not yet read a targeted exile's result (Rooting Moloch).
+
+"Target player discards any number of cards, then draws that many cards" (Steal the Show) gives
+`Discard` and `Draw` the same `who: TargetedPlayer(..)`, with one `Target` binding each to that player
+group. The draw counts `BoundCardResultCount(aggregation: Total)`.
 
 ### Casting from opponents' graveyards during resolution
 

@@ -260,6 +260,7 @@ impl OperationResults {
             | E::Sacrifice { .. }
             | E::ChooseAndSacrifice { .. }
             | E::MoveGraveyardCards { .. }
+            | E::ExileRandomGraveyardCard
             | E::Destroy { .. }
             | E::DestroyAll { .. }
             | E::DestroyTargets { .. }

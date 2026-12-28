@@ -624,6 +624,10 @@ pub(super) fn execute_effect(
             linked_exile_id,
             capture_exile_cohort,
         )?,
+        SpellEffectKind::ExileRandomGraveyardCard => zones::exile_random_graveyard_card(cx)?,
+        SpellEffectKind::AllowPlayingExiledCards { duration } => {
+            zones::allow_playing_exiled_cards(cx, duration)?
+        }
         SpellEffectKind::ExilePermanents { subjects } => zones::exile_permanents(cx, &subjects)?,
         SpellEffectKind::ReturnExiledCohort { controller } => {
             zones::return_exiled_cohort(cx, controller)?

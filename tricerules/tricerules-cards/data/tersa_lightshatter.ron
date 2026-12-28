@@ -1,0 +1,37 @@
+// Oracle ID 9918eb7b-054e-4b1c-afc7-1163ab642d50; source and rulings checked 2026-12-27.
+// CR 603.4: the attack trigger checks for seven cards when it would trigger and again as it
+// resolves. CR 601.3b, 305.1: the exiled card is played for its normal costs and at its normal times.
+(
+  id: "tersa_lightshatter",
+  name: "Tersa Lightshatter",
+  face_id: "tersa_lightshatter",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Orc", "Wizard"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  keywords: [Haste],
+  triggered_abilities: [
+    (
+      ability_id: "enters_discard_draw",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "discard", bind: ["discarded"], kind: Perform(Discard(quantity: UpTo(2)))),
+        (id: "draw", input: Some("discarded"),
+          kind: Perform(Draw(count: Count(BoundCardResultCount(aggregation: Total))))),
+      ]))),
+    ),
+    (
+      ability_id: "attack_exile_random",
+      presentation: OracleLines([3]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(7))),
+      program: Some((body: (steps: [
+        (id: "exile", bind: ["exiled"], kind: Perform(ExileRandomGraveyardCard)),
+        (id: "allow_play", input: Some("exiled"),
+          kind: Perform(AllowPlayingExiledCards(duration: ThisTurn))),
+      ]))),
+    ),
+  ],
+)

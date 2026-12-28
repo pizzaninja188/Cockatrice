@@ -1835,6 +1835,17 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
             },
             ProgramTargetRole::Target,
         )
+        | (
+            SpellEffectKind::Discard {
+                who: PlayerRecipient::TargetedPlayer { .. },
+                ..
+            }
+            | SpellEffectKind::Draw {
+                who: PlayerRecipient::TargetedPlayer { .. },
+                ..
+            },
+            ProgramTargetRole::Target,
+        )
         | (SpellEffectKind::CounterTargetSpell { .. }, ProgramTargetRole::Spell)
         | (SpellEffectKind::ReturnTargetSpellToOwnersHand { .. }, ProgramTargetRole::Spell)
         | (SpellEffectKind::CounterTargetAbility, ProgramTargetRole::StackAbility)
@@ -3638,10 +3649,13 @@ fn project_bound_card_result_filter(
             CardResultAction::Discard,
             match who {
                 PlayerRecipient::Controller => RelativePlayerSet::Controller,
-                PlayerRecipient::EachPlayer => RelativePlayerSet::All,
+                // A targeted player's result holds only that player's cards.
+                PlayerRecipient::EachPlayer | PlayerRecipient::TargetedPlayer { .. } => {
+                    RelativePlayerSet::All
+                }
                 _ => {
                     return Err(
-                        "BoundCardResultCount requires a Controller or EachPlayer DiscardResult"
+                        "BoundCardResultCount requires a Controller, EachPlayer or TargetedPlayer DiscardResult"
                             .into(),
                     );
                 }
@@ -3771,6 +3785,12 @@ fn validate_program_draw_result_count_input(
         .get(input.0 as usize)
         .ok_or_else(|| "Program Draw card-result input slot is unavailable".to_string())?;
     let (expected_who, expected_players) = match profile {
+        // "Target player discards ..., then draws that many": the drawer must be the same target.
+        ProgramBoundResultAggregation::Total
+            if matches!(who, PlayerRecipient::TargetedPlayer { .. }) =>
+        {
+            (*who, RelativePlayerSet::All)
+        }
         ProgramBoundResultAggregation::Total => {
             (PlayerRecipient::Controller, RelativePlayerSet::Controller)
         }
@@ -5109,6 +5129,15 @@ fn compile_operation(
                 }
 
                 effect.validate(context)?;
+                if matches!(who, PlayerRecipient::TargetedPlayer { .. }) {
+                    chosen_single_target_group(
+                        &instruction.id,
+                        &compiler.target_references,
+                        compiler.targeting,
+                        ProgramTargetRole::Target,
+                        "Draw by a targeted player",
+                    )?;
+                }
                 validate_program_draw_recipient(
                     *who,
                     context,
@@ -5503,7 +5532,18 @@ fn compile_operation(
                         quantity,
                         super::DiscardQuantity::AnyNumber | super::DiscardQuantity::All
                     );
-                if !player_set_discard && !spell_each_player_discard {
+                let targeted_discard = matches!(who, PlayerRecipient::TargetedPlayer { .. });
+                if targeted_discard {
+                    // Resolution reads one player from the group.
+                    chosen_single_target_group(
+                        &instruction.id,
+                        &compiler.target_references,
+                        compiler.targeting,
+                        ProgramTargetRole::Target,
+                        "Discard by a targeted player",
+                    )?;
+                }
+                if !player_set_discard && !spell_each_player_discard && !targeted_discard {
                     validate_program_recipient(*who, context, "Discard recipient")?;
                 }
                 let optional_payment = matches!(quantity, super::DiscardQuantity::OptionalExact(_));
@@ -5902,6 +5942,26 @@ fn compile_operation(
                             .into(),
                     );
                 }
+                Ok(Vec::new())
+            }
+            SpellEffectKind::ExileRandomGraveyardCard => Ok(vec![ResultType::CardResultCohort {
+                action: CardResultAction::Exile,
+                who: PlayerRecipient::Controller,
+                cardinality: Cardinality {
+                    min: 0,
+                    max: Some(1),
+                },
+            }]),
+            SpellEffectKind::AllowPlayingExiledCards { .. } => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::CardResultCohort {
+                            action: CardResultAction::Exile,
+                            ..
+                        }
+                    )
+                })?;
                 Ok(Vec::new())
             }
             SpellEffectKind::PutSelectedHandCardsOnLibraryTop => {
@@ -7298,7 +7358,10 @@ fn validate_program_draw_recipient(
     {
         return Ok(());
     }
-    if recipient == PlayerRecipient::ProgramInputPlayers {
+    if matches!(
+        recipient,
+        PlayerRecipient::ProgramInputPlayers | PlayerRecipient::TargetedPlayer { .. }
+    ) {
         return Ok(());
     }
     validate_program_recipient(recipient, context, "Draw recipient")
