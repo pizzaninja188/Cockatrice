@@ -12,10 +12,11 @@ pub(super) fn is_memory_jar_discard_replacement(stack: &ParkedStackResolution) -
 }
 
 impl GameEngine {
-    /// A begun target-hand-discard Program cannot be reassigned after its target leaves. Retire
-    /// only its uncommitted hand-choice or Library of Leng transaction with an empty typed result;
-    /// completed discard batches continue through their existing receipt path.
-    pub(super) fn reconcile_departed_target_hand_discard_program(
+    /// A begun choice from one player's hand cannot be reassigned after that player leaves, whoever
+    /// is choosing. Retire only its uncommitted hand choice or Library of Leng transaction with an
+    /// empty result, so the resolving spell or ability finishes without them (CR 800.4a); completed
+    /// discard batches continue through their existing receipt path.
+    pub(super) fn reconcile_departed_hand_choice(
         &mut self,
         events: &mut Vec<rv1::RuledEvent>,
     ) -> Result<bool, EngineError> {
@@ -23,8 +24,8 @@ impl GameEngine {
             return Ok(false);
         };
         let target = match &pending.continuation {
-            ResolutionContinuation::HandChoice { stack, hand_choice }
-                if !hand_choice.program_selection && self.is_target_hand_discard_program(stack) =>
+            ResolutionContinuation::HandChoice { hand_choice, .. }
+                if !hand_choice.program_selection =>
             {
                 hand_choice.affected_player
             }
@@ -50,6 +51,29 @@ impl GameEngine {
                 }
                 first.player
             }
+            // The same discard from an ordinary effect list.
+            ResolutionContinuation::DiscardReplacement { stack }
+                if stack.program().is_none() && !is_memory_jar_discard_replacement(stack) =>
+            {
+                match self.state.pending_replacement_event.as_ref() {
+                    Some(PendingReplacementEvent::Discard(batch))
+                        if matches!(
+                            batch.completion,
+                            crate::state::DiscardCompletion::Ordinary
+                        ) =>
+                    {
+                        match batch.cards.first() {
+                            Some(first)
+                                if batch.cards.iter().all(|card| card.player == first.player) =>
+                            {
+                                first.player
+                            }
+                            _ => return Ok(false),
+                        }
+                    }
+                    _ => return Ok(false),
+                }
+            }
             _ => return Ok(false),
         };
         let target_has_left = self
@@ -64,11 +88,11 @@ impl GameEngine {
             .state
             .pending_resolution
             .take()
-            .expect("the targeted hand-discard pending choice was checked above");
+            .expect("the pending hand choice was checked above");
         let stack = match pending.continuation {
             ResolutionContinuation::HandChoice { stack, .. }
             | ResolutionContinuation::DiscardReplacement { stack } => stack,
-            _ => unreachable!("the exact target-hand-discard continuation was checked above"),
+            _ => unreachable!("the hand-choice continuation was checked above"),
         };
         self.state.pending_replacement_event = None;
         let completed = self.resume_parked_stack_with_completion(

@@ -3269,6 +3269,9 @@ Primitives this family uses that other cards can share:
 - `ChooseHandCards(action: Exile, ..., cast_permission: Some((mana: AnyType, cast_cost: ...)))` lets
   the controller cast the exiled card for as long as it remains exiled, optionally only when a cast
   cost was paid (Cruelclaw's Heist).
+- `ChooseHandCards(..., chooser: Controller, visibility: PublicReveal, reveals: Some(...))` is "target
+  player reveals N cards from their hand. You choose one of them": the player picks which N cards to
+  reveal, and you choose only among those (Klaw, Sonic Subjugator). Effect lists only, not Programs.
 - `AttachedModifier(..., remove_keywords: [Flying])` for "loses flying" (Starforged Sword). A later
   effect can still grant the keyword.
 - In a Program, a spell's `MoveGraveyardCards` to the battlefield binds the returned permanent.

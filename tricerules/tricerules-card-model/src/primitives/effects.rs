@@ -2990,6 +2990,12 @@ pub enum SpellEffectKind {
         /// The resolving controller may cast the exiled cards for as long as they remain exiled.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         cast_permission: Option<ExiledCardCastPermission>,
+        /// "Target player reveals N cards from their hand. You choose one of them": the affected
+        /// player first picks this many cards to reveal, and `chooser` then picks only among
+        /// those. The rest of the hand stays hidden. A hand no larger than N is revealed whole.
+        /// Klaw, Sonic Subjugator; also the shape of Blackmail and Mire's Toll.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        reveals: Option<Amount>,
     },
     /// Resolution-program-only private choice from the resolving controller's live hand.
     /// Unlike ChooseHandCards, this action does not move cards; it yields a generation-keyed
@@ -4759,14 +4765,16 @@ impl SpellEffectKind {
             }
             _ => None,
         };
-        // A created token's size is a second amount after its count; `next()` stays the count.
-        let token_size = match self {
+        // A created token's size and a partial hand reveal are second amounts after the count;
+        // `next()` stays the count.
+        let second = match self {
             Self::CreateTokens {
                 power_toughness, ..
             } => power_toughness.as_ref(),
+            Self::ChooseHandCards { reveals, .. } => reveals.as_ref(),
             _ => None,
         };
-        amount.into_iter().chain(token_size)
+        amount.into_iter().chain(second)
     }
 
     /// Inspect a conditional consumer without changing its outer result context.
@@ -8440,6 +8448,14 @@ impl SpellEffectKind {
                     amount.validate_effect(context)?;
                 }
                 self.validate_targeted_player_amount(amount)?;
+                if let Self::ChooseHandCards {
+                    reveals: Some(reveals),
+                    ..
+                } = self
+                {
+                    reveals.validate_effect(context)?;
+                    self.validate_targeted_player_amount(reveals)?;
+                }
             }
             SpellEffectKind::Investigate { count, who } => {
                 if count.references_targeted_player() {
@@ -8920,6 +8936,19 @@ impl SpellEffectKind {
                 action: HandCardAction::PutOntoBattlefield,
                 ..
             } => Err("ChooseHandCards supports only discard or exile actions".into()),
+            SpellEffectKind::ChooseHandCards {
+                reveals: Some(reveals),
+                chooser,
+                visibility,
+                ..
+            } if *chooser != HandCardChooser::Controller
+                || *visibility != HandChoiceVisibility::PublicReveal
+                || matches!(reveals, Amount::Fixed(0))
+                || reveals.card_result_filter().is_some()
+                || reveals.uses_bound_card_result_count() =>
+            {
+                Err("ChooseHandCards reveals requires a positive or counted number of cards, a public reveal and the controller choosing".into())
+            }
             // A random choice finishes without the parked choice that grants the permission.
             SpellEffectKind::ChooseHandCards {
                 action,
@@ -11312,6 +11341,31 @@ mod pupu_ufo_effect_validation_tests {
     }
 
     #[test]
+    fn a_partial_hand_reveal_requires_a_public_controller_choice() {
+        let parse = |fields: &str| -> SpellEffectKind {
+            ron::from_str(&format!(
+                "ChooseHandCards(action: Discard, count: 1, target: (kind: AnyPlayer), {fields})"
+            ))
+            .expect("effect parses")
+        };
+        let valid = "chooser: Controller, visibility: PublicReveal, reveals: Some(3)";
+        assert_eq!(parse(valid).validate(EffectContext::Spell), Ok(()));
+        for invalid in [
+            "chooser: Controller, visibility: PublicReveal, reveals: Some(0)",
+            "chooser: Controller, reveals: Some(3)",
+            "visibility: PublicReveal, reveals: Some(3)",
+            "chooser: Random, visibility: PublicReveal, reveals: Some(3)",
+            "chooser: Controller, visibility: PublicReveal, \
+             reveals: Some(Count(CardsMatchingResult(filter: (source: PreviousEffect, action: Discard, players: Controller))))",
+        ] {
+            assert!(
+                parse(invalid).validate(EffectContext::Spell).is_err(),
+                "{invalid}"
+            );
+        }
+    }
+
+    #[test]
     fn generic_hand_targeting_cannot_use_the_battlefield_entry_action() {
         let effect = SpellEffectKind::ChooseHandCards {
             action: HandCardAction::PutOntoBattlefield,
@@ -11322,6 +11376,7 @@ mod pupu_ufo_effect_validation_tests {
             optional: true,
             visibility: HandChoiceVisibility::PrivateLook,
             cast_permission: None,
+            reveals: None,
         };
         assert_eq!(
             effect.validate(EffectContext::Spell),

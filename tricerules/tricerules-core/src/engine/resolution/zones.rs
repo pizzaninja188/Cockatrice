@@ -1925,6 +1925,7 @@ pub(super) fn choose_hand_cards(
         optional,
         visibility,
         cast_permission,
+        reveals,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -1937,11 +1938,10 @@ pub(super) fn choose_hand_cards(
                 .is_none_or(|condition| cx.top.cast_cost_condition_matches(condition))
         })
         .map(|permission| permission.mana);
-    let count = cx.engine.resolve_amount(
-        &count,
-        AmountContext::for_stack_item(cx.top, cx.top.controller)
-            .with_previous_effect_result(cx.previous_effect_result),
-    );
+    let amount_context = AmountContext::for_stack_item(cx.top, cx.top.controller)
+        .with_previous_effect_result(cx.previous_effect_result);
+    let count = cx.engine.resolve_amount(&count, amount_context);
+    let reveals = reveals.map(|reveals| cx.engine.resolve_amount(&reveals, amount_context));
     let Some(target) = cx
         .targets
         .first()
@@ -1956,7 +1956,7 @@ pub(super) fn choose_hand_cards(
         HandCardChoiceSpec {
             count,
             chooser,
-            card_filter: card_filter.as_ref(),
+            card_filter,
             eligible_override: None,
             optional,
             visibility,
@@ -1966,6 +1966,7 @@ pub(super) fn choose_hand_cards(
             entry_tapped: false,
             entry_attacking: None,
             cast_permission,
+            reveals,
         },
     )
 }
@@ -2060,90 +2061,72 @@ pub(super) fn put_permanent_from_hand(
             entry_tapped: tapped,
             entry_attacking: tapped_and_attacking,
             cast_permission: None,
+            reveals: None,
         },
     )
 }
 
-struct HandCardChoiceSpec<'a> {
-    count: u32,
-    chooser: HandCardChooser,
-    card_filter: Option<&'a CardTypeFilter>,
-    eligible_override: Option<Vec<ObjectId>>,
-    optional: bool,
-    visibility: HandChoiceVisibility,
-    action: HandCardAction,
-    put_prompt: Option<&'a str>,
-    entry_cause: Option<TriggerUseKey>,
-    entry_tapped: bool,
-    entry_attacking: Option<ZoneCardFilter>,
-    cast_permission: Option<ManaSpendPermission>,
+pub(in crate::engine) struct HandCardChoiceSpec {
+    pub(in crate::engine) count: u32,
+    pub(in crate::engine) chooser: HandCardChooser,
+    pub(in crate::engine) card_filter: Option<CardTypeFilter>,
+    pub(in crate::engine) eligible_override: Option<Vec<ObjectId>>,
+    pub(in crate::engine) optional: bool,
+    pub(in crate::engine) visibility: HandChoiceVisibility,
+    pub(in crate::engine) action: HandCardAction,
+    pub(in crate::engine) put_prompt: Option<&'static str>,
+    pub(in crate::engine) entry_cause: Option<TriggerUseKey>,
+    pub(in crate::engine) entry_tapped: bool,
+    pub(in crate::engine) entry_attacking: Option<ZoneCardFilter>,
+    pub(in crate::engine) cast_permission: Option<ManaSpendPermission>,
+    /// The affected player reveals only this many cards, and the chooser picks among those.
+    pub(in crate::engine) reveals: Option<u32>,
 }
 fn choose_hand_cards_for_player(
     cx: &mut EffectCx<'_>,
     affected_player: PlayerId,
-    spec: HandCardChoiceSpec<'_>,
+    spec: HandCardChoiceSpec,
 ) -> Result<EffectOutcome, EngineError> {
-    let HandCardChoiceSpec {
-        count,
-        chooser,
-        card_filter,
-        eligible_override,
-        optional,
-        visibility,
-        action,
-        put_prompt,
-        entry_cause,
-        entry_tapped,
-        entry_attacking,
-        cast_permission,
-    } = spec;
-    let controller = cx.controller;
-    let top = cx.top;
-    let spell_label = cx.spell_label;
-    let parked_stack = cx.parked_stack();
-    let engine = &mut *cx.engine;
-    let events = &mut *cx.events;
-    let Some(pi) = engine.state.player_idx(affected_player) else {
+    let Some(player_index) = cx.engine.state.player_idx(affected_player) else {
         return Ok(EffectOutcome::Continue);
     };
-    let hand = engine.state.players[pi].hand.clone();
-    let eligible: Vec<ObjectId> = eligible_override.unwrap_or_else(|| {
-        hand.iter()
-            .copied()
-            .filter(|object_id| {
-                card_matches_type_filter(&engine.state, engine.registry, *object_id, card_filter)
-            })
-            .collect()
-    });
-
-    if visibility == HandChoiceVisibility::PublicReveal
-        && (count == 0 || eligible.is_empty() || chooser == HandCardChooser::Random)
-    {
-        events.extend(super::super::reveals::reveal_cards(
-            &engine.state,
-            engine.registry,
-            &hand,
-            top.id,
-            spell_label,
-        ));
-        if !hand.is_empty() {
-            events.push(ev_log(format!(
-                "P{affected_player} reveals: {}.",
-                hand.iter()
-                    .map(|&oid| object_display_name(&engine.state, engine.registry, oid))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )));
+    let hand = cx.engine.state.players[player_index].hand.clone();
+    match spec.reveals {
+        // No cards are revealed, so there is nothing to choose.
+        Some(0) => return Ok(EffectOutcome::Continue),
+        Some(reveals) if (reveals as usize) < hand.len() => {
+            return Ok(park_hand_reveal_choice(
+                cx,
+                affected_player,
+                &hand,
+                reveals,
+                spec,
+            ));
         }
+        // CR 609.3: a player with no more cards than that reveals the whole hand.
+        _ => {}
     }
 
-    // "Discards X cards" with X = 0 asks for nothing.
-    if count == 0 {
-        return Ok(EffectOutcome::Continue);
-    }
-
-    if chooser == HandCardChooser::Random {
-        let chosen_count = (count as usize).min(eligible.len());
+    if spec.chooser == HandCardChooser::Random {
+        let eligible = eligible_hand_cards(cx.engine, &hand, &spec);
+        if spec.visibility == HandChoiceVisibility::PublicReveal {
+            reveal_hand_cards(
+                cx.engine,
+                cx.events,
+                affected_player,
+                &hand,
+                cx.top.id,
+                cx.spell_label,
+            );
+        }
+        if spec.count == 0 {
+            return Ok(EffectOutcome::Continue);
+        }
+        let action = spec.action;
+        let spell_label = cx.spell_label;
+        let engine = &mut *cx.engine;
+        let events = &mut *cx.events;
+        let chosen_count = (spec.count as usize).min(eligible.len());
         if chosen_count == 0 {
             events.push(ev_log(format!(
                 "P{affected_player} has no eligible cards to {} ({spell_label}).",
@@ -2157,12 +2140,12 @@ fn choose_hand_cards_for_player(
                 && engine.has_discard_library_replacement(affected_player)
             {
                 let batch = engine.start_discard_replacements(
-                    ParkedStackResolution::dedicated(top.clone()),
+                    ParkedStackResolution::dedicated(cx.top.clone()),
                     selected
                         .iter()
                         .map(|oid| (affected_player, *oid, crate::state::DiscardCause::Effect))
                         .collect(),
-                    visibility == HandChoiceVisibility::PublicReveal,
+                    spec.visibility == HandChoiceVisibility::PublicReveal,
                 )?;
                 events.extend(batch.events);
                 return Ok(EffectOutcome::Suspended);
@@ -2187,13 +2170,203 @@ fn choose_hand_cards_for_player(
         return Ok(EffectOutcome::Continue);
     }
 
+    let stack = cx.parked_stack();
+    Ok(
+        match offer_hand_choice(
+            cx.engine,
+            cx.events,
+            stack,
+            cx.spell_label,
+            cx.controller,
+            affected_player,
+            &hand,
+            spec,
+        ) {
+            Some(_) => EffectOutcome::Continue,
+            None => EffectOutcome::Suspended,
+        },
+    )
+}
+
+fn eligible_hand_cards(
+    engine: &GameEngine,
+    shown: &[ObjectId],
+    spec: &HandCardChoiceSpec,
+) -> Vec<ObjectId> {
+    spec.eligible_override.clone().unwrap_or_else(|| {
+        shown
+            .iter()
+            .copied()
+            .filter(|object_id| {
+                card_matches_type_filter(
+                    &engine.state,
+                    engine.registry,
+                    *object_id,
+                    spec.card_filter.as_ref(),
+                )
+            })
+            .collect()
+    })
+}
+
+fn hand_card_generations(engine: &GameEngine, cards: &[ObjectId]) -> Vec<(ObjectId, u64)> {
+    cards
+        .iter()
+        .map(|object_id| {
+            let generation = engine.state.zone_change_generation.get(object_id);
+            (*object_id, generation.copied().unwrap_or(0))
+        })
+        .collect()
+}
+
+/// Reveal hand cards to every player when no pending choice will present them.
+fn reveal_hand_cards(
+    engine: &GameEngine,
+    events: &mut Vec<rv1::RuledEvent>,
+    player: PlayerId,
+    cards: &[ObjectId],
+    source_id: ObjectId,
+    source_name: &str,
+) {
+    events.extend(super::super::reveals::reveal_cards(
+        &engine.state,
+        engine.registry,
+        cards,
+        source_id,
+        source_name,
+    ));
+    if !cards.is_empty() {
+        events.push(ev_log(format!(
+            "P{player} reveals: {}.",
+            cards
+                .iter()
+                .map(|&oid| object_display_name(&engine.state, engine.registry, oid))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )));
+    }
+}
+
+/// Ask `affected_player` which `reveals` cards of a larger hand to reveal. This choice is private:
+/// the other cards stay hidden, and `finish_hand_choice` then offers only the picked cards to the
+/// controller.
+fn park_hand_reveal_choice(
+    cx: &mut EffectCx<'_>,
+    affected_player: PlayerId,
+    hand: &[ObjectId],
+    reveals: u32,
+    spec: HandCardChoiceSpec,
+) -> EffectOutcome {
+    let stack = cx.parked_stack();
+    let engine = &mut *cx.engine;
+    let source_id = cx.top.id;
+    let (candidate_card_ids, candidate_names) = candidate_identities(engine, hand);
+    let noun = if reveals == 1 { "card" } else { "cards" };
+    let prompt = format!("P{affected_player}: choose {reveals} {noun} from your hand to reveal.");
+    let choice_kind = custom::ChoiceKind::HandCards;
+    cx.events.push(rv1::RuledEvent {
+        ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
+            rv1::ResolutionChoiceRequired {
+                deciding_player_id: affected_player,
+                source_object_id: source_id,
+                prompt_text: prompt.clone(),
+                choice_kind: choice_kind as i32,
+                candidate_object_ids: hand.to_vec(),
+                candidate_card_ids,
+                candidate_names,
+                min: reveals,
+                max: reveals,
+                candidate_selectable: vec![true; hand.len()],
+                ..Default::default()
+            },
+        )),
+    });
+    cx.events.push(ev_log(prompt.clone()));
+    engine.state.pending_resolution = Some(PendingResolution::new_choice(
+        affected_player,
+        PendingResolutionPresentation {
+            source_object_id: source_id,
+            candidates: hand.to_vec(),
+            min: reveals,
+            max: reveals,
+            ordered: false,
+            unique_names: false,
+            prompt,
+            choice_kind,
+        },
+        ResolutionContinuation::HandChoice {
+            stack,
+            hand_choice: PendingHandChoice {
+                affected_player,
+                action: spec.action,
+                program_selection: false,
+                candidate_generations: hand_card_generations(engine, hand),
+                revealed: false,
+                entry_cause: None,
+                entry_tapped: false,
+                entry_attacking: None,
+                cast_permission: spec.cast_permission,
+                then_choose: Some(PendingRevealedHandChoice {
+                    count: spec.count,
+                    card_filter: spec.card_filter,
+                    optional: spec.optional,
+                }),
+            },
+        },
+    ));
+    EffectOutcome::Suspended
+}
+
+/// Offer a nonrandom choice among `shown`: a player's whole hand, or the part they picked to
+/// reveal. Returns the stack unparked when there is nothing to choose.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::engine) fn offer_hand_choice(
+    engine: &mut GameEngine,
+    events: &mut Vec<rv1::RuledEvent>,
+    stack: ParkedStackResolution,
+    source_name: &str,
+    controller: PlayerId,
+    affected_player: PlayerId,
+    shown: &[ObjectId],
+    spec: HandCardChoiceSpec,
+) -> Option<ParkedStackResolution> {
+    let source_id = stack.item.id;
+    let eligible = eligible_hand_cards(engine, shown, &spec);
+    let HandCardChoiceSpec {
+        count,
+        chooser,
+        optional,
+        visibility,
+        action,
+        put_prompt,
+        entry_cause,
+        entry_tapped,
+        entry_attacking,
+        cast_permission,
+        ..
+    } = spec;
+    if visibility == HandChoiceVisibility::PublicReveal && (count == 0 || eligible.is_empty()) {
+        reveal_hand_cards(
+            engine,
+            events,
+            affected_player,
+            shown,
+            source_id,
+            source_name,
+        );
+    }
+    // "Discards X cards" with X = 0 asks for nothing.
+    if count == 0 {
+        return Some(stack);
+    }
+
     let optional_battlefield_choice = optional && action == HandCardAction::PutOntoBattlefield;
     if eligible.is_empty() && !optional_battlefield_choice {
         events.push(ev_log(format!(
-            "P{affected_player} has no eligible cards to {} ({spell_label}).",
+            "P{affected_player} has no eligible cards to {} ({source_name}).",
             hand_action_verb(action)
         )));
-        return Ok(EffectOutcome::Continue);
+        return Some(stack);
     }
 
     let n = (eligible.len() as u32).min(count);
@@ -2216,8 +2389,8 @@ fn choose_hand_cards_for_player(
         HandCardChooser::Controller => custom::ChoiceKind::OpponentHand,
         HandCardChooser::Random => unreachable!("handled above"),
     };
-    let (candidate_card_ids, candidate_names) = candidate_identities(engine, &hand);
-    let candidate_selectable = hand
+    let (candidate_card_ids, candidate_names) = candidate_identities(engine, shown);
+    let candidate_selectable = shown
         .iter()
         .map(|object_id| eligible.contains(object_id))
         .collect();
@@ -2251,10 +2424,10 @@ fn choose_hand_cards_for_player(
                 candidate_token_identities: Vec::new(),
                 candidate_player_ids: Vec::new(),
                 deciding_player_id: deciding_player,
-                source_object_id: top.id,
+                source_object_id: source_id,
                 prompt_text: prompt.clone(),
                 choice_kind: choice_kind as i32,
-                candidate_object_ids: hand.clone(),
+                candidate_object_ids: shown.to_vec(),
                 candidate_card_ids,
                 candidate_names,
                 min,
@@ -2267,9 +2440,9 @@ fn choose_hand_cards_for_player(
                     super::super::reveals::reveal_choice(
                         &engine.state,
                         engine.registry,
-                        &hand,
-                        top.id,
-                        spell_label,
+                        shown,
+                        source_id,
+                        source_name,
                     )
                 } else {
                     None
@@ -2283,7 +2456,7 @@ fn choose_hand_cards_for_player(
     engine.state.pending_resolution = Some(PendingResolution::new_choice(
         deciding_player,
         PendingResolutionPresentation {
-            source_object_id: top.id,
+            source_object_id: source_id,
             candidates: eligible.clone(),
             min,
             max,
@@ -2293,34 +2466,22 @@ fn choose_hand_cards_for_player(
             choice_kind,
         },
         ResolutionContinuation::HandChoice {
-            stack: parked_stack.clone(),
+            stack,
             hand_choice: PendingHandChoice {
                 affected_player,
                 action,
                 program_selection: false,
-                candidate_generations: eligible
-                    .iter()
-                    .map(|object_id| {
-                        (
-                            *object_id,
-                            engine
-                                .state
-                                .zone_change_generation
-                                .get(object_id)
-                                .copied()
-                                .unwrap_or(0),
-                        )
-                    })
-                    .collect(),
+                candidate_generations: hand_card_generations(engine, &eligible),
                 revealed: visibility == HandChoiceVisibility::PublicReveal,
                 entry_cause,
                 entry_tapped,
                 entry_attacking,
                 cast_permission,
+                then_choose: None,
             },
         },
     ));
-    Ok(EffectOutcome::Suspended)
+    None
 }
 
 /// Ask the resolving controller to choose an exact-as-possible ordered cohort from their live
@@ -2426,6 +2587,7 @@ pub(super) fn select_hand_cards_for_program(
                 entry_tapped: false,
                 entry_attacking: None,
                 cast_permission: None,
+                then_choose: None,
             },
         },
     ));

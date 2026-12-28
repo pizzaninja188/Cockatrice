@@ -1,6 +1,14 @@
 use super::*;
 
 impl GameEngine {
+    fn stack_source_name(&self, stack: &ParkedStackResolution) -> String {
+        self.registry
+            .get(&stack.item.card_id)
+            .and_then(|definition| definition.face(stack.item.face_index))
+            .map(|face| face.name.to_string())
+            .unwrap_or_else(|| stack.item.card_id.clone())
+    }
+
     /// Resolve a chosen hand-card action after revalidating the complete cohort. Discard and
     /// direct exile deliberately share only this selection boundary; their semantic mutation
     /// paths stay distinct so discard triggers and replacement effects observe only true discards.
@@ -108,6 +116,45 @@ impl GameEngine {
             );
         }
 
+        if let Some(next) = &hand_choice.then_choose {
+            // The affected player has only picked what to reveal; the controller now chooses.
+            let mut events = Vec::new();
+            let source_name = self.stack_source_name(&stack);
+            let controller = stack.item.controller;
+            let completion = resolution::zones::offer_hand_choice(
+                self,
+                &mut events,
+                stack,
+                &source_name,
+                controller,
+                hand_choice.affected_player,
+                chosen,
+                resolution::zones::HandCardChoiceSpec {
+                    count: next.count,
+                    chooser: HandCardChooser::Controller,
+                    card_filter: next.card_filter,
+                    eligible_override: None,
+                    optional: next.optional,
+                    visibility: HandChoiceVisibility::PublicReveal,
+                    action: hand_choice.action,
+                    put_prompt: None,
+                    entry_cause: None,
+                    entry_tapped: false,
+                    entry_attacking: None,
+                    cast_permission: hand_choice.cast_permission,
+                    reveals: None,
+                },
+            );
+            return match completion {
+                Some(stack) => self.resume_parked_stack_with_completion(
+                    stack,
+                    OperationResults::default(),
+                    events,
+                ),
+                None => Ok(finish_with_events(self, events)),
+            };
+        }
+
         if hand_choice.action == HandCardAction::Discard
             && !chosen.is_empty()
             && self.has_discard_library_replacement(hand_choice.affected_player)
@@ -127,12 +174,7 @@ impl GameEngine {
                 hand_choice.revealed,
             );
         }
-        let card_name = self
-            .registry
-            .get(&stack.item.card_id)
-            .and_then(|definition| definition.face(stack.item.face_index))
-            .map(|face| face.name.to_string())
-            .unwrap_or_else(|| stack.item.card_id.clone());
+        let card_name = self.stack_source_name(&stack);
         let mut events = vec![];
         if hand_entry {
             if chosen.is_empty() {

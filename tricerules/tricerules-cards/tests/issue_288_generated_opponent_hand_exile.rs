@@ -34,6 +34,7 @@ fn issue_288_registers_exactly_the_reviewed_two_card_cohort() {
                             optional: false,
                             visibility: HandChoiceVisibility::PrivateLook,
                             cast_permission: None,
+                            reveals: None,
                         }]
                     )
                 })
@@ -87,6 +88,7 @@ fn issue_288_emits_exact_private_affected_player_exile_trigger() {
             optional,
             visibility,
             cast_permission,
+            reveals,
         } = &ability.effect[0]
         else {
             panic!("{id} must emit ChooseHandCards");
@@ -97,6 +99,7 @@ fn issue_288_emits_exact_private_affected_player_exile_trigger() {
         assert_eq!(*chooser, HandCardChooser::AffectedPlayer, "{id}");
         assert!(card_filter.is_none(), "{id}");
         assert!(cast_permission.is_none(), "{id}");
+        assert!(reveals.is_none(), "{id}");
         assert!(!*optional, "{id}");
         assert_eq!(*visibility, HandChoiceVisibility::PrivateLook, "{id}");
 

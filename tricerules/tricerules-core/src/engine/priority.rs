@@ -1376,7 +1376,7 @@ impl GameEngine {
         self.remove_departed_emblems(&departed_set);
         self.discard_departed_triggered_abilities();
         self.reindex_battlefield_control(events)?;
-        self.reconcile_departed_target_hand_discard_program(events)?;
+        self.reconcile_departed_hand_choice(events)?;
         let stranded: Vec<_> = self
             .state
             .objects

@@ -3501,6 +3501,17 @@ pub struct PendingHandChoice {
     pub entry_attacking: Option<tricerules_card_model::primitives::ZoneCardFilter>,
     /// The resolving controller may cast the exiled cards, spending mana this way.
     pub cast_permission: Option<tricerules_card_model::primitives::ManaSpendPermission>,
+    /// The affected player is only choosing which cards to reveal. The resolving controller then
+    /// makes this choice among them, and that second choice performs `action`.
+    pub then_choose: Option<PendingRevealedHandChoice>,
+}
+
+/// The controller's choice among the cards a player picked to reveal from their hand.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct PendingRevealedHandChoice {
+    pub count: u32,
+    pub card_filter: Option<CardTypeFilter>,
+    pub optional: bool,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]

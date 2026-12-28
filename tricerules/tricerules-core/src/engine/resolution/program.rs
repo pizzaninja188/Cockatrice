@@ -347,6 +347,7 @@ impl GameEngine {
                 optional: false,
                 visibility: HandChoiceVisibility::PrivateLook,
                 cast_permission: None,
+                reveals: None,
             } if target
                 == &(ObjectFilter {
                     kind: TargetKind::AnyPlayer,

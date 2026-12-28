@@ -28,6 +28,7 @@ pub(crate) fn is_private_affected_player_discard_profile(effect: &SpellEffectKin
         optional,
         visibility,
         cast_permission,
+        reveals,
     } = effect
     else {
         return false;
@@ -49,6 +50,7 @@ pub(crate) fn is_private_affected_player_discard_profile(effect: &SpellEffectKin
         && !*optional
         && *visibility == HandChoiceVisibility::PrivateLook
         && cast_permission.is_none()
+        && reveals.is_none()
 }
 
 /// Authored target declaration for one spell, mode, activated ability, or triggered ability.

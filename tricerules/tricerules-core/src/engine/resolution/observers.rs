@@ -445,7 +445,7 @@ impl GameEngine {
         if self.reconcile_pending_player_set_discard_departure(events, true)? {
             return Ok(true);
         }
-        if self.reconcile_departed_target_hand_discard_program(events)? {
+        if self.reconcile_departed_hand_choice(events)? {
             return Ok(true);
         }
         if self.reconcile_begun_discard_departure(events)? {
