@@ -997,3 +997,6 @@ mod issue_391_craft;
 
 #[path = "scenario/issue_393_becoming_a_copy.rs"]
 mod issue_393_becoming_a_copy;
+
+#[path = "scenario/issue_394_myriad_pools.rs"]
+mod issue_394_myriad_pools;

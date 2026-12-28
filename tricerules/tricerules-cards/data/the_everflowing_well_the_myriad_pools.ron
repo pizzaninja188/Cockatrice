@@ -1,0 +1,64 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 1f57a9f1-6b95-4395-bdf0-c5289b786ab1; the 2023-11-10 rulings checked 2026-12-28: the trigger
+// resolves before the spell, the target copies what is printed and the choices made while casting, an
+// {X} in its cost is 0, other effects and counters stay, and no enters ability applies.
+// CR 106.6 (mana that keeps its producer), 603.4, 701.27, 707.2.
+(
+  id: "the_everflowing_well_the_myriad_pools",
+  name: "The Everflowing Well // The Myriad Pools",
+  layout: Transform,
+  faces: [
+    (
+      name: "The Everflowing Well",
+      face_id: "the_everflowing_well",
+      mana_cost: "{2}{U}",
+      types: ["Artifact"],
+      supertypes: ["Legendary"],
+      triggered_abilities: [
+        (
+          ability_id: "enters",
+          presentation: OracleLines([1]),
+          trigger: WhenSelfEntersBattlefield,
+          effect: [Mill(count: 2), Draw(count: 2)],
+        ),
+        (
+          ability_id: "descend_8",
+          presentation: OracleLines([2]),
+          trigger: AtBeginningOfUpkeep(player: Controller),
+          intervening_if: Some(Quantity(
+            count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))),
+            min: Some(8),
+          )),
+          effect: [ChangeSourceFace(action: Transform)],
+        ),
+      ],
+    ),
+    (
+      name: "The Myriad Pools",
+      face_id: "the_myriad_pools",
+      mana_cost: "",
+      types: ["Artifact", "Land"],
+      supertypes: ["Legendary"],
+      activated_abilities: [(
+        ability_id: "mana",
+        presentation: OracleLines([2]),
+        costs: [Tap],
+        effect: [ProduceMana(options: [(u: 1)])],
+      )],
+      triggered_abilities: [(
+        ability_id: "copy_spell",
+        presentation: OracleLines([3]),
+        trigger: WheneverPlayerCastsSpell(
+          caster: Controller,
+          filter: (card_type: Some(NonlandPermanent), mana_from_source: true),
+        ),
+        effect: [BecomeCopy(
+          subject: Chosen((kind: AnyPermanent, controller: You, excluded_objects: [Source])),
+          copied: TriggeringSpell,
+          duration: UntilEndOfTurn,
+        )],
+        targeting: Some((groups: [(min: 0, max: 1, effect_indices: [0])])),
+      )],
+    ),
+  ],
+)

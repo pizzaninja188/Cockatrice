@@ -1,0 +1,68 @@
+// The Everflowing Well // The Myriad Pools (#394). The scenario module issue_394_myriad_pools.rs
+// covers the back face's copying trigger, which reads the mana spent on a spell.
+[
+  (
+    name: "the everflowing well mills two cards, then draws two",
+    setup: [
+      Hand(card: "the_everflowing_well_the_myriad_pools"),
+      LibraryTop(card: "shock"),
+      LibraryTop(card: "sol_ring"),
+      LibraryTop(card: "hill_giant"),
+      LibraryTop(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "the_everflowing_well_the_myriad_pools", mana: "{2}{U}"),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Graveyard"),
+        InZone("hill_giant", "Graveyard"),
+        InZone("sol_ring", "Hand"),
+        InZone("shock", "Hand"),
+        LibraryLost(0, 4),
+      ]),
+    ],
+  ),
+  (
+    name: "the everflowing well transforms on your upkeep with eight permanent cards in your graveyard",
+    setup: [
+      Battlefield(card: "the_everflowing_well_the_myriad_pools"),
+      Graveyard(card: "island"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "serra_angel"),
+    ],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Upkeep"),
+      Expect([StackSize(1)]),
+      Rejected(Activate(source: "the_everflowing_well_the_myriad_pools", ability: 1)),
+      ResolveAll,
+      Activate(source: "the_everflowing_well_the_myriad_pools", ability: 1),
+      Expect([StackSize(0), Tapped("the_everflowing_well_the_myriad_pools")]),
+    ],
+  ),
+  (
+    name: "the everflowing well stays with seven permanent cards and an instant in your graveyard",
+    setup: [
+      Battlefield(card: "the_everflowing_well_the_myriad_pools"),
+      Graveyard(card: "island"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "shock"),
+    ],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Expect([StackSize(0)]),
+      Rejected(Activate(source: "the_everflowing_well_the_myriad_pools", ability: 1)),
+    ],
+  ),
+]
