@@ -1,0 +1,30 @@
+// Oracle a63eb744-71c4-447d-9372-c3a734f022c5; no rulings (checked 2026-12-27).
+// CR 608.2c/h: count the Lessons once, before the private look. This spell is still on the stack
+// then, so it does not count itself (CR 608.2n). CR 121.5: not drawing.
+(
+  id: "accumulate_wisdom",
+  name: "Accumulate Wisdom",
+  face_id: "accumulate_wisdom",
+  mana_cost: "{1}{U}",
+  types: ["Instant", "Lesson"],
+  spell_program: Some((body: (steps: [
+    (id: "lesson_gate",
+     kind: If(
+       condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(3)),
+       yes: (steps: [
+         (id: "take_three",
+          kind: Perform(LookChooseToHand(
+            count: 3, min: 3, max: 3,
+            reveal: false, bottom_order: Chosen,
+          ))),
+       ]),
+       no: (steps: [
+         (id: "take_one",
+          kind: Perform(LookChooseToHand(
+            count: 3, min: 1,
+            reveal: false, bottom_order: Chosen,
+          ))),
+       ]),
+     )),
+  ]))),
+)

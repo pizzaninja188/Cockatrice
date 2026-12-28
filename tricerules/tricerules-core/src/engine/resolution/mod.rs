@@ -8781,11 +8781,6 @@ mod attached_subject_tests {
 
     #[test]
     fn authoring_accumulate_wisdom_selects_one_complete_library_operation() {
-        let registry = Box::leak(Box::new(CardRegistry::from_chunks_and_tokens(&[
-            r#"(id: "forest", name: "Forest", face_id: "forest", types: ["Basic", "Land", "Forest"])"#,
-            r#"(id: "lesson_fixture", name: "Lesson fixture", face_id: "lesson_fixture", mana_cost: "{U}", types: ["Sorcery", "Lesson"])"#,
-            r#"(id: "accumulate_fixture", name: "Accumulate fixture", face_id: "accumulate_fixture", mana_cost: "{U}", types: ["Sorcery", "Lesson"], spell_program: Some((body: (steps: [(id: "lesson_threshold", bind: [], input: None, kind: If(condition: Quantity(count: GraveyardCards(owners: Controller, filter: Some((required_subtypes: ["Lesson"]))), min: Some(3), max: None), yes: (steps: [(id: "take_three", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 3, max: 3, reveal: false, bottom_order: Chosen)))], yields: []), no: (steps: [(id: "take_one", bind: [], input: None, kind: Perform(LookChooseToHand(count: 3, min: 1, max: 1, reveal: false, bottom_order: Chosen)))], yields: [])))], yields: []))))"#,
-        ], &[]).unwrap()));
         for (lessons, owner) in [(2, 0), (3, 0), (3, 1)] {
             for size in 0..=3 {
                 let mut engine = GameEngine::new(
@@ -8797,9 +8792,8 @@ mod attached_subject_tests {
                     true,
                 )
                 .unwrap();
-                engine.registry = registry;
                 for _ in 0..lessons {
-                    let oid = add_battlefield_object(&mut engine, owner, "lesson_fixture");
+                    let oid = add_battlefield_object(&mut engine, owner, "airbending_lesson");
                     move_object_to_zone(
                         &mut engine.state,
                         engine.registry,
@@ -8809,7 +8803,7 @@ mod attached_subject_tests {
                     )
                     .unwrap();
                 }
-                let source = add_battlefield_object(&mut engine, 0, "accumulate_fixture");
+                let source = add_battlefield_object(&mut engine, 0, "accumulate_wisdom");
                 move_object_to_zone(
                     &mut engine.state,
                     engine.registry,
@@ -8820,7 +8814,7 @@ mod attached_subject_tests {
                 .unwrap();
                 let mut item = triggered_item(source, 0);
                 item.id = source;
-                item.card_id = "accumulate_fixture".into();
+                item.card_id = "accumulate_wisdom".into();
                 item.ability_text = None;
                 item.source_permanent_id = None;
                 item.ability_index = None;
@@ -8843,11 +8837,11 @@ mod attached_subject_tests {
                 };
                 let owners = engine
                     .compiled_resolution_program_owners(&item)
-                    .expect("inspect Accumulate fixture Program owners")
+                    .expect("inspect Accumulate Wisdom Program owners")
                     .expect("the fixture uses an authored Program");
                 let program = engine
                     .begin_program_run(&item, owners)
-                    .expect("start the Accumulate fixture Program");
+                    .expect("start the Accumulate Wisdom Program");
                 engine
                     .run_program_with_previous(
                         &item,
@@ -8872,7 +8866,7 @@ mod attached_subject_tests {
                     rv1::ChoiceKind::LibraryLook
                 );
                 // Flipping the threshold after parking cannot select another library operation.
-                let moved = add_battlefield_object(&mut engine, 0, "lesson_fixture");
+                let moved = add_battlefield_object(&mut engine, 0, "airbending_lesson");
                 move_object_to_zone(
                     &mut engine.state,
                     engine.registry,

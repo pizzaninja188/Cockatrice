@@ -1,0 +1,29 @@
+// Oracle c15cad77-e70f-42cc-a9f5-50e1fd8c9c96; no rulings (checked 2026-12-27).
+// CR 207.2c: threshold is an ability word. CR 608.2c: the graveyard is counted after the draw, so
+// the ability always triggers and only the discard depends on the count.
+(
+  id: "shoreline_looter",
+  name: "Shoreline Looter",
+  face_id: "shoreline_looter",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Rat", "Rogue"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    effect: [
+      Draw(count: 1),
+      Conditional(
+        condition: Quantity(count: GraveyardCards(owners: Controller), max: Some(6)),
+        effect: Discard(quantity: Exact(1)),
+      ),
+    ],
+  )],
+)
