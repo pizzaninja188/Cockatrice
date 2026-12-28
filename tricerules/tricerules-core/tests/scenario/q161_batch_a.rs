@@ -283,6 +283,76 @@ fn q161_canary_hardest_beastcaller_savant_haste_and_restricted_creature_mana() {
         .is_empty());
 }
 
+/// The Emperor of Palamecia is the noncreature opposite of Beastcaller Savant, and its restricted
+/// mana still counts toward the four mana its other ability asks for (CR 106.6).
+#[test]
+fn emperor_of_palamecia_mana_casts_only_noncreature_spells_and_counts_as_spent() {
+    let payment = |group, blue: bool| ManaSpendSelection {
+        restriction_group_id: group,
+        u: blue.into(),
+        r: (!blue).into(),
+        ..Default::default()
+    };
+    for (option, creature, spell, ordinary) in [
+        (
+            0,
+            "flying_men",
+            "tidings",
+            ManaGift {
+                u: 1,
+                c: 3,
+                ..Default::default()
+            },
+        ),
+        (
+            1,
+            "crazed_goblin",
+            "stoke_the_flames",
+            ManaGift {
+                r: 1,
+                c: 2,
+                ..Default::default()
+            },
+        ),
+    ] {
+        let mut engine = game(390_001 + u64::from(option), &[], &[]);
+        let emperor = inject_permanent_on_battlefield(
+            &mut engine,
+            0,
+            "the_emperor_of_palamecia_the_lord_master_of_hell",
+        );
+        let group = activate_mana_option(&mut engine, emperor, option);
+        let payment = payment(group, option == 0);
+
+        let illegal = cast_with_restricted(&mut engine, 0, creature, vec![], vec![payment]);
+        let hand_before = engine.state.players[0].hand.clone();
+        engine
+            .apply_scenario_command(0, &illegal)
+            .expect_err("the Emperor's mana cannot cast a creature spell");
+        assert_eq!(engine.state.players[0].hand, hand_before);
+        let held = engine.state.players[0].mana_pool.restricted_contributions();
+        assert_eq!(held.len(), 1);
+
+        let targets = if option == 0 {
+            vec![]
+        } else {
+            target_player(1)
+        };
+        give_mana(&mut engine, 0, ordinary);
+        let legal = cast_with_restricted(&mut engine, 0, spell, targets, vec![payment]);
+        engine
+            .apply_scenario_command(0, &legal)
+            .unwrap_or_else(|error| panic!("cast {spell}: {error:?}"));
+        let held = engine.state.players[0].mana_pool.restricted_contributions();
+        assert!(held.is_empty());
+        resolve_entire_stack_two_player(&mut engine);
+        assert_eq!(
+            engine.state.objects[&emperor].counter_count(CounterKind::PlusOnePlusOne),
+            1
+        );
+    }
+}
+
 #[test]
 fn q161_canary_hardest_skittering_skirge_sacrifices_even_when_spell_is_countered() {
     let mut engine = game(161_030_002, &[], &[]);

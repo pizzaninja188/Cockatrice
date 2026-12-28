@@ -1,0 +1,80 @@
+[
+  (
+    name: "the emperor transforms at the third counter from big noncreature spells",
+    setup: [
+      Battlefield(card: "the_emperor_of_palamecia_the_lord_master_of_hell", name: "emperor"),
+      Hand(card: "divination"), Hand(card: "enormous_baloth"),
+      Hand(card: "tidings"), Hand(card: "stoke_the_flames", name: "stoke"),
+      Hand(card: "stoke_the_flames", name: "stoke2"), Hand(card: "stoke_the_flames", name: "stoke3"),
+    ],
+    play: [
+      // Three mana is too little, and a creature spell never counts.
+      Cast(card: "divination"),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      Cast(card: "enormous_baloth"),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      Expect([Counters("emperor", PlusOnePlusOne, 0)]),
+      // The ability resolves before the spell.
+      Cast(card: "stoke", targets: [Player(1)]),
+      Expect([StackSize(2)]),
+      Pass,
+      Expect([Counters("emperor", PlusOnePlusOne, 1), Life(1, 20), StackSize(1)]),
+      ResolveAll,
+      Cast(card: "stoke2", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Counters("emperor", PlusOnePlusOne, 2), PowerToughness("emperor", 4, 4)]),
+      // The back face is 3/3 before its three counters.
+      Cast(card: "stoke3", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Counters("emperor", PlusOnePlusOne, 3), PowerToughness("emperor", 6, 6)]),
+      // The back face has no spell trigger.
+      Cast(card: "tidings"),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      Expect([Counters("emperor", PlusOnePlusOne, 3), PowerToughness("emperor", 6, 6)]),
+    ],
+  ),
+  (
+    name: "the emperor's second waiting trigger adds a counter but doesn't transform it back",
+    setup: [
+      Battlefield(card: "the_emperor_of_palamecia_the_lord_master_of_hell", name: "emperor"),
+      Hand(card: "stoke_the_flames", name: "a"), Hand(card: "stoke_the_flames", name: "b"),
+      Hand(card: "stoke_the_flames", name: "c"), Hand(card: "stoke_the_flames", name: "d"),
+    ],
+    play: [
+      Cast(card: "a", targets: [Player(1)]),
+      Cast(card: "b", targets: [Player(1)]),
+      Cast(card: "c", targets: [Player(1)]),
+      Cast(card: "d", targets: [Player(1)]),
+      Expect([StackSize(8)]),
+      ResolveAll,
+      Expect([Counters("emperor", PlusOnePlusOne, 4), PowerToughness("emperor", 7, 7)]),
+    ],
+  ),
+  (
+    name: "the lord master of hell counts noncreature nonland cards in your graveyard",
+    setup: [
+      Battlefield(card: "the_emperor_of_palamecia_the_lord_master_of_hell", name: "emperor"),
+      Hand(card: "stoke_the_flames", name: "a"), Hand(card: "stoke_the_flames", name: "b"),
+      Hand(card: "stoke_the_flames", name: "c"),
+      Graveyard(card: "sol_ring"), Graveyard(card: "ornithopter"), Graveyard(card: "island"),
+      Graveyard(card: "grizzly_bears"), Graveyard(card: "shock", player: 1),
+    ],
+    play: [
+      Cast(card: "a", targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "b", targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "c", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 8)]),
+      // Three Stokes and Sol Ring.
+      Attack(["emperor"]),
+      Expect([StackSize(1)]),
+      Pass,
+      Expect([Life(0, 20), Life(1, 4)]),
+    ],
+  ),
+]
