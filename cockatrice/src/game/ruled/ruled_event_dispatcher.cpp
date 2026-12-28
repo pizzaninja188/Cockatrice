@@ -419,6 +419,9 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
             case ruled::v1::COST_CHOICE_ZONE_GRAVEYARD:
                 parsed.zone = RuledCostChoiceZone::Graveyard;
                 break;
+            case ruled::v1::COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD:
+                parsed.zone = RuledCostChoiceZone::BattlefieldOrGraveyard;
+                break;
             default:
                 parsed.zone = RuledCostChoiceZone::Battlefield;
                 break;

@@ -784,6 +784,9 @@ pub(super) fn activated_ability_info(
             AbilityCost::SacrificePermanent { count, .. } => {
                 format!("Sacrifice {count} permanents")
             }
+            AbilityCost::CraftMaterials(materials) => {
+                format!("Exile {} (craft)", materials.label())
+            }
             AbilityCost::ExileGraveyardCards { constraint, .. } => match constraint {
                 ObjectPaymentConstraint::ExactCount(count) => {
                     format!("Exile {count} graveyard cards")
@@ -1538,20 +1541,13 @@ pub(super) fn legal_ability_cost_choices(
                 filter,
                 exclude_source,
             } => {
-                let candidate_ids: Vec<ObjectId> = eng.state.players[player_idx]
-                    .graveyard
-                    .iter()
-                    .copied()
-                    .filter(|oid| !exclude_source || *oid != source)
-                    .filter(|oid| {
-                        super::card_predicates::zone_card_matches_filter(
-                            &eng.state,
-                            eng.registry,
-                            *oid,
-                            Some(filter),
-                        )
-                    })
-                    .collect();
+                let candidate_ids = ObjectPaymentComponent::announced_graveyard_exile(
+                    eng.payment_object_ref(source),
+                    *constraint,
+                    filter,
+                    *exclude_source,
+                )
+                .candidates(eng, player);
                 let (requirement, choice) = object_payment_choice(
                     eng,
                     cost_index,
@@ -1559,6 +1555,23 @@ pub(super) fn legal_ability_cost_choices(
                     rv1::CostChoiceKind::Exile,
                     candidate_ids,
                     *constraint,
+                );
+                requirements.push(requirement);
+                choices.push(choice);
+            }
+            AbilityCost::CraftMaterials(materials) => {
+                let candidate_ids = ObjectPaymentComponent::ExileCraftMaterials {
+                    materials: materials.clone(),
+                    source: eng.payment_object_ref(source),
+                }
+                .candidates(eng, player);
+                let (requirement, choice) = object_payment_choice(
+                    eng,
+                    cost_index,
+                    rv1::CostChoiceZone::BattlefieldOrGraveyard,
+                    rv1::CostChoiceKind::Exile,
+                    candidate_ids,
+                    ObjectPaymentConstraint::ExactCount(materials.count),
                 );
                 requirements.push(requirement);
                 choices.push(choice);
@@ -1658,20 +1671,13 @@ fn legal_spell_cost_choices(
                 filter,
                 exclude_source,
             } => {
-                let candidate_ids: Vec<ObjectId> = eng.state.players[player_idx]
-                    .graveyard
-                    .iter()
-                    .copied()
-                    .filter(|oid| !exclude_source || *oid != source)
-                    .filter(|oid| {
-                        super::card_predicates::zone_card_matches_filter(
-                            &eng.state,
-                            eng.registry,
-                            *oid,
-                            Some(filter),
-                        )
-                    })
-                    .collect();
+                let candidate_ids = ObjectPaymentComponent::announced_graveyard_exile(
+                    eng.payment_object_ref(source),
+                    *constraint,
+                    filter,
+                    *exclude_source,
+                )
+                .candidates(eng, player);
                 let (requirement, choice) = object_payment_choice(
                     eng,
                     cost_index,

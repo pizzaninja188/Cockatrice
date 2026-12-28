@@ -94,6 +94,12 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         /// A spell cast from the graveyard isn't one of the cards that pay for it.
         exclude_source: bool,
     },
+    /// CR 702.167a: craft materials among permanents the player controls and cards in their
+    /// graveyard, exiled together. The source is exiled by its own cost, so it is never one.
+    ExileCraftMaterials {
+        materials: tricerules_card_model::CraftMaterials,
+        source: rv1::CostObjectRef,
+    },
     /// Return one permanent to its owner's hand or exile it.
     MovePermanent {
         filter: PermanentPaymentFilter,
@@ -201,6 +207,21 @@ impl ObjectPaymentComponent {
             filter,
             exclude_source: true,
         })
+    }
+
+    /// The graveyard cohort an authored spell or ability cost exiles.
+    pub(in crate::engine) fn announced_graveyard_exile(
+        source: rv1::CostObjectRef,
+        constraint: ObjectPaymentConstraint,
+        filter: &ZoneCardFilter,
+        exclude_source: bool,
+    ) -> Self {
+        Self::ExileGraveyardCards {
+            constraint,
+            source,
+            filter: Some(filter.clone()),
+            exclude_source,
+        }
     }
 
     pub(in crate::engine) fn announced_tap(
@@ -320,19 +341,24 @@ impl ObjectPaymentComponent {
                 exclude_source,
                 ..
             } => {
-                object.zone == Zone::Graveyard
-                    && (!exclude_source || source.object_id != oid)
-                    && object.owner == player
-                    && engine
-                        .state
-                        .player_idx(player)
-                        .is_some_and(|index| engine.state.players[index].graveyard.contains(&oid))
-                    && super::super::card_predicates::zone_card_matches_filter(
-                        &engine.state,
-                        engine.registry,
-                        oid,
-                        filter.as_ref(),
-                    )
+                (!exclude_source || source.object_id != oid)
+                    && own_graveyard_card_matches(engine, player, oid, filter.as_ref())
+            }
+            Self::ExileCraftMaterials { materials, source } => {
+                source.object_id != oid
+                    && match object.zone {
+                        Zone::Battlefield => PermanentPaymentFilter::Announced {
+                            source: Some(source.object_id),
+                            filter: Box::new(materials.permanent_filter()),
+                        }
+                        .matches(engine, player, oid),
+                        _ => own_graveyard_card_matches(
+                            engine,
+                            player,
+                            oid,
+                            Some(&materials.graveyard_filter()),
+                        ),
+                    }
             }
             Self::Sacrifice {
                 filter,
@@ -397,11 +423,17 @@ impl ObjectPaymentComponent {
                 .filter(|oid| self.matches(engine, player, *oid))
                 .collect()
         } else {
+            let graveyard: &[ObjectId] = match self {
+                Self::ExileCraftMaterials { .. } => &engine.state.players[index].graveyard,
+                _ => &[],
+            };
             engine
                 .state
                 .players
                 .iter()
-                .flat_map(|p| p.battlefield.iter().copied())
+                .flat_map(|p| p.battlefield.iter())
+                .chain(graveyard)
+                .copied()
                 .filter(|oid| self.matches(engine, player, *oid))
                 .collect()
         }
@@ -421,6 +453,9 @@ impl ObjectPaymentComponent {
             Self::ExileGraveyardCards { constraint, .. } => {
                 engine.object_payment_selection_satisfies(*constraint, objects)
             }
+            Self::ExileCraftMaterials { materials, .. } => {
+                objects.len() == materials.count as usize
+            }
             _ => objects.len() == 1,
         };
         let candidates = self.candidates(engine, player);
@@ -439,6 +474,29 @@ impl ObjectPaymentComponent {
         }
         Ok(())
     }
+}
+
+fn own_graveyard_card_matches(
+    engine: &GameEngine,
+    player: PlayerId,
+    oid: ObjectId,
+    filter: Option<&ZoneCardFilter>,
+) -> bool {
+    engine
+        .state
+        .objects
+        .get(&oid)
+        .is_some_and(|object| object.zone == Zone::Graveyard && object.owner == player)
+        && engine
+            .state
+            .player_idx(player)
+            .is_some_and(|index| engine.state.players[index].graveyard.contains(&oid))
+        && super::super::card_predicates::zone_card_matches_filter(
+            &engine.state,
+            engine.registry,
+            oid,
+            filter,
+        )
 }
 
 impl PermanentPaymentFilter {
@@ -701,23 +759,13 @@ impl GameEngine {
                 owner: self.state.objects[&objects[0].object_id].owner,
                 destination,
             },
-            ObjectPaymentComponent::ExileGraveyardCards {
-                constraint,
-                source,
-                filter,
-                exclude_source,
-            } => CostDebit::ExileGroup {
+            component @ (ObjectPaymentComponent::ExileGraveyardCards { .. }
+            | ObjectPaymentComponent::ExileCraftMaterials { .. }) => CostDebit::ExileGroup {
                 objects: objects
                     .into_iter()
-                    .map(|object| {
-                        let owner = self.state.objects[&object.object_id].owner;
-                        (object.object_id, object.zone_change_generation, owner)
-                    })
+                    .map(|object| (object, self.state.objects[&object.object_id].owner))
                     .collect(),
-                constraint,
-                filter,
-                source: source.object_id,
-                exclude_source,
+                component: Box::new(component),
             },
             ObjectPaymentComponent::PutHandCardOnLibraryBottom { destination } => {
                 CostDebit::PutHandCardOnLibraryBottom {

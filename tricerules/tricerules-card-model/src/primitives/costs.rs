@@ -1,8 +1,8 @@
 //! Costs paid to activate abilities.
 
 use super::{
-    BattlefieldPermanentFilter, BeholdCriterion, GameCondition, ObjectFilter, TargetController,
-    TargetKind, ZoneCardFilter,
+    BattlefieldPermanentFilter, BeholdCriterion, CraftMaterials, GameCondition, ObjectFilter,
+    TargetController, TargetKind, ZoneCardFilter,
 };
 use crate::mana::ManaCost;
 use crate::{choice_fallback, AbilityPresentation, ChoiceId, ChoicePresentation};
@@ -193,6 +193,9 @@ pub enum AbilityCost {
         #[serde(default = "default_one", skip_serializing_if = "is_one")]
         count: u32,
     },
+    /// CR 702.167a: exile the materials of a craft ability "from among permanents you control
+    /// and/or cards in your graveyard". Only the exact craft ability may use this cost.
+    CraftMaterials(CraftMaterials),
     /// Exile exactly `count` matching cards from the activating player's graveyard. This is a
     /// selection cost, not targeting. Say Its Name excludes its own source object; Bearscape and
     /// Grim Lavamancer reuse the same bounded graveyard-cohort payment without source exclusion.
@@ -239,6 +242,7 @@ impl AbilityCost {
             | Self::ExileSelf
             | Self::SacrificeSelf
             | Self::SacrificePermanent { .. }
+            | Self::CraftMaterials(_)
             | Self::ExileGraveyardCards { .. } => false,
         }
     }
@@ -327,6 +331,7 @@ impl AbilityCost {
                 Err("permanent untap cost requires a positive count".into())
             }
             Self::UntapPermanents { filter, .. } => filter.validate_characteristic_constraints(),
+            Self::CraftMaterials(materials) => materials.validate(),
             Self::ExileGraveyardCards {
                 constraint, filter, ..
             } => {
@@ -400,7 +405,7 @@ pub struct CastCostGroupDef {
     pub options: Vec<CastCostOptionDef>,
 }
 
-fn default_one() -> u32 {
+pub(super) fn default_one() -> u32 {
     1
 }
 
@@ -408,7 +413,7 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-fn is_one(count: &u32) -> bool {
+pub(super) fn is_one(count: &u32) -> bool {
     *count == 1
 }
 

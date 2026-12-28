@@ -3,6 +3,8 @@
 
 #include "ruled_pending_cast.h"
 
+#include <optional>
+
 /// Payment candidates come from the preview; mana abilities additionally belong to the acting seat.
 [[nodiscard]] inline RuledTargetClickEligibility ruledPaymentCandidateEligibility(const RuledClientState &state,
                                                                                  quint32 oid,
@@ -36,12 +38,13 @@
 
 /// Same candidate and competing-cost receipts used by the payment click path. Hand candidates
 /// use engine slots, while already selected hand cards use stable physical IDs.
+/// An unknown generation (graveyard cards) is not compared.
 template <typename Pending>
 [[nodiscard]] inline RuledTargetClickEligibility ruledPendingCostCandidateEligibility(const Pending &pending,
                                                                                       RuledCostChoiceZone zone,
                                                                                       quint32 candidateId,
                                                                                       quint32 stableId,
-                                                                                      quint64 generation)
+                                                                                      std::optional<quint64> generation)
 {
     if (!pending.valid || !pending.waitingForCost) {
         return RuledTargetClickEligibility::NotTargeting;
@@ -50,9 +53,9 @@ template <typename Pending>
         return RuledTargetClickEligibility::Illegal;
     }
     const auto &choice = pending.costChoices.at(pending.nextCostChoice);
-    if (choice.zone != zone || !choice.candidateIds.contains(candidateId) ||
-        (choice.candidateGenerations.contains(candidateId) &&
-         choice.candidateGenerations.value(candidateId) != generation)) {
+    if (!ruledCostZoneAccepts(choice.zone, zone) || !choice.candidateIds.contains(candidateId) ||
+        (generation && choice.candidateGenerations.contains(candidateId) &&
+         choice.candidateGenerations.value(candidateId) != *generation)) {
         return RuledTargetClickEligibility::Illegal;
     }
     for (const auto &selected : pending.costSelections) {

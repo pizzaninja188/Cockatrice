@@ -5719,23 +5719,18 @@ pub(super) fn exile_source_then_return_transformed(
         }
         source_id
     };
-    let Some((owner, old_zone, card_id)) = cx
+    let Some((owner, old_zone)) = cx
         .engine
         .state
         .objects
         .get(&source_id)
-        .map(|object| (object.owner, object.zone, object.card_id.clone()))
+        .map(|object| (object.owner, object.zone))
     else {
         return Ok(EffectOutcome::Continue);
     };
     if (is_spell && old_zone != Zone::Stack) || (!is_spell && old_zone != Zone::Battlefield) {
         return Ok(EffectOutcome::Continue);
     }
-    let can_enter_transformed = cx.engine.registry.get(&card_id).is_some_and(|definition| {
-        definition.layout == Layout::Transform
-            && definition.face(1).is_some_and(CardFace::is_permanent)
-    });
-
     let object_label = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
     let zone_snapshot = cx.engine.snapshot_zone_event();
     let leave_event = (!is_spell)
@@ -5768,14 +5763,80 @@ pub(super) fn exile_source_then_return_transformed(
             })),
         });
     }
-    if !can_enter_transformed {
-        return Ok(EffectOutcome::Continue);
-    }
-
     let destination_controller = match controller {
         ReturnController::Owner => owner,
         ReturnController::AbilityController => cx.controller,
     };
+    return_exiled_card_transformed(
+        cx,
+        source_id,
+        object_label,
+        destination_controller,
+        entry_counters,
+    )
+}
+
+/// CR 702.167a: return the card this craft ability's own cost exiled. The payment receipt names
+/// both the permanent that was exiled and the object it became, so a card that has since left
+/// exile, or was never this ability's source, does not return (CR 400.7).
+pub(super) fn return_crafted_source(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
+    let Some(source_id) = cx.top.source_permanent_id else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let exiled_generation = cx.top.payment_result.cards.iter().find_map(|paid| {
+        (paid.object_id == source_id
+            && matches!(
+                paid.provenance,
+                crate::state::CardResultProvenance::CommittedMovement {
+                    input_zone: Zone::Battlefield,
+                    input_generation,
+                    actual_output_zone: Zone::Exile,
+                    ..
+                } if input_generation == cx.top.source_zone_change
+            ))
+        .then_some(paid.zone_change_generation)
+    });
+    let state = &cx.engine.state;
+    let Some(owner) = state
+        .objects
+        .get(&source_id)
+        .filter(|object| {
+            object.zone == Zone::Exile
+                && state.is_card_object(source_id)
+                && state.zone_change_generation.get(&source_id).copied() == exiled_generation
+        })
+        .map(|object| object.owner)
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let object_label = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
+    return_exiled_card_transformed(cx, source_id, object_label, owner, Vec::new())
+}
+
+/// Put a card in exile onto the battlefield with its back face up. CR 712.14a: a card that is not
+/// a transforming double-faced card with a permanent back face stays where it is.
+fn return_exiled_card_transformed(
+    cx: &mut EffectCx<'_>,
+    source_id: ObjectId,
+    object_label: String,
+    destination_controller: PlayerId,
+    entry_counters: Vec<tricerules_card_model::primitives::CounterPlacement>,
+) -> Result<EffectOutcome, EngineError> {
+    let Some(object) = cx.engine.state.objects.get(&source_id) else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let owner = object.owner;
+    let can_enter_transformed = cx
+        .engine
+        .registry
+        .get(&object.card_id)
+        .is_some_and(|definition| {
+            definition.layout == Layout::Transform
+                && definition.face(1).is_some_and(CardFace::is_permanent)
+        });
+    if !can_enter_transformed {
+        return Ok(EffectOutcome::Continue);
+    }
     let (entry_counters, entry_counter_placements) = entry_counter_instruction(
         cx.controller,
         entry_counter_source(cx),

@@ -13491,6 +13491,11 @@ TEST_F(RuledBatchTest, CastCostGraveyardAndExileObjectsArePrivateAndRoundTrip)
     auto *exiled = chosen->add_valid_exile_objects()->mutable_object();
     exiled->set_object_id(exileId);
     exiled->set_zone_change_generation(6);
+    // Craft materials: one choice over the battlefield and graveyard.
+    auto *materials = action->mutable_cost_choices()->add_choices();
+    materials->set_zone(ruled::v1::COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD);
+    materials->add_candidate_ids(graveyardId);
+    *materials->add_candidate_objects() = *candidate;
     ASSERT_TRUE(prepareIdentityBatch(batch));
     EXPECT_EQ(redactFor(batch, p2).legal_by_player().count(p1->getPlayerId()), 0u);
 
@@ -13503,6 +13508,10 @@ TEST_F(RuledBatchTest, CastCostGraveyardAndExileObjectsArePrivateAndRoundTrip)
     EXPECT_EQ(offer.options(0).maximum_x(), 3u);
     EXPECT_NE(offer.options(0).candidate_objects(0).object().object_id(), graveyardId);
     EXPECT_NE(offer.options(1).valid_exile_objects(0).object().object_id(), exileId);
+    const auto &material =
+        projected.legal_by_player().at(p1->getPlayerId()).hand_actions(0).cost_choices().choices(0);
+    EXPECT_NE(material.candidate_ids(0), graveyardId);
+    EXPECT_EQ(material.candidate_ids(0), material.candidate_objects(0).object().object_id());
 
     ruled::v1::RuledCommand command;
     auto *cast = command.mutable_cast_spell();
@@ -13510,7 +13519,10 @@ TEST_F(RuledBatchTest, CastCostGraveyardAndExileObjectsArePrivateAndRoundTrip)
     *cast->add_cast_cost_group_selections()->mutable_graveyard_objects()->add_objects() =
         offer.options(0).candidate_objects(0).object();
     *cast->add_cast_cost_group_selections()->mutable_exile_object() = offer.options(1).valid_exile_objects(0).object();
+    *cast->add_cost_selections()->mutable_public_objects()->add_objects() = material.candidate_objects(0).object();
     ASSERT_TRUE(canonicalizeClientCommand(p1->getPlayerId(), command));
+    EXPECT_EQ(cast->cost_selections(0).public_objects().objects(0).object_id(), graveyardId);
+    EXPECT_EQ(cast->cost_selections(0).public_objects().objects(0).zone_change_generation(), 4u);
     const auto &graveyard = cast->cast_cost_group_selections(0).graveyard_objects().objects(0);
     EXPECT_EQ(graveyard.object_id(), graveyardId);
     EXPECT_EQ(graveyard.zone_change_generation(), 4u);

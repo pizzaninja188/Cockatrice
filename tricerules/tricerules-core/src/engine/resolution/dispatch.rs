@@ -665,6 +665,7 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::ExileSourceThenReturnTransformed { .. } => {
             zones::exile_source_then_return_transformed(cx, effect)?
         }
+        SpellEffectKind::ReturnCraftedSource => zones::return_crafted_source(cx)?,
         effect @ (SpellEffectKind::ProduceMana { .. }
         | SpellEffectKind::ProduceManaFromOpponentLands { .. }
         | SpellEffectKind::ProduceManaForEach { .. }

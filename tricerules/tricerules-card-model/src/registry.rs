@@ -945,6 +945,7 @@ fn validate_scoped_granted_activation(ability: &crate::ActivatedAbilityDef) -> R
                 effect,
                 SpellEffectKind::ChangeSourceFace { .. }
                     | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
+                    | SpellEffectKind::ReturnCraftedSource
                     | SpellEffectKind::AttachSource { .. }
                     | SpellEffectKind::AuraAttach { .. }
             ) || effect.uses_attached_object_subject()
@@ -1253,9 +1254,9 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
             AbilityCost::Discard | AbilityCost::DiscardCard { .. } | AbilityCost::DiscardSelf => {
                 Some(CardResultAction::Discard)
             }
-            AbilityCost::ExileSelf | AbilityCost::ExileGraveyardCards { .. } => {
-                Some(CardResultAction::Exile)
-            }
+            AbilityCost::ExileSelf
+            | AbilityCost::CraftMaterials(_)
+            | AbilityCost::ExileGraveyardCards { .. } => Some(CardResultAction::Exile),
             AbilityCost::SacrificeSelf | AbilityCost::SacrificePermanent { .. } => {
                 Some(CardResultAction::Sacrifice)
             }
@@ -3970,7 +3971,8 @@ fn has_duplicant_imprint_producer(
 
 fn effect_returns_source_transformed(effect: &SpellEffectKind) -> bool {
     match effect {
-        SpellEffectKind::ExileSourceThenReturnTransformed { .. } => true,
+        SpellEffectKind::ExileSourceThenReturnTransformed { .. }
+        | SpellEffectKind::ReturnCraftedSource => true,
         SpellEffectKind::Conditional { effect, .. }
         | SpellEffectKind::ConditionalCastCost { effect, .. } => {
             effect_returns_source_transformed(effect)

@@ -984,7 +984,7 @@ void RuledPaymentUi::received()
                 game->getGameEventHandler()->ruled()->emitLocalLog(prompt);
                 emit actions->ruledAbilityCostPromptChanged();
                 emit actions->ruledGraveyardCostSelectionChanged(
-                    choice.zone == RuledCostChoiceZone::Graveyard, choice.min, 0);
+                    ruledCostZoneAccepts(choice.zone, RuledCostChoiceZone::Graveyard), choice.min, 0);
             }
             return;
         }

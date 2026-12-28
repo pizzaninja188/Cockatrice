@@ -2769,6 +2769,28 @@ corpus card with this cost.
 `SelfDoesntUntapDuringUntapStep` is the unconditional CR 502.3 untap-step exclusion (Farmstead
 Gleaner). Use `SelfDoesntUntapDuringUntapStepUnless(condition)` for "unless" exceptions.
 
+### Craft
+
+Craft (CR 702.167) is one activated ability with exactly this shape, on a `Transform` card with a
+permanent back face:
+
+```ron
+(
+  ability_id: "craft",
+  presentation: OracleLines([2]),
+  costs: [Mana("{3}{U}"), ExileSelf, CraftMaterials((required_subtype: Some("Island")))],
+  effect: [ReturnCraftedSource],
+  timing: SorcerySpeed,
+)
+```
+
+`CraftMaterials` names a `card_type`, a `required_subtype` or both, and a `count` (default 1). The
+player pays it from permanents they control and cards in their graveyard, in any mix, never with the
+source. It covers materials named without the word "card" (CR 702.167b); "one or more", several
+different materials, and back faces that mention the cards "used to craft" them (CR 702.167c) are not
+supported yet. `ReturnCraftedSource` returns the card under its owner's control only while it is still
+the object the cost exiled. Waterlogged Hulk is the analogue.
+
 ### Trigger-event "while" conditions
 
 "Whenever this creature attacks while saddled" and "Whenever this creature attacks while you

@@ -520,7 +520,9 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
             }
             candidateId = static_cast<quint32>(handSlot);
             stableId = static_cast<quint32>(card->getId());
-        } else if (choice.zone == RuledCostChoiceZone::Graveyard) {
+        } else if (choice.zone == RuledCostChoiceZone::Graveyard ||
+                   (choice.zone == RuledCostChoiceZone::BattlefieldOrGraveyard &&
+                    card->getZone()->getName() == ZoneNames::GRAVE)) {
             if (card->getZone()->getName() != ZoneNames::GRAVE ||
                 ownerPlayerId != actions->player->getPlayerInfo()->getId()) {
                 handler->emitLocalLog(RuledPlayerActions::tr("Choose a card from your graveyard."));
@@ -570,7 +572,7 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
             card->update();
             const auto progress = ruledPendingGraveyardCostSelectionProgress(actions->pendingRuledSpellCast);
             emit actions->ruledGraveyardCostSelectionChanged(
-                progress && progress->zone == RuledCostChoiceZone::Graveyard,
+                progress && ruledCostZoneAccepts(progress->zone, RuledCostChoiceZone::Graveyard),
                 static_cast<int>(progress ? progress->required : choice.min),
                 static_cast<int>(progress ? progress->selected : 0));
             return true;
@@ -621,7 +623,9 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
                     }
                     selectedId = static_cast<quint32>(handSlot);
                     stableId = static_cast<quint32>(card->getId());
-                } else if (choice.zone == RuledCostChoiceZone::Graveyard) {
+                } else if (choice.zone == RuledCostChoiceZone::Graveyard ||
+                   (choice.zone == RuledCostChoiceZone::BattlefieldOrGraveyard &&
+                    card->getZone()->getName() == ZoneNames::GRAVE)) {
                     if (card->getZone()->getName() != ZoneNames::GRAVE ||
                         ownerPlayerId != actions->player->getPlayerInfo()->getId()) {
                         handler->emitLocalLog(RuledPlayerActions::tr("Choose a card from your graveyard."));
@@ -637,7 +641,7 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
                     selectedId = handler->engineOidForCardId(ownerPlayerId, card->getId());
                     stableId = selectedId;
                 }
-                if (selectedId == 0 && choice.zone == RuledCostChoiceZone::Battlefield) {
+                if (selectedId == 0 && ruledCostZoneAccepts(choice.zone, RuledCostChoiceZone::Battlefield)) {
                     handler->emitLocalLog(RuledPlayerActions::tr("That permanent is not selectable yet."));
                     return;
                 }
@@ -691,7 +695,7 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
                     card->update();
                     const auto progress = ruledPendingGraveyardCostSelectionProgress(pending);
                     emit actions->ruledGraveyardCostSelectionChanged(
-                        progress && progress->zone == RuledCostChoiceZone::Graveyard,
+                        progress && ruledCostZoneAccepts(progress->zone, RuledCostChoiceZone::Graveyard),
                         static_cast<int>(progress ? progress->required : choice.min),
                         static_cast<int>(progress ? progress->selected : selectedCount));
                     return;
@@ -1504,7 +1508,7 @@ void RuledPaymentUi::continuePendingActivatedAbilityAfterChoice()
                 if (ruledCostUsesObjectRefs(choice)) {
                     const auto progress = ruledPendingGraveyardCostSelectionProgress(pending);
                     emit actions->ruledGraveyardCostSelectionChanged(
-                        progress && progress->zone == RuledCostChoiceZone::Graveyard,
+                        progress && ruledCostZoneAccepts(progress->zone, RuledCostChoiceZone::Graveyard),
                         static_cast<int>(progress ? progress->required : choice.min), 0);
                 }
                 return;

@@ -33,7 +33,7 @@ inline bool ruledCostUsesObjectRefs(RuledCostChoiceKind kind)
 
 inline bool ruledCostUsesObjectRefs(const RuledCostChoice &choice)
 {
-    return choice.zone == RuledCostChoiceZone::Graveyard || ruledCostUsesObjectRefs(choice.kind) ||
+    return ruledCostZoneAccepts(choice.zone, RuledCostChoiceZone::Graveyard) || ruledCostUsesObjectRefs(choice.kind) ||
            (choice.kind == RuledCostChoiceKind::Sacrifice && choice.max > 1) ||
            (choice.kind == RuledCostChoiceKind::RemoveCounters && choice.counterSourceId == 0);
 }
@@ -102,6 +102,10 @@ inline QString ruledCostSelectionPrompt(const RuledCostChoice &choice, const QSt
                 .arg(name);
     if (choice.zone == RuledCostChoiceZone::Graveyard)
         return tr("Choose %1 card(s) from your graveyard for %2.").arg(choice.min).arg(name);
+    if (choice.zone == RuledCostChoiceZone::BattlefieldOrGraveyard)
+        return tr("Choose %1 permanent(s) you control or card(s) in your graveyard to exile for %2.")
+            .arg(choice.min)
+            .arg(name);
     if (choice.kind == RuledCostChoiceKind::Blight)
         return tr("Blight %1: choose one creature you control for %2.").arg(choice.blightCount).arg(name);
     if (choice.kind == RuledCostChoiceKind::ReturnUnblockedAttacker)

@@ -14,8 +14,8 @@ use tricerules_core::state::{BlockingChoice, TurnStep, Zone};
 use tricerules_proto::ruled::v1::cast_cost_group_selection::SelectedObject;
 use tricerules_proto::ruled::v1::cost_selection::Selection;
 use tricerules_proto::ruled::v1::{
-    AbilitySourceZone, CostObjectRef, CostObjectRefs, CounterRemovalSelection, FaceUpProcedure,
-    PaymentMana, PaymentSelection, TargetRefKind,
+    AbilitySourceZone, CostChoiceZone, CostObjectRef, CostObjectRefs, CounterRemovalSelection,
+    FaceUpProcedure, PaymentMana, PaymentSelection, TargetRefKind,
 };
 
 #[derive(Debug, Deserialize)]
@@ -490,19 +490,19 @@ impl Run {
                 let targets = self.targets(&activate.targets);
                 let source = self.object(&activate.source);
                 let ability_key = (u64::from(source) << 32) | u64::from(activate.ability);
-                let counter_option =
-                    self.engine
-                        .initial_response_batch()
-                        .legal_by_player
-                        .get(&player)
-                        .and_then(|legal| legal.cost_choices_by_ability.get(&ability_key))
-                        .and_then(|costs| {
-                            let mut removals = costs.choices.iter().filter_map(|choice| {
-                                choice.counter_removal.as_ref()?.options.first()
-                            });
-                            removals.next().map(|option| option.option_id)
-                        })
-                        .unwrap_or(0);
+                let offer = self
+                    .engine
+                    .initial_response_batch()
+                    .legal_by_player
+                    .get(&player)
+                    .and_then(|legal| legal.cost_choices_by_ability.get(&ability_key))
+                    .cloned()
+                    .unwrap_or_default();
+                let counter_option = offer
+                    .choices
+                    .iter()
+                    .find_map(|choice| choice.counter_removal.as_ref()?.options.first())
+                    .map_or(0, |option| option.option_id);
                 let mut command =
                     activate_ability_for(&self.engine, source, activate.ability, targets);
                 if let Some(Cmd::ActivateAbility(ability)) = &mut command.cmd {
@@ -515,7 +515,20 @@ impl Run {
                     let costs = activate.costs.iter();
                     ability.cost_selections = costs
                         .map(|(index, name)| {
-                            self.ability_cost(source, counter_option, *index, self.object(name))
+                            let object = self.object(name);
+                            let either_zone = offer.choices.iter().any(|choice| {
+                                choice.cost_index == *index
+                                    && choice.zone() == CostChoiceZone::BattlefieldOrGraveyard
+                            });
+                            if either_zone {
+                                return CostSelection {
+                                    cost_index: *index,
+                                    selection: Some(Selection::PublicObjects(CostObjectRefs {
+                                        objects: vec![self.reference(object)],
+                                    })),
+                                };
+                            }
+                            self.ability_cost(source, counter_option, *index, object)
                         })
                         .collect();
                     if !activate.tap.is_empty() {

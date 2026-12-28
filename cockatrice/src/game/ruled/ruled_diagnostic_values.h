@@ -91,6 +91,8 @@ inline QJsonValue value(RuledCostChoiceZone v)
             return QStringLiteral("Battlefield");
         case RuledCostChoiceZone::Graveyard:
             return QStringLiteral("Graveyard");
+        case RuledCostChoiceZone::BattlefieldOrGraveyard:
+            return QStringLiteral("BattlefieldOrGraveyard");
     }
     return QJsonObject{{"unknown_enum_value", static_cast<int>(v)}};
 }

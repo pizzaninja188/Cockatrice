@@ -2547,6 +2547,10 @@ pub enum SpellEffectKind {
         #[serde(default)]
         entry_counters: Vec<CounterPlacement>,
     },
+    /// CR 702.167a: return the source card of a craft ability, which that ability's own cost
+    /// exiled, to the battlefield transformed under its owner's control. It stays in exile if it
+    /// is not a transforming double-faced card, and nothing happens if it has left exile.
+    ReturnCraftedSource,
     /// CR 603.7: create a one-shot delayed triggered ability that observes `subject`. The
     /// definition must use a delayed-only trigger condition. `subject: None` is reserved for a
     /// subjectless temporal observer. `affected_player` captures the exact player context needed
@@ -6247,6 +6251,7 @@ impl SpellEffectKind {
             | SpellEffectKind::RemoveAbilitiesAll { .. }
             | SpellEffectKind::ReturnTriggeredCard { .. }
             | SpellEffectKind::ExileSourceThenReturnTransformed { .. }
+            | SpellEffectKind::ReturnCraftedSource
             | SpellEffectKind::SacrificeObservedObjects
             | SpellEffectKind::ExileObservedObjects
             | SpellEffectKind::PhaseOutObservedObjects
@@ -7558,6 +7563,9 @@ impl SpellEffectKind {
         ) && context != EffectContext::Ability
         {
             return Err("ability-source battlefield entry requires an ability".into());
+        }
+        if context == EffectContext::Spell && matches!(self, SpellEffectKind::ReturnCraftedSource) {
+            return Err("only a craft ability returns its crafted source".into());
         }
         if let SpellEffectKind::CreateStaticEmblem {
             emblem_id,

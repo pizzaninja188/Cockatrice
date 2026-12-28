@@ -14,6 +14,7 @@
 #include "ruled_interaction_selection.h"
 
 #include <libcockatrice/utility/zone_names.h>
+#include <optional>
 
 void RuledTargetUi::emitPendingAbilityTargetSelectionCount(RuledPlayerActions *actions, const RuledClientState &state)
 {
@@ -194,7 +195,7 @@ RuledTargetClickEligibility RuledPlayerActions::ruledCardCostEligibility(CardIte
                                                      : RuledCostChoiceZone::Battlefield;
     quint32 id = 0;
     quint32 stableId = 0;
-    quint64 generation = 0;
+    std::optional<quint64> generation;
     if (zoneName == ZoneNames::HAND && owner == player->getPlayerInfo()->getId()) {
         const int slot = state->engineHandSlotForServerCard(owner, card->getId());
         if (slot >= 0) {
@@ -206,9 +207,9 @@ RuledTargetClickEligibility RuledPlayerActions::ruledCardCostEligibility(CardIte
                        : RuledTargetClickEligibility::NotTargeting;
         }
     } else if (zoneName == ZoneNames::GRAVE && owner == player->getPlayerInfo()->getId()) {
+        // The graveyard map is current, but carries no generation; the engine revalidates on submit.
         id = state->graveyardEngineOidForOwnedCard(owner, card->getId());
         stableId = id;
-        generation = state->abilitySourceGeneration(id);
     } else if (zoneName == ZoneNames::TABLE) {
         id = state->engineOidForCardId(owner, card->getId());
         stableId = id;

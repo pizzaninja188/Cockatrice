@@ -1221,6 +1221,8 @@ enum CostChoiceZone {
   COST_CHOICE_ZONE_HAND = 1;
   COST_CHOICE_ZONE_BATTLEFIELD = 2;
   COST_CHOICE_ZONE_GRAVEYARD = 3;
+  // CR 702.167a craft materials: permanents and graveyard cards offered as one choice.
+  COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD = 4;
 }
 
 // Semantic identity of an authored nonmana cost choice. Clients render from this value and never
@@ -2499,6 +2501,8 @@ message CostSelection {
     CostObjectRefs battlefield_objects = 5 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
     CounterRemovalSelection counter_removal = 6 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
     CounterRemovalGroupSelection counter_removal_group = 7 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+    // Answers COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD; the objects may be in either zone.
+    CostObjectRefs public_objects = 8 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   }
 }
 

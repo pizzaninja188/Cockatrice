@@ -461,7 +461,9 @@ inline void ruledWriteCounterRemoval(const RuledPendingCostSelection &selection,
 inline void ruledWriteCostObjectRefs(const RuledPendingCostSelection &selection, ruled::v1::CostSelection &command)
 {
     auto *objects = selection.zone == RuledCostChoiceZone::Graveyard ? command.mutable_graveyard_objects()
-                                                                     : command.mutable_battlefield_objects();
+                    : selection.zone == RuledCostChoiceZone::BattlefieldOrGraveyard
+                        ? command.mutable_public_objects()
+                        : command.mutable_battlefield_objects();
     for (int i = 0; i < selection.selectedIds.size(); ++i) {
         auto *object = objects->add_objects();
         object->set_object_id(selection.selectedIds.at(i));
@@ -476,7 +478,10 @@ inline bool ruledCostSelectionConflicts(const RuledCostChoice &choice,
                                         const RuledPendingCostSelection &already,
                                         quint32 id)
 {
-    if (already.costIndex == choice.costIndex || already.zone != choice.zone || !already.selectedIds.contains(id))
+    // Hand choices use physical card ids; every other zone uses engine object ids.
+    if (already.costIndex == choice.costIndex ||
+        (already.zone == RuledCostChoiceZone::Hand) != (choice.zone == RuledCostChoiceZone::Hand) ||
+        !already.selectedIds.contains(id))
         return false;
     const auto previous = std::find_if(choices.cbegin(), choices.cend(),
                                        [&already](const auto &entry) { return entry.costIndex == already.costIndex; });

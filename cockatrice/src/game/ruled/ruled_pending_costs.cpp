@@ -1329,8 +1329,7 @@ QString RuledPendingCast::pendingRuledAbilityCostPromptText() const
 bool RuledPendingCast::isAwaitingRuledGraveyardCostSelection() const
 {
     const bool abilityMulti = isAwaitingRuledAbilityCostSelection() &&
-                              (ability.costChoices.at(ability.nextCostChoice).zone == RuledCostChoiceZone::Graveyard ||
-                               ruledCostUsesObjectRefs(ability.costChoices.at(ability.nextCostChoice)));
+                              ruledCostUsesObjectRefs(ability.costChoices.at(ability.nextCostChoice));
     const bool spellTap =
         isAwaitingRuledSpellCostSelection() && ruledCostUsesObjectRefs(spell.costChoices.at(spell.nextCostChoice));
     return abilityMulti || spellTap;

@@ -19,6 +19,7 @@
 #include "game/ruled/ruled_client_state.h"
 #include "game/ruled/ruled_dev_command_parser.h"
 #include "game/ruled/ruled_event_dispatcher.h"
+#include "game/ruled/ruled_interaction_selection.h"
 #include "game/ruled/ruled_mana_pool_tracker.h"
 #include "game/ruled/ruled_payment_resume_policy.h"
 #include "game/ruled/ruled_pending_cast.h"
@@ -9675,6 +9676,62 @@ TEST(RuledPendingCostSelectionTest, GraveyardProgressCountsOnlyCurrentEngineCand
     EXPECT_FALSE(progress->confirmable);
     EXPECT_FALSE(ruledPendingGraveyardCostSelectionContains(pending, 500u));
     EXPECT_TRUE(ruledPendingGraveyardCostSelectionContains(pending, 501u));
+}
+
+TEST_F(RuledClientTest, CraftMaterialsAreOneChoiceOverTheBattlefieldAndGraveyard)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &costs = (*(*batch.mutable_legal_by_player())[kLocalPlayer].mutable_cost_choices_by_ability())[391];
+    costs.set_non_mana_costs_payable(true);
+    auto *choice = costs.add_choices();
+    choice->set_cost_index(2);
+    choice->set_zone(ruled::v1::COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD);
+    choice->set_kind(ruled::v1::COST_CHOICE_KIND_EXILE);
+    choice->set_min(2);
+    choice->set_max(2);
+    for (const auto &[objectId, generation] : std::array<std::pair<quint32, quint64>, 2>{{{501, 7}, {502, 9}}}) {
+        choice->add_candidate_ids(objectId);
+        auto *candidate = choice->add_candidate_objects();
+        candidate->mutable_object()->set_object_id(objectId);
+        candidate->mutable_object()->set_zone_change_generation(generation);
+    }
+    apply(batch);
+
+    PendingActivatedAbility pending;
+    pending.valid = true;
+    pending.waitingForCost = true;
+    pending.costChoices = state->abilityCostChoices(0, 391);
+    ASSERT_EQ(pending.costChoices.size(), 1);
+    ASSERT_EQ(pending.costChoices[0].zone, RuledCostChoiceZone::BattlefieldOrGraveyard);
+    EXPECT_TRUE(ruledCostNeedsConfirmation(pending.costChoices[0]));
+    const auto eligible = [&](RuledCostChoiceZone zone, quint32 oid, quint64 generation) {
+        return ruledPendingCostCandidateEligibility(pending, zone, oid, oid, generation);
+    };
+    EXPECT_EQ(eligible(RuledCostChoiceZone::Battlefield, 501, 7), RuledTargetClickEligibility::Legal);
+    // The client knows no generation for a graveyard card; it must still be painted as legal.
+    EXPECT_EQ(ruledPendingCostCandidateEligibility(pending, RuledCostChoiceZone::Graveyard, 502, 502, std::nullopt),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(eligible(RuledCostChoiceZone::Graveyard, 502, 9), RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(eligible(RuledCostChoiceZone::Graveyard, 502, 8), RuledTargetClickEligibility::Illegal);
+    EXPECT_EQ(eligible(RuledCostChoiceZone::Hand, 502, 9), RuledTargetClickEligibility::Illegal);
+
+    pending.costSelections = {{2, RuledCostChoiceZone::BattlefieldOrGraveyard, {501}, {7}}};
+    auto progress = ruledPendingGraveyardCostSelectionProgress(pending);
+    ASSERT_TRUE(progress);
+    EXPECT_FALSE(progress->confirmable);
+    // The prompt opens the graveyard, since a material may be there.
+    EXPECT_TRUE(ruledCostZoneAccepts(progress->zone, RuledCostChoiceZone::Graveyard));
+    pending.costSelections[0].selectedIds.append(502);
+    pending.costSelections[0].selectedGenerations.append(9);
+    progress = ruledPendingGraveyardCostSelectionProgress(pending);
+    ASSERT_TRUE(progress);
+    EXPECT_TRUE(progress->confirmable);
+
+    ruled::v1::CostSelection command;
+    ruledWriteCostObjectRefs(pending.costSelections[0], command);
+    ASSERT_EQ(command.public_objects().objects_size(), 2);
+    EXPECT_EQ(command.public_objects().objects(0).object_id(), 501u);
+    EXPECT_EQ(command.public_objects().objects(1).zone_change_generation(), 9u);
 }
 
 TEST(RuledPendingCostSelectionTest, TapPaymentProgressDoesNotRequestAGraveyardView)

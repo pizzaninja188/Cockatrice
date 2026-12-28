@@ -102,13 +102,11 @@ pub(super) enum CostDebit {
         owner: PlayerId,
         source_zone: AbilitySourceZone,
     },
-    /// All cards selected for one exile instruction leave simultaneously.
+    /// All objects selected for one exile instruction leave simultaneously. `component` is the
+    /// requirement they were selected for, checked again before the commit.
     ExileGroup {
-        objects: Vec<(ObjectId, u64, PlayerId)>,
-        constraint: ObjectPaymentConstraint,
-        filter: Option<ZoneCardFilter>,
-        source: ObjectId,
-        exclude_source: bool,
+        objects: Vec<(rv1::CostObjectRef, PlayerId)>,
+        component: Box<ObjectPaymentComponent>,
     },
     /// One authored sacrifice instruction, including singleton costs.
     SacrificeGroup {
@@ -1756,50 +1754,21 @@ impl GameEngine {
                             "graveyard-card cost requires generation-bound object references",
                         ));
                     };
-                    if !self.object_payment_selection_satisfies(*constraint, &selected.objects) {
-                        return Err(EngineError::Illegal(
-                            "graveyard-card selection does not satisfy its constraint",
-                        ));
-                    }
-                    let mut exiles = Vec::new();
+                    debits.push(self.plan_object_payment(
+                        player,
+                        ObjectPaymentComponent::announced_graveyard_exile(
+                            self.payment_object_ref(source_oid),
+                            *constraint,
+                            filter,
+                            *exclude_source,
+                        ),
+                        &selected.objects,
+                    )?);
                     for selected in &selected.objects {
-                        let oid = selected.object_id;
-                        if (*exclude_source && oid == source_oid)
-                            || !self.state.players[player_idx].graveyard.contains(&oid)
-                            || !super::super::card_predicates::zone_card_matches_filter(
-                                &self.state,
-                                self.registry,
-                                oid,
-                                Some(filter),
-                            )
-                        {
-                            return Err(EngineError::Illegal(
-                                "illegal graveyard-card cost selection",
-                            ));
-                        }
-                        let generation = self
-                            .state
-                            .zone_change_generation
-                            .get(&oid)
-                            .copied()
-                            .unwrap_or(0);
-                        if generation != selected.zone_change_generation {
-                            return Err(EngineError::Illegal(
-                                "stale graveyard-card cost selection",
-                            ));
-                        }
-                        if !consumed.insert(oid) {
+                        if !consumed.insert(selected.object_id) {
                             return Err(EngineError::Illegal("one object cannot pay two costs"));
                         }
-                        exiles.push((oid, generation, self.state.objects[&oid].owner));
                     }
-                    debits.push(CostDebit::ExileGroup {
-                        objects: exiles,
-                        constraint: *constraint,
-                        filter: Some(filter.clone()),
-                        source: source_oid,
-                        exclude_source: *exclude_source,
-                    });
                 }
             }
         }
@@ -2582,51 +2551,45 @@ impl GameEngine {
                             "graveyard-card cost requires generation-bound object references",
                         ));
                     };
-                    if !self.object_payment_selection_satisfies(*constraint, &selected.objects) {
-                        return Err(EngineError::Illegal(
-                            "graveyard-card selection does not satisfy its constraint",
-                        ));
-                    }
-                    let mut exiles = Vec::new();
+                    debits.push(self.plan_object_payment(
+                        player,
+                        ObjectPaymentComponent::announced_graveyard_exile(
+                            self.payment_object_ref(permanent_id),
+                            *constraint,
+                            filter,
+                            *exclude_source,
+                        ),
+                        &selected.objects,
+                    )?);
                     for selected in &selected.objects {
-                        let oid = selected.object_id;
-                        if (*exclude_source && oid == permanent_id)
-                            || !self.state.players[idx].graveyard.contains(&oid)
-                            || !super::super::card_predicates::zone_card_matches_filter(
-                                &self.state,
-                                self.registry,
-                                oid,
-                                Some(filter),
-                            )
-                        {
-                            return Err(EngineError::Illegal(
-                                "illegal graveyard-card cost selection",
-                            ));
-                        }
-                        if !consumed.insert(oid) {
+                        if !consumed.insert(selected.object_id) {
                             return Err(EngineError::Illegal("one object cannot pay two costs"));
                         }
-                        let generation = self
-                            .state
-                            .zone_change_generation
-                            .get(&oid)
-                            .copied()
-                            .unwrap_or(0);
-                        if generation != selected.zone_change_generation {
-                            return Err(EngineError::Illegal(
-                                "stale graveyard-card cost selection",
-                            ));
-                        }
-                        let object = &self.state.objects[&oid];
-                        exiles.push((oid, generation, object.owner));
                     }
-                    debits.push(CostDebit::ExileGroup {
-                        objects: exiles,
-                        constraint: *constraint,
-                        filter: Some(filter.clone()),
-                        source: permanent_id,
-                        exclude_source: *exclude_source,
-                    });
+                }
+                AbilityCost::CraftMaterials(materials) => {
+                    expected_selections += 1;
+                    let Some(Selection::PublicObjects(selected)) = by_index
+                        .get(&cost_index)
+                        .and_then(|selection| selection.selection.as_ref())
+                    else {
+                        return Err(EngineError::Illegal(
+                            "craft materials require generation-bound object references",
+                        ));
+                    };
+                    debits.push(self.plan_object_payment(
+                        player,
+                        ObjectPaymentComponent::ExileCraftMaterials {
+                            materials: materials.clone(),
+                            source: self.payment_object_ref(permanent_id),
+                        },
+                        &selected.objects,
+                    )?);
+                    for selected in &selected.objects {
+                        if !consumed.insert(selected.object_id) {
+                            return Err(EngineError::Illegal("one object cannot pay two costs"));
+                        }
+                    }
                 }
             }
         }
@@ -3057,11 +3020,13 @@ impl GameEngine {
                 }
                 CostDebit::Exile {
                     object_id, owner, ..
-                } => self.commit_exile_cost(&mut payment, object_id, owner),
+                } => self.commit_exile_costs(&mut payment, zones.as_ref(), &[(object_id, owner)]),
                 CostDebit::ExileGroup { objects, .. } => {
-                    for (oid, _, owner) in objects {
-                        self.commit_exile_cost(&mut payment, oid, owner);
-                    }
+                    let objects = objects
+                        .into_iter()
+                        .map(|(object, owner)| (object.object_id, owner))
+                        .collect::<Vec<_>>();
+                    self.commit_exile_costs(&mut payment, zones.as_ref(), &objects);
                 }
                 CostDebit::SacrificeGroup { objects } => {
                     // Capture all members after preceding nondeparture debits, before any group
@@ -3154,14 +3119,16 @@ impl GameEngine {
                     destination,
                 } => {
                     let oid = object.object_id;
-                    if let Some(source) = zones.as_ref().and_then(|snapshot| snapshot.source(oid)) {
-                        payment
-                            .trigger_events
-                            .push(GameEvent::LeavesBattlefield { source });
-                    }
                     if destination == Zone::Exile {
-                        self.commit_exile_cost(&mut payment, oid, owner);
+                        self.commit_exile_costs(&mut payment, zones.as_ref(), &[(oid, owner)]);
                     } else {
+                        if let Some(source) =
+                            zones.as_ref().and_then(|snapshot| snapshot.source(oid))
+                        {
+                            payment
+                                .trigger_events
+                                .push(GameEvent::LeavesBattlefield { source });
+                        }
                         move_object_to_zone(&mut self.state, self.registry, oid, destination, None)
                             .expect("prevalidated returned-permanent cost must commit");
                         payment.move_events.push(permanent_moved_event(
@@ -3170,12 +3137,12 @@ impl GameEngine {
                             owner,
                             rv1::permanent_moved::Destination::Hand,
                         ));
+                        self.remove_combat_participants(&[oid], &mut payment.move_events);
                     }
-                    self.remove_combat_participants(&[oid], &mut payment.move_events);
                 }
                 CostDebit::ExileHandCard {
                     object_id, owner, ..
-                } => self.commit_exile_cost(&mut payment, object_id, owner),
+                } => self.commit_exile_costs(&mut payment, zones.as_ref(), &[(object_id, owner)]),
                 CostDebit::ObserveHand { .. }
                 | CostDebit::ObservePermanent { .. }
                 | CostDebit::ObserveExile { .. } => {}
@@ -3272,6 +3239,27 @@ impl GameEngine {
         });
     }
 
+    /// Exile everything one cost instruction exiles. Every permanent among them leaves the
+    /// battlefield at the same time, so all are observed as they last existed there (CR 603.10a).
+    fn commit_exile_costs(
+        &mut self,
+        payment: &mut CostPaymentReceipt,
+        zones: Option<&super::super::zone_events::ZoneEventSnapshot>,
+        objects: &[(ObjectId, PlayerId)],
+    ) {
+        payment.trigger_events.extend(
+            objects
+                .iter()
+                .filter_map(|(oid, _)| zones?.source(*oid))
+                .map(|source| GameEvent::LeavesBattlefield { source }),
+        );
+        for &(oid, owner) in objects {
+            self.commit_exile_cost(payment, oid, owner);
+        }
+        let ids = objects.iter().map(|(oid, _)| *oid).collect::<Vec<_>>();
+        self.remove_combat_participants(&ids, &mut payment.move_events);
+    }
+
     fn commit_exile_cost(
         &mut self,
         payment: &mut CostPaymentReceipt,
@@ -3309,27 +3297,6 @@ impl GameEngine {
             )
             .expect("a committed exile cost keeps its object"),
         });
-    }
-
-    fn graveyard_exile_cost_object_current(
-        &self,
-        player_idx: usize,
-        oid: ObjectId,
-        generation: u64,
-        owner: PlayerId,
-    ) -> bool {
-        self.state.objects.get(&oid).is_some_and(|object| {
-            object.zone == Zone::Graveyard
-                && object.owner == owner
-                && self.state.player_idx(owner).is_some()
-                && self.state.players[player_idx].graveyard.contains(&oid)
-        }) && self
-            .state
-            .zone_change_generation
-            .get(&oid)
-            .copied()
-            .unwrap_or(0)
-            == generation
     }
 
     fn self_exile_current(
@@ -3409,9 +3376,9 @@ impl GameEngine {
                 CostDebit::ReturnTappedCreature { object, .. }
                 | CostDebit::MovePermanent { object, .. } => consumed.insert(object.object_id),
                 CostDebit::ExileHandCard { object_id, .. } => consumed.insert(*object_id),
-                CostDebit::ExileGroup { objects, .. } => {
-                    objects.iter().all(|(oid, _, _)| consumed.insert(*oid))
-                }
+                CostDebit::ExileGroup { objects, .. } => objects
+                    .iter()
+                    .all(|(object, _)| consumed.insert(object.object_id)),
                 CostDebit::Tap { object_id, .. } => tapped.insert(*object_id),
                 CostDebit::TapGroup { objects, .. } | CostDebit::UntapGroup { objects } => {
                     objects.iter().all(|(oid, _)| tapped.insert(*oid))
@@ -3622,38 +3589,12 @@ impl GameEngine {
                     owner,
                     source_zone,
                 } => self.self_exile_current(plan, *object_id, *generation, *owner, *source_zone),
-                CostDebit::ExileGroup {
-                    objects,
-                    constraint,
-                    filter,
-                    source,
-                    exclude_source,
-                } => {
+                CostDebit::ExileGroup { objects, component } => {
                     let refs = objects
                         .iter()
-                        .map(
-                            |(object_id, zone_change_generation, _)| rv1::CostObjectRef {
-                                object_id: *object_id,
-                                zone_change_generation: *zone_change_generation,
-                            },
-                        )
+                        .map(|(object, _)| *object)
                         .collect::<Vec<_>>();
-                    self.object_payment_selection_satisfies(*constraint, &refs)
-                        && objects.iter().all(|(oid, generation, owner)| {
-                            (!*exclude_source || *source != *oid)
-                                && super::super::card_predicates::zone_card_matches_filter(
-                                    &self.state,
-                                    self.registry,
-                                    *oid,
-                                    filter.as_ref(),
-                                )
-                                && self.graveyard_exile_cost_object_current(
-                                    plan.player_idx,
-                                    *oid,
-                                    *generation,
-                                    *owner,
-                                )
-                        })
+                    component.validate(self, plan.player, &refs).is_ok()
                 }
                 CostDebit::SacrificeGroup { objects } => {
                     !objects.is_empty()

@@ -612,6 +612,9 @@ pub(crate) fn costs(offer: Option<&LegalCostChoices>) -> Result<Vec<CostSelectio
                     cost_selection::Selection::BattlefieldObjects(refs)
                 }
                 Ok(CostChoiceZone::Graveyard) => cost_selection::Selection::GraveyardObjects(refs),
+                Ok(CostChoiceZone::BattlefieldOrGraveyard) => {
+                    cost_selection::Selection::PublicObjects(refs)
+                }
                 _ => return Err("unsupported cost zone".into()),
             }
         };

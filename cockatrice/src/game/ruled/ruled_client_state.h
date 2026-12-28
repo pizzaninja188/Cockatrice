@@ -380,7 +380,17 @@ enum class RuledCostChoiceZone : int
     Hand,
     Battlefield,
     Graveyard,
+    /// One choice over permanents and graveyard cards together: craft materials (CR 702.167a).
+    BattlefieldOrGraveyard,
 };
+
+/// Whether an object in `actual` can answer a cost choice offered over `offered`.
+[[nodiscard]] inline bool ruledCostZoneAccepts(RuledCostChoiceZone offered, RuledCostChoiceZone actual)
+{
+    return offered == actual ||
+           (offered == RuledCostChoiceZone::BattlefieldOrGraveyard &&
+            (actual == RuledCostChoiceZone::Battlefield || actual == RuledCostChoiceZone::Graveyard));
+}
 
 enum class RuledCostChoiceKind : int
 {

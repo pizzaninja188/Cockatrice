@@ -317,6 +317,9 @@ impl ActivatedAbilityDef {
         if let Some(cost) = self.embalm_cost() {
             return format!("Embalm {cost}");
         }
+        if let Some((materials, cost)) = self.craft_parts() {
+            return format!("Craft with {} {cost}.", materials.label());
+        }
         if self.modal.is_none()
             && self.conditions.is_empty()
             && self.cost_modifiers.is_empty()
@@ -676,6 +679,7 @@ impl ActivatedAbilityDef {
                 ));
             }
         }
+        self.validate_craft()?;
         SpellEffectKind::validate_distribution_owner(
             &self.effect,
             self.targeting.as_ref(),
@@ -2827,6 +2831,9 @@ impl TriggeredAbilityDef {
     }
 
     pub(crate) fn validate_shape(&self) -> Result<(), String> {
+        if self.any_resolution_effect(&|effect| *effect == SpellEffectKind::ReturnCraftedSource) {
+            return Err("only a craft ability returns its crafted source".into());
+        }
         self.validate_shape_with_token_copy_cohort_exile(false)
     }
 
@@ -3429,6 +3436,9 @@ impl ReflexiveTriggeredAbilityDef {
     pub(crate) fn validate_shape(&self) -> Result<(), String> {
         self.ability_id.validate()?;
         self.presentation.validate()?;
+        if self.effect.contains(&SpellEffectKind::ReturnCraftedSource) {
+            return Err("only a craft ability returns its crafted source".into());
+        }
         if self
             .effect
             .iter()

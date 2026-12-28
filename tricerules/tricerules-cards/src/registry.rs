@@ -4237,6 +4237,41 @@ mod tests {
             RegistryError::InvalidCard { ref reason, .. }
                 if reason.contains("permanent back face")
         ));
+
+        let craft = r#"(
+            id: "bad_craft",
+            name: "Bad Craft",
+            face_id: "bad_craft",
+            mana_cost: "{1}",
+            types: ["Artifact"],
+            activated_abilities: [(
+                ability_id: "craft",
+                presentation: Fallback,
+                costs: [Mana("{1}"), ExileSelf, CraftMaterials((card_type: Some(Artifact)))],
+                effect: [ReturnCraftedSource],
+                timing: SorcerySpeed,
+            )],
+        )"#;
+        let err = super::from_chunks(&[craft]).unwrap_err();
+        assert!(matches!(
+            err,
+            RegistryError::InvalidCard { ref reason, .. }
+                if reason.contains("permanent back face")
+        ));
+        // Only craft's own cost exiles the card this returns.
+        for misplaced in [
+            r#"spell_effect: [ReturnCraftedSource], types: ["Sorcery"]"#,
+            r#"triggered_abilities: [(ability_id: "enters", presentation: Fallback,
+                trigger: WhenSelfEntersBattlefield, effect: [ReturnCraftedSource])], types: ["Artifact"]"#,
+        ] {
+            let card = format!(
+                r#"(id: "misplaced", name: "Misplaced", layout: Transform, faces: [
+                    (name: "Front", face_id: "front", mana_cost: "{{1}}", {misplaced}),
+                    (name: "Back", face_id: "back", mana_cost: "", types: ["Artifact"])])"#
+            );
+            let err = super::from_chunks(&[&card]).unwrap_err().to_string();
+            assert!(err.contains("only a craft ability"), "{err}");
+        }
     }
 
     #[test]

@@ -165,7 +165,10 @@ bool supportedSchema()
         // add object ids projected below, damage amounts and a boolean.
         // Modal allowances add per-player LegalSpellMode.budget_cost, and mode_budget and
         // modes_repeatable on LegalHandAction and LegalZoneCastAction: two counts and a boolean.
-        const QByteArray expected("c64951f80d70989dee85877a7befa9218dcbe6a9da4a875a2964aacb4d1cbebd");
+        // Craft materials add COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD, whose LegalCostChoice
+        // candidate_ids are object ids projected below, and CostSelection.public_objects, whose
+        // generation-paired CostObjectRefs are projected by type.
+        const QByteArray expected("133e2dbd6797d812cbbcc56271174a77706615a0564ff878d6e92599ea896ca9");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -837,7 +840,8 @@ bool RuledPresentationIdentity::walk(Message *message, Walk &context)
         if (fieldName == QLatin1String("LegalCostChoice.candidate_ids")) {
             const auto zone = static_cast<ruled::v1::LegalCostChoice *>(message)->zone();
             if (zone != ruled::v1::COST_CHOICE_ZONE_HAND && zone != ruled::v1::COST_CHOICE_ZONE_BATTLEFIELD &&
-                zone != ruled::v1::COST_CHOICE_ZONE_GRAVEYARD)
+                zone != ruled::v1::COST_CHOICE_ZONE_GRAVEYARD &&
+                zone != ruled::v1::COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD)
                 return false;
             isObject = zone != ruled::v1::COST_CHOICE_ZONE_HAND;
         }

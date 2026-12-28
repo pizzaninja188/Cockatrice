@@ -187,10 +187,12 @@ pub(in crate::engine) fn cost_selections(
                     let objects = rv1::CostObjectRefs {
                         objects: selected.iter().filter_map(|c| c.object).collect(),
                     };
-                    values.push(if choice.zone == rv1::CostChoiceZone::Graveyard as i32 {
-                        Selection::GraveyardObjects(objects)
-                    } else {
-                        Selection::BattlefieldObjects(objects)
+                    values.push(match choice.zone() {
+                        rv1::CostChoiceZone::Graveyard => Selection::GraveyardObjects(objects),
+                        rv1::CostChoiceZone::BattlefieldOrGraveyard => {
+                            Selection::PublicObjects(objects)
+                        }
+                        _ => Selection::BattlefieldObjects(objects),
                     });
                 }
             }
