@@ -1,0 +1,101 @@
+// Waterlogged Hulk // Watertight Gondola (#391): craft (CR 702.167). The scenario module
+// issue_391_craft.rs covers illegal materials, timing, copies, stolen sources and mixed zones.
+[
+  (
+    name: "waterlogged hulk mills one card",
+    setup: [
+      Battlefield(card: "waterlogged_hulk_watertight_gondola"),
+      LibraryTop(card: "hill_giant"),
+      LibraryTop(card: "grizzly_bears"),
+    ],
+    play: [
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 0),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Graveyard"),
+        InZone("hill_giant", "Library"),
+        LibraryLost(0, 1),
+        Tapped("waterlogged_hulk_watertight_gondola"),
+      ]),
+    ],
+  ),
+  (
+    name: "waterlogged hulk crafts with an island on the battlefield",
+    setup: [Battlefield(card: "waterlogged_hulk_watertight_gondola"), Battlefield(card: "island")],
+    play: [
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 1, mana: "{3}{U}", costs: [(2, "island")]),
+      Expect([InZone("waterlogged_hulk_watertight_gondola", "Exile"), InZone("island", "Exile")]),
+      ResolveAll,
+      Expect([
+        InZone("waterlogged_hulk_watertight_gondola", "Battlefield"),
+        InZone("island", "Exile"),
+        Has("waterlogged_hulk_watertight_gondola", Vigilance),
+        Untapped("waterlogged_hulk_watertight_gondola"),
+      ]),
+    ],
+  ),
+  (
+    name: "watertight gondola can be blocked with seven permanent cards in your graveyard",
+    setup: [
+      Battlefield(card: "waterlogged_hulk_watertight_gondola"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "craw_wurm", player: 1),
+      Graveyard(card: "island"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "serra_angel"),
+      // Not a permanent card.
+      Graveyard(card: "lightning_bolt"),
+    ],
+    play: [
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 1, mana: "{3}{U}", costs: [(2, "island")]),
+      ResolveAll,
+      // It came under your control this turn, so it can't attack yet (CR 302.6).
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 0, tap: ["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("waterlogged_hulk_watertight_gondola", 4, 4), Tapped("grizzly_bears")]),
+      Attack(["waterlogged_hulk_watertight_gondola"]),
+      Expect([Untapped("waterlogged_hulk_watertight_gondola")]),
+      Block([("waterlogged_hulk_watertight_gondola", "craw_wurm")]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "watertight gondola can't be blocked with eight permanent cards in your graveyard",
+    setup: [
+      Battlefield(card: "waterlogged_hulk_watertight_gondola"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "craw_wurm", player: 1),
+      Graveyard(card: "island"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "pacifism"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "serra_angel"),
+      Graveyard(card: "plains"),
+    ],
+    play: [
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 1, mana: "{3}{U}", costs: [(2, "island")]),
+      ResolveAll,
+      // It came under your control this turn, so it can't attack yet (CR 302.6).
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "waterlogged_hulk_watertight_gondola", ability: 0, tap: ["grizzly_bears"]),
+      ResolveAll,
+      Attack(["waterlogged_hulk_watertight_gondola"]),
+      Rejected(Block([("waterlogged_hulk_watertight_gondola", "craw_wurm")])),
+      Block([]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 16)]),
+    ],
+  ),
+]

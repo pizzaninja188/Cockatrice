@@ -1,0 +1,60 @@
+// Oracle 30820f71-9fd4-453c-b377-c2e0b01c07a7; source and the 2023-11-10 rulings checked 2026-12-28.
+// CR 702.167a-b (craft; "Island" is a permanent you control or a card in your graveyard), 712.14a
+// (a copy that isn't a double-faced card stays in exile), 301.7 and 702.122 (Vehicles, crew).
+(
+  id: "waterlogged_hulk_watertight_gondola",
+  name: "Waterlogged Hulk // Watertight Gondola",
+  layout: Transform,
+  faces: [
+    (
+      name: "Waterlogged Hulk",
+      face_id: "waterlogged_hulk",
+      mana_cost: "{U}",
+      types: ["Artifact"],
+      activated_abilities: [
+        (
+          ability_id: "mill",
+          presentation: OracleLines([1]),
+          costs: [Tap],
+          effect: [Mill(count: 1)],
+        ),
+        (
+          ability_id: "craft",
+          presentation: OracleLines([2]),
+          costs: [Mana("{3}{U}"), ExileSelf, CraftMaterials((required_subtype: Some("Island")))],
+          effect: [ReturnCraftedSource],
+          timing: SorcerySpeed,
+        ),
+      ],
+    ),
+    (
+      name: "Watertight Gondola",
+      face_id: "watertight_gondola",
+      mana_cost: "",
+      types: ["Artifact", "Vehicle"],
+      power: 4,
+      toughness: 4,
+      color_indicator: Some([Blue]),
+      keywords: [Vigilance],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([2]),
+        definition: SelfCombatRestriction(
+          restriction: (cant_be_blocked: true),
+          condition: Some(Quantity(count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))), min: Some(8))),
+        ),
+      )],
+      activated_abilities: [(
+        ability_id: "crew",
+        keyword: Some(Crew),
+        presentation: OracleLines([3]),
+        costs: [TapPermanents(
+          constraint: AggregateMinimum(minimum: 1, contribution: CurrentPower),
+          filter: (kind: Creature, controller: You),
+          exclude_source: true,
+        )],
+        effect: [AddTypes(subject: Source, addition: (card_types: [Creature]))],
+      )],
+    ),
+  ],
+)

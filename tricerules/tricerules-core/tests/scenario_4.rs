@@ -991,3 +991,6 @@ mod issue_388_look_land_or_hand;
 
 #[path = "scenario/issue_389_conditional_search.rs"]
 mod issue_389_conditional_search;
+
+#[path = "scenario/issue_391_craft.rs"]
+mod issue_391_craft;

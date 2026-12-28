@@ -51,17 +51,6 @@ fn self_modifier(definition: &StaticAbilityDef) -> (&GameCondition, i32, i32, &[
 }
 
 #[test]
-fn issue_377_excluded_identities_stay_unregistered() {
-    let registry = tricerules_cards::registry::global();
-    // Stays behind a narrower non-cohort clause blocker.
-    let blocked = "waterlogged_hulk_watertight_gondola";
-    assert!(
-        registry.get(blocked).is_none(),
-        "{blocked} must stay excluded until its blocker lands"
-    );
-}
-
-#[test]
 fn issue_377_nonpermanent_graveyard_predicates_keep_printed_filters() {
     let first_time_flyer = tricerules_cards::registry::global()
         .get("first-time_flyer")
