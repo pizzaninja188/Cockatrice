@@ -2735,6 +2735,10 @@ Reducing a player's speed (Spikeshell Harrier) is not supported yet.
   player may play the cards from their own library.
 - "Look at the top card of your library. You may [move it]" is `LookTopCardMayMove(filter,
   destination)`: `RevealedToHand` (Narset Transcendent) or `Exile` (Puresight Merrow).
+- "Look at the top card of your library. If it's a land card, you may put it onto the battlefield. If
+  you don't, put it into your hand" is `LookChooseBattlefield(count: 1, filter: Land, max_selected:
+  1, remainder: Hand)` (Wickerfolk Thresher). `Hand` takes every looked-at card that didn't enter,
+  unrevealed, so it also covers "and the rest into your hand" for a larger `count`.
 - "Protection from the color of its controller's choice" adds `chooser:
   ControllerOfTargetGroup(group_index: 0)` to a `GrantProtection` with a `Choose` list (Pale Wayfarer).
 

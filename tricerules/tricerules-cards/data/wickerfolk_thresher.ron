@@ -1,0 +1,21 @@
+// Oracle fa6d7d68-34e3-4ff6-ae6c-36848974555a; source and rulings (none) checked 2026-12-28 against
+// Scryfall.
+// CR 508.3a (attack trigger), 603.4 (Delirium intervening-if at trigger and resolution), 205.2a
+// (card types), 701.20e (private look), 305.4 (putting a land onto the battlefield isn't playing
+// it) and 121.5 (putting a card into a hand isn't a draw).
+(
+  id: "wickerfolk_thresher",
+  name: "Wickerfolk Thresher",
+  face_id: "wickerfolk_thresher",
+  mana_cost: "{3}{G}",
+  types: ["Artifact", "Creature", "Scarecrow"],
+  power: 5,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "attack_look_and_land",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    effect: [LookChooseBattlefield(count: 1, filter: Land, max_selected: 1, remainder: Hand)],
+  )],
+)

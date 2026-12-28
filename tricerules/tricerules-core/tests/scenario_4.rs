@@ -985,3 +985,6 @@ mod issue_382_chosen_discards;
 
 #[path = "scenario/issue_383_modal_allowance.rs"]
 mod issue_383_modal_allowance;
+
+#[path = "scenario/issue_388_look_land_or_hand.rs"]
+mod issue_388_look_land_or_hand;

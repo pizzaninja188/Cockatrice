@@ -1,0 +1,87 @@
+[
+  (
+    name: "wickerfolk thresher puts a top land onto the battlefield at four card types",
+    setup: [
+      Battlefield(card: "wickerfolk_thresher"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      Graveyard(card: "swamp"),
+      LibraryTop(card: "mountain"),
+    ],
+    play: [
+      Attack(["wickerfolk_thresher"]),
+      Pass,
+      Choose(["mountain"]),
+      Expect([InZone("mountain", "Battlefield"), Untapped("mountain"), LibraryLost(0, 1), HandChange(0, 0)]),
+    ],
+  ),
+  (
+    name: "wickerfolk thresher puts a declined land into hand",
+    setup: [
+      Battlefield(card: "wickerfolk_thresher"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      Graveyard(card: "swamp"),
+      LibraryTop(card: "mountain"),
+    ],
+    play: [
+      Attack(["wickerfolk_thresher"]),
+      Pass,
+      Choose([]),
+      Expect([InZone("mountain", "Hand"), LibraryLost(0, 1), HandChange(0, 1)]),
+    ],
+  ),
+  (
+    name: "wickerfolk thresher puts a nonland card into hand",
+    setup: [
+      Battlefield(card: "wickerfolk_thresher"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      Graveyard(card: "swamp"),
+      LibraryTop(card: "llanowar_elves"),
+    ],
+    play: [
+      Attack(["wickerfolk_thresher"]),
+      Pass,
+      Rejected(Choose(["llanowar_elves"])),
+      Choose([]),
+      Expect([InZone("llanowar_elves", "Hand"), LibraryLost(0, 1), HandChange(0, 1)]),
+    ],
+  ),
+  (
+    name: "wickerfolk thresher doesn't trigger at three card types",
+    setup: [
+      Battlefield(card: "wickerfolk_thresher"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      LibraryTop(card: "mountain"),
+    ],
+    play: [
+      Attack(["wickerfolk_thresher"]),
+      Expect([StackSize(0), InZone("mountain", "Library")]),
+    ],
+  ),
+  (
+    name: "wickerfolk thresher does nothing if delirium ends in response",
+    setup: [
+      Battlefield(card: "wickerfolk_thresher"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "preordain"),
+      Graveyard(card: "swamp"),
+      Hand(card: "coffin_purge"),
+      LibraryTop(card: "mountain"),
+    ],
+    play: [
+      Attack(["wickerfolk_thresher"]),
+      Expect([StackSize(1)]),
+      Cast(card: "coffin_purge", targets: [Object("swamp")]),
+      ResolveAll,
+      Expect([InZone("swamp", "Exile"), InZone("mountain", "Library"), LibraryLost(0, 0)]),
+    ],
+  ),
+]
