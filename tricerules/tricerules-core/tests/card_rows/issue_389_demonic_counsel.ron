@@ -1,0 +1,126 @@
+[
+  (
+    name: "demonic counsel finds only a demon card at three card types",
+    setup: [
+      Hand(card: "demonic_counsel"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "swamp"),
+      LibraryTop(card: "llanowar_elves"),
+      LibraryTop(card: "pestilence_demon"),
+    ],
+    play: [
+      // The resolving sorcery isn't in the graveyard, so it doesn't supply the fourth type.
+      Cast(card: "demonic_counsel"),
+      Pass,
+      Rejected(Choose(["llanowar_elves"])),
+      Rejected(Choose(["pestilence_demon", "llanowar_elves"])),
+      Choose(["pestilence_demon"]),
+      Expect([
+        InZone("pestilence_demon", "Hand"),
+        InZone("llanowar_elves", "Library"),
+        InZone("demonic_counsel", "Graveyard"),
+        LibraryLost(0, 1),
+        HandChange(0, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "demonic counsel may fail to find a demon card",
+    setup: [Hand(card: "demonic_counsel"), LibraryTop(card: "pestilence_demon")],
+    play: [
+      Cast(card: "demonic_counsel"),
+      Pass,
+      Choose([]),
+      Expect([InZone("pestilence_demon", "Library"), LibraryLost(0, 0), HandChange(0, -1)]),
+    ],
+  ),
+  (
+    name: "demonic counsel finds any one card at four card types",
+    setup: [
+      Hand(card: "demonic_counsel"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "preordain"),
+      LibraryTop(card: "llanowar_elves"),
+      LibraryTop(card: "pestilence_demon"),
+    ],
+    play: [
+      Cast(card: "demonic_counsel"),
+      Pass,
+      // An unrestricted search can't fail to find (CR 701.23d).
+      Rejected(Choose([])),
+      Rejected(Choose(["llanowar_elves", "pestilence_demon"])),
+      Choose(["llanowar_elves"]),
+      Expect([
+        InZone("llanowar_elves", "Hand"),
+        InZone("pestilence_demon", "Library"),
+        LibraryLost(0, 1),
+        HandChange(0, 0),
+      ]),
+    ],
+  ),
+  (
+    name: "demonic counsel ignores card types in an opponent's graveyard",
+    setup: [
+      Hand(card: "demonic_counsel"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "preordain", player: 1),
+      LibraryTop(card: "llanowar_elves"),
+    ],
+    play: [
+      Cast(card: "demonic_counsel"),
+      Pass,
+      Rejected(Choose(["llanowar_elves"])),
+      Choose([]),
+      Expect([LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "demonic counsel loses delirium in response",
+    setup: [
+      Hand(card: "demonic_counsel"),
+      Hand(card: "coffin_purge"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "preordain"),
+      LibraryTop(card: "llanowar_elves"),
+      LibraryTop(card: "pestilence_demon"),
+    ],
+    play: [
+      Cast(card: "demonic_counsel"),
+      Cast(card: "coffin_purge", targets: [Object("swamp")]),
+      Pass,
+      Expect([InZone("swamp", "Exile")]),
+      Pass,
+      Rejected(Choose(["llanowar_elves"])),
+      Choose(["pestilence_demon"]),
+      Expect([InZone("pestilence_demon", "Hand"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "demonic counsel gains delirium in response",
+    setup: [
+      Hand(card: "demonic_counsel"),
+      Hand(card: "coffin_purge"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "swamp"),
+      Graveyard(card: "preordain"),
+      Graveyard(card: "forest", player: 1),
+      LibraryTop(card: "llanowar_elves"),
+    ],
+    play: [
+      Cast(card: "demonic_counsel"),
+      // Coffin Purge itself becomes the fourth card type.
+      Cast(card: "coffin_purge", targets: [Object("forest")]),
+      Pass,
+      Pass,
+      Choose(["llanowar_elves"]),
+      Expect([InZone("llanowar_elves", "Hand"), LibraryLost(0, 1)]),
+    ],
+  ),
+]

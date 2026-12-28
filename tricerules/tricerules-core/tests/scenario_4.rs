@@ -988,3 +988,6 @@ mod issue_383_modal_allowance;
 
 #[path = "scenario/issue_388_look_land_or_hand.rs"]
 mod issue_388_look_land_or_hand;
+
+#[path = "scenario/issue_389_conditional_search.rs"]
+mod issue_389_conditional_search;

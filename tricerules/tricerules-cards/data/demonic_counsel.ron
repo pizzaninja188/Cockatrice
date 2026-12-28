@@ -1,0 +1,28 @@
+// Oracle 712e3479-722c-40a1-9b61-d5bdde93042b; Oracle text and the 2024-09-20 ruling checked 2026-12-28
+// against the pinned Scryfall bulk. CR 608.2c ("instead": only one of the two searches happens),
+// 608.2h (delirium is read as the spell resolves), 608.2n (this spell isn't in the graveyard yet),
+// 701.23 (search) and 701.24 (shuffle). The delirium search reveals nothing.
+(
+  id: "demonic_counsel",
+  name: "Demonic Counsel",
+  face_id: "demonic_counsel",
+  mana_cost: "{1}{B}",
+  types: ["Sorcery"],
+  spell_program: Some((body: (steps: [
+    (id: "delirium", kind: If(
+      condition: Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4)),
+      yes: (steps: [
+        (id: "search_any", kind: Perform(SearchLibrary(
+          selection_bounds: Some((min: 1, max: 1)),
+        ))),
+      ]),
+      no: (steps: [
+        (id: "search_demon", kind: Perform(SearchLibrary(
+          filter: Some((required_subtypes: ["Demon"])),
+          reveal: true,
+          selection_bounds: Some((min: 0, max: 1)),
+        ))),
+      ]),
+    )),
+  ]))),
+)

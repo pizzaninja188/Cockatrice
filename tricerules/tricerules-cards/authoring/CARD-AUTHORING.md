@@ -3348,6 +3348,9 @@ Primitives this family uses that other cards can share:
 - A Program's one-card `SearchLibrary` may end in `Hand` or `Graveyard`. In a modal object with one
   Program mode every mode needs one, so `PutPermanentFromHand` and `GrantKeywordsAllPermanents` are
   Program leaves too (Lively Dirge, Smuggler's Surprise). Each mode reads only its own targets.
+- "Search for X. If [condition], instead search for Y" is a Program `If(condition, yes, no)` with a
+  complete `SearchLibrary` in each branch (Demonic Counsel). Only one runs, so there is one search
+  and one shuffle, and each keeps its own filter, bounds and `reveal`.
 - In a Program, `DestroyAll` binds the cards it destroyed, and `ChooseCard(source:
   CardResultCohort(players: Controller), ...)` returns one that was put into your graveyard
   (Starfall Invocation).
