@@ -4,7 +4,7 @@
 //! public graveyard gates use `GameCondition::Quantity` over `GraveyardCards` (CR 404.2, 603.4), graveyard
 //! recursion uses `MoveGraveyardCards`/`ReturnToOwnersHand` (CR 400.7 new-object identity), and
 //! mobilize reuses `CreateAttackingTokens` scaled by `CountExpression::GraveyardCards`
-//! (CR 404.2, 508.4, 702.181). The eleven identities whose printed clauses need absent engine
+//! (CR 404.2, 508.4, 702.181). The identities whose printed clauses need absent engine
 //! behavior stay unretained and are asserted absent.
 
 use tricerules_cards::primitives::{
@@ -14,17 +14,15 @@ use tricerules_cards::primitives::{
 use tricerules_cards::{Amount, SpellEffectKind, TriggerCondition};
 
 #[test]
-fn issue_375_excludes_the_ten_blocked_identities() {
-    // Persistent Marshstalker was unblocked by #396 and now ships.
+fn issue_375_excludes_the_blocked_identities() {
+    // Persistent Marshstalker was unblocked by #396 and now ships. Kaya, Likeness Looter, and Ran and
+    // Shaw shipped with #393.
     let registry = tricerules_cards::registry::global();
     for name in [
         "Brilliance Unleashed",
         "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
-        "Kaya, Spirits' Justice",
-        "Likeness Looter",
         "Matzalantli, the Great Door // The Core",
         "Night Nurse, Healer of Heroes",
-        "Ran and Shaw",
         "Squirming Emergence",
         "The Everflowing Well // The Myriad Pools",
         "Too Evil to Stay Dead",

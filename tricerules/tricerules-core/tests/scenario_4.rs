@@ -994,3 +994,6 @@ mod issue_389_conditional_search;
 
 #[path = "scenario/issue_391_craft.rs"]
 mod issue_391_craft;
+
+#[path = "scenario/issue_393_becoming_a_copy.rs"]
+mod issue_393_becoming_a_copy;

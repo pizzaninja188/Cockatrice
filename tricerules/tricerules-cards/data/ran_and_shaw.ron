@@ -1,0 +1,51 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle a728685f-8670-4db2-ae02-3cf74eb3c402; Scryfall rulings checked 2026-12-28: the token has the
+// printed values, or those of a copy effect on the original, and only isn't legendary.
+// CR 603.4 (both conditions are checked again on resolution), 707.2/707.9, 702.189 (firebending).
+(
+  id: "ran_and_shaw",
+  name: "Ran and Shaw",
+  face_id: "ran_and_shaw",
+  mana_cost: "{3}{R}{R}",
+  types: ["Creature", "Dragon"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [Firebending(amount: 2)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      intervening_if: Some(AllOf([
+        SelfWasCast,
+        Quantity(
+          count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([
+            (required_subtypes: ["Dragon"]),
+            (required_subtypes: ["Lesson"]),
+          ])))),
+          min: Some(3),
+        ),
+      ])),
+      effect: [CreateTokenCopies(count: 1, source: Source, copy_exception: Some((remove_legendary: true)))],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([3]),
+      costs: [Mana("{3}{R}")],
+      effect: [PumpAll(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Dragon"])),
+        power: 2,
+        toughness: 0,
+      )],
+    ),
+  ],
+)

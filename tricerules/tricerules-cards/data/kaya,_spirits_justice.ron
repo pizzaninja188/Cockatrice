@@ -1,0 +1,67 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 0a094c5f-cefb-4ba1-90c8-dd78ae8efe95; Scryfall rulings checked 2026-12-28: the token copies
+// the exiled card's printed values, and a card that already left exile can't be chosen.
+// CR 603.2c/603.10a (one trigger for everything exiled at the same time), 400.7 (which card is still
+// the exiled one), 707.2/707.9 (copy with an exception), 514.2, 701.25 (surveil), 601.2c (the
+// controller chooses every target of the last ability).
+(
+  id: "kaya,_spirits_justice",
+  name: "Kaya, Spirits' Justice",
+  face_id: "kaya_spirits_justice",
+  mana_cost: "{2}{W}{B}",
+  types: ["Planeswalker", "Kaya"],
+  supertypes: ["Legendary"],
+  loyalty: 3,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverOneOrMorePutIntoExile(from: [
+        Battlefield(controller: Controller, filter: (permanent_type: Some(Creature))),
+        Graveyard(owner: Controller, filter: (permanent_type: Some(Creature))),
+      ]),
+      effect: [BecomeCopy(
+        subject: Chosen((kind: AnyPermanent, controller: You, token: Some(true))),
+        copied: TriggerExiledCard(filter: (card_type: Some(Creature))),
+        duration: UntilEndOfTurn,
+        copy_exception: Some((added_keywords: [Flying])),
+      )],
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Loyalty(2)],
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "surveil_two", kind: Perform(LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil))),
+        (id: "exile_card", kind: Perform(ChooseCard(
+          source: EveryGraveyard,
+          filter: (),
+          destination: Exile,
+          optional: false,
+        ))),
+      ]))),
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Loyalty(1)],
+      effect: [CreateTokens(token: "spirit_wb_1_1_flying", count: 1)],
+    ),
+    (
+      ability_id: "activated_03",
+      presentation: OracleLines([4]),
+      costs: [Loyalty(-2)],
+      effect: [
+        Exile(subject: Chosen((kind: Creature, controller: You))),
+        ExilePermanents(subjects: [Chosen((kind: Creature, controller: Opponent))]),
+      ],
+      targeting: Some((groups: [
+        (min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0]),
+        (min: 0, max: 1, prompt: "Choose up to one target creature", effect_indices: [1], for_each_opponent: true),
+      ])),
+    ),
+  ],
+)

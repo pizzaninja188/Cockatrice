@@ -1,0 +1,120 @@
+// Kaya, Spirits' Justice; Likeness Looter; Ran and Shaw; Adagia, Windswept Bastion (#393). The
+// scenario module issue_393_becoming_a_copy.rs covers prompts, copied abilities, three players and
+// cards that leave in response.
+[
+  (
+    name: "likeness looter loots",
+    setup: [Battlefield(card: "likeness_looter"), Hand(card: "shock"), LibraryTop(card: "hill_giant")],
+    play: [
+      Activate(source: "likeness_looter", ability: 0),
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("hill_giant", "Hand"), InZone("shock", "Graveyard"), HandChange(0, 0), Tapped("likeness_looter")]),
+    ],
+  ),
+  (
+    name: "likeness looter becomes a creature card with mana value x in your graveyard, with flying",
+    setup: [
+      Battlefield(card: "likeness_looter"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Rejected(Activate(source: "likeness_looter", ability: 1, mana: "{3}", x: 3, targets: [Object("hill_giant")])),
+      Rejected(Activate(source: "likeness_looter", ability: 1, mana: "{1}", x: 1, targets: [Object("sol_ring")])),
+      Rejected(Activate(source: "likeness_looter", ability: 1, mana: "{2}", x: 2, targets: [Object("grizzly_bears")])),
+      Activate(source: "likeness_looter", ability: 1, mana: "{4}", x: 4, targets: [Object("hill_giant")]),
+      ResolveAll,
+      Expect([PowerToughness("likeness_looter", 3, 3), Has("likeness_looter", Flying), InZone("hill_giant", "Graveyard")]),
+      // It isn't until end of turn, and only as a sorcery.
+      AdvanceTo(1, "Main1"),
+      Expect([PowerToughness("likeness_looter", 3, 3), Has("likeness_looter", Flying)]),
+    ],
+  ),
+  (
+    name: "ran and shaw make a nonlegendary token with three dragon or lesson cards, and pump dragons",
+    setup: [
+      Hand(card: "ran_and_shaw"),
+      Battlefield(card: "grizzly_bears"),
+      Graveyard(card: "white_dragon"),
+      Graveyard(card: "waterbending_lesson"),
+      Graveyard(card: "sokkas_haiku"),
+    ],
+    play: [
+      Cast(card: "ran_and_shaw"),
+      ResolveAll,
+      // Both stay: the token isn't legendary. It wasn't cast, so it makes no token of its own.
+      Expect([InZone("ran_and_shaw", "Battlefield"), Tokens(0, "ran_and_shaw", 1), Has("ran_and_shaw", Flying)]),
+      Activate(source: "ran_and_shaw", ability: 0, mana: "{3}{R}"),
+      ResolveAll,
+      Expect([PowerToughness("ran_and_shaw", 6, 4), PowerToughness("grizzly_bears", 2, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("ran_and_shaw", 4, 4)]),
+    ],
+  ),
+  (
+    name: "ran and shaw make no token with two dragon or lesson cards in your graveyard",
+    setup: [
+      Hand(card: "ran_and_shaw"),
+      Graveyard(card: "white_dragon"),
+      Graveyard(card: "waterbending_lesson"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "sokkas_haiku", player: 1),
+    ],
+    play: [
+      Cast(card: "ran_and_shaw"),
+      ResolveAll,
+      Expect([InZone("ran_and_shaw", "Battlefield"), Tokens(0, "ran_and_shaw", 0)]),
+    ],
+  ),
+  (
+    name: "ran and shaw firebend two when they attack",
+    setup: [Battlefield(card: "ran_and_shaw")],
+    play: [Attack(["ran_and_shaw"]), ResolveAll, Expect([Mana(0, "{R}{R}")])],
+  ),
+  (
+    name: "adagia enters tapped, and later taps for white mana",
+    setup: [Hand(card: "adagia,_windswept_bastion")],
+    play: [
+      PlayLand("adagia,_windswept_bastion"),
+      Expect([Tapped("adagia,_windswept_bastion")]),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "adagia,_windswept_bastion", ability: 0),
+      Expect([Mana(0, "{W}")]),
+    ],
+  ),
+  (
+    name: "adagia copies an artifact once two stations put twelve counters on it",
+    setup: [
+      Hand(card: "adagia,_windswept_bastion"),
+      Battlefield(card: "colossal_dreadmaw", name: "first"),
+      Battlefield(card: "colossal_dreadmaw", name: "second"),
+      Battlefield(card: "sol_ring"),
+    ],
+    play: [
+      PlayLand("adagia,_windswept_bastion"),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "adagia,_windswept_bastion", ability: 1, tap: ["first"]),
+      ResolveAll,
+      Expect([Counters("adagia,_windswept_bastion", Charge, 6), Tapped("first")]),
+      Rejected(Activate(source: "adagia,_windswept_bastion", ability: 3, mana: "{3}{W}", targets: [Object("sol_ring")])),
+      Activate(source: "adagia,_windswept_bastion", ability: 1, tap: ["second"]),
+      ResolveAll,
+      Activate(source: "adagia,_windswept_bastion", ability: 3, mana: "{3}{W}", targets: [Object("sol_ring")]),
+      ResolveAll,
+      Expect([Tokens(0, "sol_ring", 1), InZone("sol_ring", "Battlefield"), Tapped("adagia,_windswept_bastion")]),
+    ],
+  ),
+  (
+    name: "kaya makes a flying spirit",
+    setup: [Battlefield(card: "kaya,_spirits_justice")],
+    play: [
+      Activate(source: "kaya,_spirits_justice", ability: 1),
+      ResolveAll,
+      Expect([Tokens(0, "spirit_wb_1_1_flying", 1), Counters("kaya,_spirits_justice", Loyalty, 4)]),
+    ],
+  ),
+]

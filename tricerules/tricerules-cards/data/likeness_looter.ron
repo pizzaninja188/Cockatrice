@@ -1,0 +1,43 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle e04560ea-f2bd-4cb7-8f65-3aa0dd58fbdf; Scryfall rulings checked 2026-12-28: it copies what is
+// printed on the card, keeps counters and earlier effects, an {X} in the card's cost is 0, no enters
+// ability applies, and a once-each-turn ability is new each time the card is copied.
+// CR 707.2/707.9a (copy with the ability it resolves from), 202.3e, 602.2b, 601.2c.
+(
+  id: "likeness_looter",
+  name: "Likeness Looter",
+  face_id: "likeness_looter",
+  mana_cost: "{U}{B}",
+  types: ["Creature", "Faerie", "Shapeshifter"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [Draw(count: 1), Discard(quantity: Exact(1))],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [Mana("{X}")],
+      timing: SorcerySpeed,
+      effect: [BecomeCopy(
+        subject: Source,
+        copied: GraveyardCard((owner: Controller, card: Some((card_type: Some(Creature))))),
+        duration: Indefinite,
+        copy_exception: Some((added_keywords: [Flying])),
+        mana_value_is_x: true,
+        keeps_this_ability: true,
+      )],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature card in your graveyard with mana value X",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)
