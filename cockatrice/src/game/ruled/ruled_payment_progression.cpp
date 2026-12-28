@@ -3178,7 +3178,7 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
             bool accepted = false;
             const QString selected = QInputDialog::getItem(
                 RuledActions::tab(actions->player->getGame()), RuledPlayerActions::tr("Choose X"),
-                RuledPlayerActions::tr("Choose X and a matching artifact for %1:").arg(actions->pendingActivatedAbility.cardName),
+                RuledPlayerActions::tr("Choose X and a matching target for %1:").arg(actions->pendingActivatedAbility.cardName),
                 choices, 0, false, &accepted);
             bool parsed = false;
             const quint32 value = selected.toUInt(&parsed);

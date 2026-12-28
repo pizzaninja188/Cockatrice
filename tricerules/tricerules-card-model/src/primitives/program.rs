@@ -5770,7 +5770,7 @@ fn compile_operation(
                 top_min: 0,
                 top_max: None,
                 kind: super::LibraryPartitionKind::Surveil,
-            } if context == EffectContext::Spell => {
+            } => {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -5897,6 +5897,9 @@ fn compile_operation(
                     super::GraveyardDestination::Hand
                     | super::GraveyardDestination::LibraryTop
                     | super::GraveyardDestination::LibraryBottom => {}
+                    // Kaya, Spirits' Justice exiles one card. Several would each need the
+                    // single-event exile path.
+                    super::GraveyardDestination::Exile if *count == 1 => {}
                     // CR 110.4: only a permanent card can enter the battlefield; it enters
                     // under the instruction's controller (Avatar Destiny's "under your control").
                     super::GraveyardDestination::Battlefield { .. }
@@ -5909,7 +5912,7 @@ fn compile_operation(
                     }
                     super::GraveyardDestination::Exile => {
                         return Err(
-                            "ChooseCard supports Hand, Library and Battlefield destinations in a resolution program"
+                            "ChooseCard exiles exactly one card in a resolution program"
                                 .into(),
                         )
                     }

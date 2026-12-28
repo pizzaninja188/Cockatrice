@@ -24752,6 +24752,7 @@ fn token_copy_exception_rejects_negative_base_power_or_toughness() {
         power,
         toughness,
         remove_legendary: false,
+        add_legendary: false,
         no_mana_cost: false,
         added_card_types: vec![],
         creature_subtypes: None,
@@ -25406,7 +25407,7 @@ fn vronos_per_opponent_fixture() -> String {
 }
 
 #[test]
-fn vronos_per_opponent_model_admits_only_the_closed_optional_return_profile() {
+fn per_opponent_target_group_is_one_optional_opponent_permanent() {
     let source = vronos_per_opponent_fixture();
     assert!(crate::CardRegistry::from_chunks_and_tokens(&[&source], &[]).is_ok());
     for (from, to) in [
@@ -25414,11 +25415,8 @@ fn vronos_per_opponent_model_admits_only_the_closed_optional_return_profile() {
         ("max: 1", "max: 2"),
         ("effect_indices: [0]", "effect_indices: [0,0]"),
         ("controller: Opponent", "controller: You"),
-        (
-            "excluded_permanent_types: [Land]",
-            "excluded_permanent_types: []",
-        ),
-        ("kind: AnyPermanent", "kind: Creature"),
+        ("kind: AnyPermanent", "kind: AnyPlayer"),
+        ("ReturnToOwnersHand(subject:", "Tap(subject:"),
         (
             "for_each_opponent: true",
             "for_each_opponent: true, chooser: ChosenOpponent",
@@ -25434,6 +25432,103 @@ fn vronos_per_opponent_model_admits_only_the_closed_optional_return_profile() {
             "must reject {from} -> {to}"
         );
     }
+}
+
+/// Kaya, Spirits' Justice: the per-opponent group follows an ordinary one, and stays last.
+#[test]
+fn per_opponent_target_group_follows_ordinary_groups() {
+    let own = r#"(min: 1, max: 1, effect_indices: [0])"#;
+    let each = r#"(min: 0, max: 1, effect_indices: [1], for_each_opponent: true)"#;
+    let card = |groups: &str| {
+        format!(
+            r#"(id: "f", name: "F", face_id: "f", types: ["Planeswalker"], loyalty: 5,
+            activated_abilities: [(ability_id: "minus", presentation: Fallback, costs: [Loyalty(-2)],
+            targeting: Some((groups: [{groups}])),
+            effect: [Exile(subject: Chosen((kind: Creature, controller: You))),
+                ExilePermanents(subjects: [Chosen((kind: Creature, controller: Opponent))])])])"#
+        )
+    };
+    let admitted = |source: &str| crate::CardRegistry::from_chunks_and_tokens(&[source], &[]);
+    let accepted = card(&format!("{own}, {each}"));
+    admitted(&accepted).unwrap();
+    assert!(admitted(&card(&format!(
+        "{}, {}",
+        each.replace("[1]", "[0]"),
+        own.replace("[0]", "[1]")
+    )))
+    .is_err());
+    assert!(admitted(&accepted.replace("controller: Opponent", "controller: You")).is_err());
+    assert!(admitted(&card(&format!(
+        "{}, {each}",
+        own.replace("effect_indices", "for_each_opponent: true, effect_indices")
+    )))
+    .is_err());
+}
+
+/// The bindings of `BecomeCopy` that only some abilities supply.
+#[test]
+fn become_copy_bindings_need_an_ability_that_supplies_them() {
+    let card = |abilities: &str| {
+        format!(
+            r#"(id: "f", name: "F", face_id: "f", types: ["Creature"], power: 1, toughness: 1, {abilities})"#
+        )
+    };
+    let check = |accepted: String, rejected: &[(&str, &str)]| {
+        crate::CardRegistry::from_chunks_and_tokens(&[&accepted], &[]).unwrap();
+        for (from, to) in rejected {
+            let changed = accepted.replacen(from, to, 1);
+            assert_ne!(changed, accepted, "{from}");
+            assert!(
+                crate::CardRegistry::from_chunks_and_tokens(&[&changed], &[]).is_err(),
+                "must reject {from} -> {to}"
+            );
+        }
+    };
+    check(
+        card(
+            r#"activated_abilities: [(ability_id: "a", presentation: Fallback, costs: [Mana("{X}")],
+            effect: [BecomeCopy(subject: Source,
+                copied: GraveyardCard((owner: Controller, card: Some((card_type: Some(Creature))))),
+                duration: Indefinite, mana_value_is_x: true, keeps_this_ability: true)])]"#,
+        ),
+        &[
+            ("{X}", "{2}"),
+            ("Some(Creature)", "Some(Instant)"),
+            (
+                "subject: Source",
+                "subject: Chosen((kind: Creature, controller: You))",
+            ),
+        ],
+    );
+    check(
+        card(
+            r#"triggered_abilities: [(ability_id: "a", presentation: Fallback,
+            trigger: WheneverOneOrMorePutIntoExile(from: [
+                Battlefield(filter: (permanent_type: Some(Creature))),
+                Graveyard(filter: (permanent_type: Some(Creature)))]),
+            effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent, controller: You, token: Some(true))),
+                copied: TriggerExiledCard(filter: (card_type: Some(Creature))),
+                duration: UntilEndOfTurn)])]"#,
+        ),
+        &[
+            (
+                "Graveyard(filter: (permanent_type: Some(Creature)))",
+                "Graveyard(filter: (required_keywords: [Flying]))",
+            ),
+            ("(filter: (card_type: Some(Creature)))", "(filter: ())"),
+            (
+                "duration: UntilEndOfTurn",
+                "duration: UntilEndOfTurn, mana_value_is_x: true",
+            ),
+        ],
+    );
+    let dies = card(
+        r#"triggered_abilities: [(ability_id: "a", presentation: Fallback, trigger: WhenSelfDies,
+            effect: [BecomeCopy(subject: Chosen((kind: AnyPermanent)),
+                copied: TriggerExiledCard(filter: (card_type: Some(Creature))),
+                duration: UntilEndOfTurn)])]"#,
+    );
+    assert!(crate::CardRegistry::from_chunks_and_tokens(&[&dies], &[]).is_err());
 }
 
 #[test]
@@ -27022,9 +27117,15 @@ fn investigate_batch_shapes_reject_what_the_engine_cannot_run() {
                 effect: [MoveGraveyardCards(filter: (owner: AnyPlayer), destination: Exile, linked_exile_id: Some("cards"))],
                 targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])]))),
             (ability_id: "copy", presentation: Fallback, trigger: WhenSelfDies,
-                effect: [BecomeCopyOfLinkedExiledCard(producer_ability_id: "exile", linked_exile_id: "cards", filter: (card_type: Some(Creature)))])]"#
+                effect: [BecomeCopy(subject: Source, copied: LinkedExiledCard(producer_ability_id: "exile", linked_exile_id: "cards", filter: (card_type: Some(Creature))), duration: UntilEndOfTurn)])]"#
         ),
         &[
+            ("subject: Source", "subject: TriggerObject"),
+            ("UntilEndOfTurn", "UntilYourNextTurn"),
+            (
+                "UntilEndOfTurn)",
+                "UntilEndOfTurn, keeps_this_ability: true)",
+            ),
             (
                 r#"producer_ability_id: "exile""#,
                 r#"producer_ability_id: "copy""#,

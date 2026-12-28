@@ -4589,6 +4589,7 @@ impl GameEngine {
                     .unwrap_or_else(|| crate::state::TemporaryCopyBaseline {
                         copiable_values: entering.copiable_values.clone(),
                         active_copy_occurrence: entering.active_copy_occurrence,
+                        printed_ability_uses: Vec::new(),
                     })
             });
             let candidate = PendingCopyCandidate {

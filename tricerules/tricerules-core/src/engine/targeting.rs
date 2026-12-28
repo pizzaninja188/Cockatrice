@@ -166,7 +166,8 @@ pub(super) fn target_schema_with_program<'effects, 'targeting>(
 /// copy chooses new targets.
 pub(super) type ChosenCastCosts<'a> = &'a dyn Fn(&CastCostReceiptCondition) -> bool;
 
-/// Expand Vronos's one optional target per opponent without changing the wire schema.
+/// Expand "for each opponent, up to one target" (Vronos; Kaya, Spirits' Justice) without changing
+/// the wire schema. The template is the last authored group, so ordinary groups keep their indices.
 /// Seats are never removed/reordered in this engine; allocate lost opponents' empty slots too.
 /// Occupied slots additionally retain their controller in the existing StackTarget receipt.
 pub(super) fn runtime_target_schema<'a>(
@@ -184,8 +185,11 @@ pub(super) fn runtime_target_schema<'a>(
     if !targeting.is_some_and(TargetingDef::requires_per_opponent_targets) {
         return (schema, Vec::new());
     }
-    let template = schema.groups.remove(0);
-    let mut controllers = Vec::new();
+    let Some(template) = schema.groups.pop() else {
+        return (schema, Vec::new());
+    };
+    let ordinary = schema.groups.len();
+    let mut controllers = vec![None; ordinary];
     for player in &engine.state.players {
         if engine.state.are_opponents(controller, player.id) {
             let mut group = template.clone();
@@ -197,8 +201,8 @@ pub(super) fn runtime_target_schema<'a>(
     // CR 115.3: this family expands one printed instance of "target". Keeping an illegal
     // original during retargeting must not allow that same incarnation in another slot.
     let count = schema.groups.len();
-    for (index, group) in schema.groups.iter_mut().enumerate() {
-        group.distinct_from = (0..count)
+    for (index, group) in schema.groups.iter_mut().enumerate().skip(ordinary) {
+        group.distinct_from = (ordinary..count)
             .filter(|other| *other != index)
             .map(|other| other as u32)
             .collect::<Vec<_>>()
@@ -1575,7 +1579,7 @@ pub(super) fn x_target_group_indices(
 ) -> std::collections::HashSet<usize> {
     // The authored program operation whitelist has no X-dependent target leaf. Program owners
     // can still have ordinary target groups, whose empty legacy effect slice cannot be compiled
-    // through the legacy schema just to search for a CopyTargetArtifactWithManaValueX role.
+    // through the legacy schema just to search for an X-bound BecomeCopy role.
     if effects.is_empty() && program.is_some() {
         return std::collections::HashSet::new();
     }
@@ -1590,12 +1594,31 @@ pub(super) fn x_target_group_indices(
                 .any(|binding| {
                     matches!(
                         effects.get(binding.effect_index),
-                        Some(SpellEffectKind::CopyTargetArtifactWithManaValueX { .. })
+                        Some(SpellEffectKind::BecomeCopy {
+                            mana_value_is_x: true,
+                            ..
+                        })
                     )
                 })
                 .then_some(group_index)
         })
         .collect()
+}
+
+/// The mana value an X-bound target must match: a permanent's, or a graveyard card's, where an {X}
+/// in its cost counts as 0 (CR 202.3e).
+pub(super) fn x_target_mana_value(engine: &GameEngine, object_id: ObjectId) -> Option<u32> {
+    if engine.state.objects.get(&object_id)?.zone == Zone::Graveyard {
+        return super::card_predicates::zone_card_characteristics_through_layer_5(
+            &engine.state,
+            engine.registry,
+            object_id,
+        )
+        .map(|characteristics| characteristics.mana_value);
+    }
+    engine
+        .characteristics(object_id)
+        .map(|characteristics| characteristics.mana_value)
 }
 
 pub(super) fn validate_x_target_mana_value(
@@ -1614,12 +1637,10 @@ pub(super) fn validate_x_target_mana_value(
             return Err(EngineError::Illegal("X-bound target is missing"));
         };
         if selected.next().is_some()
-            || engine
-                .characteristics(target.object_id)
-                .is_none_or(|characteristics| characteristics.mana_value != x_value)
+            || x_target_mana_value(engine, target.object_id) != Some(x_value)
         {
             return Err(EngineError::Illegal(
-                "X must equal the target artifact's current mana value",
+                "X must equal the target's current mana value",
             ));
         }
     }
@@ -2030,10 +2051,14 @@ fn validate_grouped_targets_at(
         }
         let mut seen = std::collections::HashSet::new();
         for target in selected {
-            if let Some(required) = controllers.get(group_index) {
+            if let Some(required) = controllers.get(group_index).copied().flatten() {
                 if target.kind != rv1::TargetRefKind::Permanent as i32
                     || target.expected_zone_change_generation.is_none()
-                    || !required_target_controller_is_current(engine, target.object_id, *required)
+                    || !required_target_controller_is_current(
+                        engine,
+                        target.object_id,
+                        Some(required),
+                    )
                 {
                     return Err(EngineError::Illegal("per-opponent target requires its bound controller and exact permanent generation"));
                 }
@@ -2063,7 +2088,10 @@ fn validate_grouped_targets_at(
             for binding in &group.bindings {
                 if matches!(
                     target_context.effects.get(binding.effect_index),
-                    Some(SpellEffectKind::CopyTargetArtifactWithManaValueX { .. })
+                    Some(SpellEffectKind::BecomeCopy {
+                        mana_value_is_x: true,
+                        ..
+                    })
                 ) && target.expected_zone_change_generation.is_none()
                 {
                     return Err(EngineError::Illegal(
@@ -2723,14 +2751,17 @@ fn compute_targets_with_context(
                 .any(|binding| {
                     matches!(
                         target_context.effects.get(binding.effect_index),
-                        Some(SpellEffectKind::CopyTargetArtifactWithManaValueX { .. })
+                        Some(SpellEffectKind::BecomeCopy {
+                            mana_value_is_x: true,
+                            ..
+                        })
                     )
                 })
                 .then(|| {
                     let mut choices =
                         std::collections::BTreeMap::<u32, Vec<rv1::XTargetCandidate>>::new();
-                    for &object_id in &permanent_ids {
-                        let Some(characteristics) = engine.characteristics(object_id) else {
+                    for &object_id in permanent_ids.iter().chain(&graveyard_ids) {
+                        let Some(mana_value) = x_target_mana_value(engine, object_id) else {
                             continue;
                         };
                         let generation = engine
@@ -2739,12 +2770,13 @@ fn compute_targets_with_context(
                             .get(&object_id)
                             .copied()
                             .unwrap_or(0);
-                        choices.entry(characteristics.mana_value).or_default().push(
-                            rv1::XTargetCandidate {
+                        choices
+                            .entry(mana_value)
+                            .or_default()
+                            .push(rv1::XTargetCandidate {
                                 object_id,
                                 zone_change_generation: generation,
-                            },
-                        );
+                            });
                     }
                     rv1::XTargetChoices {
                         choices: choices

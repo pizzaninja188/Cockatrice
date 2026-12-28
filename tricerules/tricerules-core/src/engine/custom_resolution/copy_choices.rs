@@ -431,6 +431,9 @@ impl GameEngine {
                 occurrence.original.required_controller,
             ) && (!x_bound || self.mana_value_is(*object_id, item.chosen_x))
         });
+        group
+            .valid_graveyard_ids
+            .retain(|object_id| !x_bound || self.mana_value_is(*object_id, item.chosen_x));
         group.valid_permanent_targets.retain(|target| {
             required_target_controller_is_current(
                 self,
@@ -444,8 +447,7 @@ impl GameEngine {
     }
 
     fn mana_value_is(&self, object_id: ObjectId, mana_value: u32) -> bool {
-        self.characteristics(object_id)
-            .is_some_and(|value| value.mana_value == mana_value)
+        super::super::targeting::x_target_mana_value(self, object_id) == Some(mana_value)
     }
 
     /// Consume one typed choice for one occurrence. Empty selection is the explicit

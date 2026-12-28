@@ -134,6 +134,26 @@ impl ZoneEventCardinality {
     }
 }
 
+/// Where an object was as it was put into exile, for
+/// [`TriggerCondition::WheneverOneOrMorePutIntoExile`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExileDeparture {
+    /// "creatures you control ... are put into exile": a permanent, token or not.
+    Battlefield {
+        #[serde(default)]
+        controller: CastTriggerPlayer,
+        #[serde(default)]
+        filter: super::PermanentEventFilter,
+    },
+    /// "creature cards in your graveyard are put into exile": never a token.
+    Graveyard {
+        #[serde(default)]
+        owner: CastTriggerPlayer,
+        #[serde(default)]
+        filter: super::PermanentEventFilter,
+    },
+}
+
 /// One activated ability on a permanent (RON data tier). Cost + effect compose freely.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -266,7 +286,8 @@ pub enum ActivationLimit {
     /// The count resets only when the current turn actually ends.
     PerTurn { max_activations: u32 },
     /// The count remains spent for this permanent object until a zone change creates a new
-    /// object under CR 400.7. Exhaust is the first consumer (CR 702.177).
+    /// object under CR 400.7, or a copy effect gives it new printed abilities. Exhaust is the
+    /// first consumer (CR 702.177).
     PerObject { max_activations: u32 },
 }
 
@@ -562,6 +583,13 @@ impl ActivatedAbilityDef {
         {
             return Err("resolving-created abilities cannot use per-opponent targeting".into());
         }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::contains_copy_keeping_this_ability)
+        {
+            return Err("resolving-created abilities cannot use keeps_this_ability".into());
+        }
         if self.program.is_some() {
             return Err("resolving-created abilities cannot use authored programs".into());
         }
@@ -593,6 +621,15 @@ impl ActivatedAbilityDef {
             return Err("trigger mode selection restrictions require a triggered ability".into());
         }
         for mode in &modal.modes {
+            if mode.effects.iter().any(|effect| {
+                effect.contains_copy_with_mana_value_x()
+                    || effect.contains_copy_keeping_this_ability()
+                    || effect.contains_copy_of_trigger_exiled_card()
+            }) {
+                return Err(
+                    "BecomeCopy ability and trigger bindings require an unmodal ability".into(),
+                );
+            }
             if mode
                 .targeting
                 .as_ref()
@@ -730,6 +767,25 @@ impl ActivatedAbilityDef {
         }
         if self.effect.is_empty() && self.program.is_none() {
             return Err("activated ability must contain at least one effect".into());
+        }
+        let has_x_mana_cost = self
+            .costs
+            .iter()
+            .any(|cost| matches!(cost, AbilityCost::Mana(mana) if mana.has_x()));
+        if !has_x_mana_cost
+            && self
+                .effect
+                .iter()
+                .any(SpellEffectKind::contains_copy_with_mana_value_x)
+        {
+            return Err("BecomeCopy mana_value_is_x requires an {X} mana cost".into());
+        }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::contains_copy_of_trigger_exiled_card)
+        {
+            return Err("BecomeCopy TriggerExiledCard requires a trigger".into());
         }
         if self
             .effect
@@ -1678,6 +1734,11 @@ pub enum TriggerCondition {
         #[serde(default)]
         cardinality: ZoneEventCardinality,
     },
+    /// "Whenever one or more creatures you control and/or creature cards in your graveyard are put
+    /// into exile" (Kaya, Spirits' Justice; CR 603.2c, 603.10a): one trigger for everything put
+    /// into exile at the same time that matches any listed departure. It supplies those objects,
+    /// as they are in exile, to `CopiedObject::TriggerExiledCard`.
+    WheneverOneOrMorePutIntoExile { from: Vec<ExileDeparture> },
     /// Whenever a player gains life (CR 118.3). The lifegain-payoff analog of
     /// [`Self::WheneverPlayerCastsSpell`]: `player` filters whose life gain counts, relative to
     /// the source permanent's controller. Covers "whenever you gain life" (Ajani's Pridemate,
@@ -1815,6 +1876,21 @@ impl TriggerCondition {
                 Err("WheneverCardsLeaveGraveyard cannot read counters or designations".into())
             }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
+            Self::WheneverOneOrMorePutIntoExile { from } => {
+                if from.is_empty() {
+                    return Err("WheneverOneOrMorePutIntoExile requires a departure".into());
+                }
+                from.iter().try_for_each(|departure| match departure {
+                    ExileDeparture::Battlefield { filter, .. } => filter.validate(),
+                    ExileDeparture::Graveyard { filter, .. }
+                        if filter.reads_keywords() || filter.reads_permanent_status() =>
+                    {
+                        Err("a graveyard ExileDeparture cannot read keywords, counters or designations"
+                            .into())
+                    }
+                    ExileDeparture::Graveyard { filter, .. } => filter.validate(),
+                })
+            }
             Self::WheneverControllerAttacks {
                 attacker_filter: Some(filter),
                 ..
@@ -1967,6 +2043,11 @@ impl TriggerCondition {
                 ..
             }
         )
+    }
+
+    /// Whether a matching event supplies the objects read by `CopiedObject::TriggerExiledCard`.
+    pub(crate) fn supplies_exiled_object_group(&self) -> bool {
+        matches!(self, Self::WheneverOneOrMorePutIntoExile { .. })
     }
 
     /// Whether a matching event supplies the committed number read by `Amount::EventCount`.
@@ -3162,6 +3243,24 @@ impl TriggeredAbilityDef {
         {
             return Err(
                 "trigger-object effect requires a trigger that supplies an observed object".into(),
+            );
+        }
+        if effects
+            .iter()
+            .copied()
+            .any(SpellEffectKind::contains_copy_of_trigger_exiled_card)
+            && !self.trigger.supplies_exiled_object_group()
+        {
+            return Err(
+                "BecomeCopy TriggerExiledCard requires WheneverOneOrMorePutIntoExile".into(),
+            );
+        }
+        if effects.iter().any(|effect| {
+            effect.contains_copy_with_mana_value_x() || effect.contains_copy_keeping_this_ability()
+        }) {
+            return Err(
+                "BecomeCopy mana_value_is_x and keeps_this_ability require an activated ability"
+                    .into(),
             );
         }
         if effects

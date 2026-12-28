@@ -1688,6 +1688,9 @@ impl GameEngine {
                 unreachable!("type-choice sacrifice routed before generic object validation")
             }
             ResolutionContinuation::ChooseCard { .. } => self.finish_choose_card(pending, chosen),
+            ResolutionContinuation::CopyCardChoice { .. } => {
+                self.finish_copy_card_choice(pending, chosen)
+            }
             ResolutionContinuation::DifferentNamedGraveyardReturn { .. } => {
                 self.finish_different_named_graveyard_return(pending, chosen)
             }

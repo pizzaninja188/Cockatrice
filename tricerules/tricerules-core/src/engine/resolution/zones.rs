@@ -1305,10 +1305,13 @@ pub(super) fn exile_permanents(
     subjects: &[EffectSubject],
 ) -> Result<EffectOutcome, EngineError> {
     let mut object_ids = Vec::new();
-    for object_id in subjects
-        .iter()
-        .flat_map(|subject| cx.resolve_battlefield_subjects(subject))
-    {
+    for object_id in subjects.iter().flat_map(|subject| match subject {
+        // One authored role may expand to a slot for each opponent (Kaya, Spirits' Justice).
+        EffectSubject::Chosen(_) => (0..cx.targets_by_role.len())
+            .flat_map(|role| cx.current_battlefield_targets(role))
+            .collect(),
+        _ => cx.resolve_battlefield_subjects(subject),
+    }) {
         if !object_ids.contains(&object_id) {
             object_ids.push(object_id);
         }
@@ -1421,6 +1424,7 @@ pub(super) fn exile_target_and_copy_unless_aura(
         power: Some(1),
         toughness: Some(1),
         remove_legendary: false,
+        add_legendary: false,
         no_mana_cost: false,
         added_card_types: vec![PermanentTypeFilter::Creature],
         creature_subtypes: Some(tricerules_card_model::TokenCopyCreatureSubtypeChange {
@@ -3077,11 +3081,18 @@ pub(super) fn choose_card(
     let mut candidate_refs = Vec::new();
     let mut seen = HashSet::new();
     match source {
-        ChooseCardSource::WholeCurrentGraveyard => {
-            let Some(index) = cx.engine.state.player_idx(controller) else {
-                return Ok(EffectOutcome::Continue);
-            };
-            for oid in cx.engine.state.players[index].graveyard.iter().copied() {
+        ChooseCardSource::WholeCurrentGraveyard | ChooseCardSource::EveryGraveyard => {
+            let graveyard_cards = cx
+                .engine
+                .state
+                .players
+                .iter()
+                .filter(|player| {
+                    source == ChooseCardSource::EveryGraveyard || player.id == controller
+                })
+                .flat_map(|player| player.graveyard.iter().copied())
+                .collect::<Vec<_>>();
+            for oid in graveyard_cards {
                 let generation = cx
                     .engine
                     .state
@@ -3388,7 +3399,7 @@ fn committed_choose_card_candidate(
     })
 }
 
-fn choice_candidate_source_zone(zone: Zone) -> rv1::ChoiceCandidateSourceZone {
+pub(super) fn choice_candidate_source_zone(zone: Zone) -> rv1::ChoiceCandidateSourceZone {
     match zone {
         Zone::Hand => rv1::ChoiceCandidateSourceZone::Hand,
         Zone::Graveyard => rv1::ChoiceCandidateSourceZone::Graveyard,
@@ -3445,7 +3456,7 @@ pub(in crate::engine) fn live_choose_card_candidate(
     true
 }
 
-fn choose_card_filter_matches(
+pub(super) fn choose_card_filter_matches(
     engine: &GameEngine,
     oid: ObjectId,
     source_zone: Zone,
@@ -3632,31 +3643,6 @@ pub(super) fn choose_linked_exiled_card(
     )
 }
 
-pub(super) fn become_copy_of_linked_exiled_card(
-    cx: &mut EffectCx<'_>,
-    effect: SpellEffectKind,
-) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::BecomeCopyOfLinkedExiledCard {
-        producer_ability_id,
-        linked_exile_id,
-        filter,
-    } = effect
-    else {
-        return Err(EngineError::Illegal("resolution dispatch mismatch"));
-    };
-    // CR 400.7: a source that left the battlefield has nothing to turn into a copy.
-    if !cx.engine.source_is_current_object(cx.top) {
-        return Ok(EffectOutcome::Continue);
-    }
-    choose_linked_exiled_card_action(
-        cx,
-        producer_ability_id,
-        linked_exile_id,
-        Some(filter),
-        PendingLinkedExileAction::BecomeCopyUntilEndOfTurn,
-    )
-}
-
 pub(super) fn play_linked_exiled_card(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -3777,12 +3763,6 @@ fn choose_linked_exiled_card_action(
             } else {
                 format!("P{controller}: choose a linked card in exile.")
             },
-        ),
-        PendingLinkedExileAction::BecomeCopyUntilEndOfTurn => (
-            0,
-            format!(
-                "P{controller}: you may choose a linked card in exile to copy until end of turn."
-            ),
         ),
         PendingLinkedExileAction::Play {
             kind: tricerules_card_model::primitives::LinkedExiledCardPlayKind::Cast,

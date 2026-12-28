@@ -183,6 +183,7 @@ fn kaya_copy_exception(
         power: Some(1),
         toughness: Some(1),
         remove_legendary: false,
+        add_legendary: false,
         no_mana_cost: false,
         added_card_types: vec![tricerules_card_model::primitives::PermanentTypeFilter::Creature],
         creature_subtypes: Some(tricerules_card_model::TokenCopyCreatureSubtypeChange {
@@ -204,6 +205,7 @@ fn optional_copy_exception(
         power,
         toughness,
         remove_legendary,
+        add_legendary: false,
         no_mana_cost: false,
         added_card_types: vec![],
         creature_subtypes: None,
@@ -242,10 +244,17 @@ fn invoke_copy_action(
             program_state: None,
         };
         match action {
-            CopyAction::Gardens => misc::copy_target_artifact_with_mana_value_x(
+            CopyAction::Gardens => become_copy::become_copy(
                 &mut cx,
-                SpellEffectKind::CopyTargetArtifactWithManaValueX {
-                    target: ObjectFilter::default(),
+                SpellEffectKind::BecomeCopy {
+                    subject: EffectSubject::Source,
+                    copied: tricerules_card_model::primitives::CopiedObject::Permanent(
+                        Box::default(),
+                    ),
+                    duration: EffectDuration::Indefinite,
+                    copy_exception: None,
+                    mana_value_is_x: true,
+                    keeps_this_ability: false,
                 },
             ),
             CopyAction::ChosenCreatureToken => tokens::create_token_copies(

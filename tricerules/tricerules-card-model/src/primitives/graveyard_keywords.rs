@@ -88,6 +88,7 @@ impl ActivatedAbilityDef {
                     power: None,
                     toughness: None,
                     remove_legendary: false,
+                    add_legendary: false,
                     no_mana_cost: true,
                     added_card_types: Vec::new(),
                     creature_subtypes: Some(TokenCopyCreatureSubtypeChange {

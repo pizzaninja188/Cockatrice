@@ -844,8 +844,17 @@ impl GameEngine {
                     return self.resume_parked_stack(stack, events);
                 }
                 tricerules_card_model::primitives::GraveyardDestination::Exile => {
-                    return Err(EngineError::ProgramInvariant(
-                        "ChooseCard destination escaped model validation",
+                    events.extend(self.commit_exact_card_choice_move(
+                        candidate,
+                        owner,
+                        Zone::Exile,
+                    )?);
+                    events.push(ev_log(format!("{spell_label} exiles {card_label}.")));
+                    events.push(permanent_moved_event(
+                        &self.state,
+                        oid,
+                        owner,
+                        rv1::permanent_moved::Destination::Exile,
                     ));
                 }
             }
@@ -1186,28 +1195,6 @@ self.resume_parked_stack(completed, events)
                 } else {
                     Ok(finish_with_events(self, events))
                 }
-            }
-            PendingLinkedExileAction::BecomeCopyUntilEndOfTurn => {
-                let source_id = stack
-                    .item
-                    .source_permanent_id
-                    .filter(|_| self.source_is_current_object(&stack.item));
-                let snapshot = super::super::copying::token_copy_snapshot_from(
-                    &self.state,
-                    self.registry,
-                    object_id,
-                );
-                if let (Some(source_id), Some(snapshot)) = (source_id, snapshot) {
-                    self.install_copy_effect(
-                        source_id,
-                        snapshot.values,
-                        super::super::copying::CopyEffectDuration::UntilEndOfTurn,
-                    );
-                    events.push(ev_log(format!(
-                        "{spell_label} becomes a copy of {card_label} until end of turn."
-                    )));
-                }
-                self.resume_parked_stack_with_completion(stack, previous_result, events)
             }
             PendingLinkedExileAction::Play {
                 kind,

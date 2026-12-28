@@ -348,12 +348,7 @@ pub(super) fn execute_effect(
         SpellEffectKind::CopyTriggeringActivatedAbility => {
             stack_ops::copy_triggering_activated_ability(cx)?
         }
-        effect @ SpellEffectKind::BecomeCopyOfTarget { .. } => {
-            misc::become_copy_of_target(cx, effect)?
-        }
-        effect @ SpellEffectKind::CopyTargetArtifactWithManaValueX { .. } => {
-            misc::copy_target_artifact_with_mana_value_x(cx, effect)?
-        }
+        effect @ SpellEffectKind::BecomeCopy { .. } => become_copy::become_copy(cx, effect)?,
         effect @ SpellEffectKind::GainLife { .. } => life::gain_life(cx, effect)?,
         effect @ SpellEffectKind::LoseLife { .. } => life::lose_life(cx, effect)?,
         effect @ SpellEffectKind::TargetPlayerGainsLife { .. } => {
@@ -650,9 +645,6 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::ChooseCard { .. } => zones::choose_card(cx, effect)?,
         effect @ SpellEffectKind::ChooseLinkedExiledCard { .. } => {
             zones::choose_linked_exiled_card(cx, effect)?
-        }
-        effect @ SpellEffectKind::BecomeCopyOfLinkedExiledCard { .. } => {
-            zones::become_copy_of_linked_exiled_card(cx, effect)?
         }
         effect @ SpellEffectKind::PlayLinkedExiledCard { .. } => {
             zones::play_linked_exiled_card(cx, effect)?

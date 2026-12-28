@@ -163,7 +163,11 @@ pub(crate) fn activation(
             activation_targets.push(TargetRef {
                 object_id: candidate.object_id,
                 group_index: group.group_index,
-                kind: TargetRefKind::Permanent as i32,
+                kind: if group.valid_graveyard_ids.contains(&candidate.object_id) {
+                    TargetRefKind::Graveyard as i32
+                } else {
+                    TargetRefKind::Permanent as i32
+                },
                 expected_zone_change_generation: Some(candidate.zone_change_generation),
                 ..Default::default()
             });

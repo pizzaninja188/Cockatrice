@@ -436,6 +436,27 @@ pub enum TokenCopySource {
     Chosen(Box<ObjectFilter>),
 }
 
+/// What a [`SpellEffectKind::BecomeCopy`] copies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CopiedObject {
+    /// A target permanent (The Mycosynth Gardens, Shuri, Wakandan Inventor).
+    Permanent(Box<ObjectFilter>),
+    /// A target card in a graveyard (Likeness Looter, Shifting Woodland). It has its printed
+    /// values, whatever it was before it was put there.
+    GraveyardCard(Box<GraveyardFilter>),
+    /// "You may have [this] become a copy of a card exiled with it": one matching card of the
+    /// source's linked Exile set, chosen as this resolves (CR 607.2a). The cards stay linked.
+    /// Lazav, Wearer of Faces.
+    LinkedExiledCard {
+        producer_ability_id: AbilityId,
+        linked_exile_id: AbilityLinkId,
+        filter: ZoneCardFilter,
+    },
+    /// "You may choose a creature card from among them": one matching card the trigger event put
+    /// into exile and that is still there, chosen as this resolves. Kaya, Spirits' Justice.
+    TriggerExiledCard { filter: ZoneCardFilter },
+}
+
 /// Which finite creature-subtype operation a copy exception applies after copying.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TokenCopySubtypeMode {
@@ -474,6 +495,9 @@ pub struct TokenCopyException {
     /// Remove only the Legendary supertype while retaining all other copied values.
     #[serde(default)]
     pub remove_legendary: bool,
+    /// "except it's legendary" (Adagia, Windswept Bastion): add only the Legendary supertype.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub add_legendary: bool,
     /// CR 702.128a / 707.9b: the copy has no mana cost, so its mana value is 0.
     #[serde(default, skip_serializing_if = "is_false")]
     pub no_mana_cost: bool,
@@ -500,6 +524,9 @@ impl TokenCopyException {
                 );
             }
             _ => {}
+        }
+        if self.remove_legendary && self.add_legendary {
+            return Err("a copy exception cannot both add and remove Legendary".into());
         }
         if let Some(colors) = &self.colors {
             if colors
@@ -2350,22 +2377,27 @@ pub enum SpellEffectKind {
         #[serde(default)]
         spell_filter: StackSpellFilter,
     },
-    /// Mycosynth Gardens: copy the exact targeted artifact permanent whose current mana value
-    /// equals this activated ability's announced X. The target filter carries the printed
-    /// "artifact you control" restriction; engine target publication and resolution also bind X.
-    CopyTargetArtifactWithManaValueX {
-        target: ObjectFilter,
-    },
-    /// One target permanent becomes a copy of a second target permanent (CR 707.2, layer 1). Both
-    /// targets must still be legal, and the copied values are read as this resolves. Shuri,
-    /// Wakandan Inventor and Saheeli, Sublime Artificer last until end of turn; True Polymorph has
-    /// no duration. Author the second group with `distinct_from: [0]`.
-    BecomeCopyOfTarget {
-        permanent: ObjectFilter,
-        copied: ObjectFilter,
+    /// A permanent already on the battlefield becomes a copy of something else (CR 707.2, layer
+    /// 1). It keeps its counters, attachments and status, and the copied values are read once, as
+    /// this resolves. A targeted `subject` takes the target group before a targeted `copied`;
+    /// author the second group with `distinct_from: [0]` when both are permanents.
+    BecomeCopy {
+        /// `Source` (The Mycosynth Gardens, Likeness Looter) or `Chosen` (Shuri, Wakandan
+        /// Inventor; Kaya, Spirits' Justice).
+        subject: EffectSubject,
+        copied: CopiedObject,
+        /// `UntilEndOfTurn` or `Indefinite`.
         duration: EffectDuration,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         copy_exception: Option<TokenCopyException>,
+        /// "with mana value X": the copied target's mana value must equal the X announced for this
+        /// activated ability. Outside the stack an {X} in the target's own cost counts as 0.
+        #[serde(default, skip_serializing_if = "is_false")]
+        mana_value_is_x: bool,
+        /// "except it has this ability" (CR 707.9a): the copy also has the resolving activated
+        /// ability, as a copiable value. Likeness Looter, Dimir Doppelganger.
+        #[serde(default, skip_serializing_if = "is_false")]
+        keeps_this_ability: bool,
     },
     /// Striking Palette and Doublecast: a one-shot delayed copy trigger, expiring this turn.
     CopyNextSpellThisTurn,
@@ -2788,6 +2820,8 @@ pub enum SpellEffectKind {
     },
     /// Exile the source and/or every permanent an earlier instruction chose, in one event, and
     /// publish the exact exiled incarnations for `ReturnExiledCohort`. Fortune, Loyal Steed.
+    /// `[Chosen(..)]` exiles targets together, and may bind a `for_each_opponent` target group:
+    /// Kaya, Spirits' Justice.
     ExilePermanents {
         subjects: Vec<EffectSubject>,
     },
@@ -2929,8 +2963,8 @@ pub enum SpellEffectKind {
     PutMilledCardsIntoHand {
         filter: ZoneCardFilter,
     },
-    /// Resolution-time selection and ordinary movement from either the current controller's
-    /// graveyard or an explicitly bound typed card-result cohort. Program compilation enforces
+    /// Resolution-time selection and ordinary movement from the current controller's graveyard,
+    /// every graveyard or an explicitly bound typed card-result cohort. Program compilation enforces
     /// the required input for the cohort form; it never falls back to a broader live zone.
     ///
     /// Up to `count` cards are chosen together and move at the same time: Smuggler's Surprise
@@ -2972,15 +3006,6 @@ pub enum SpellEffectKind {
         play_kind: LinkedExiledCardPlayKind,
         #[serde(default)]
         return_source_to_owner_hand_if_cast: bool,
-    },
-    /// The controller may have this ability's source become a copy of one matching card from its
-    /// linked Exile set until end of turn (CR 607.2a, 707.2). Lazav, Wearer of Faces copies a
-    /// creature card; Dimir Doppelganger is the same instruction without the duration. The source
-    /// keeps its counters, attachments and status, and the linked cards stay linked to it.
-    BecomeCopyOfLinkedExiledCard {
-        producer_ability_id: AbilityId,
-        linked_exile_id: AbilityLinkId,
-        filter: ZoneCardFilter,
     },
     /// "Target player mills N cards" (CR 701.17). The Ancient One reads the count from the card
     /// it discarded.
@@ -3669,11 +3694,15 @@ pub enum SpellEffectKind {
     None,
 }
 
-/// The two bounded source shapes currently supported by `ChooseCard`.
+/// The bounded source shapes currently supported by `ChooseCard`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ChooseCardSource {
     WholeCurrentGraveyard,
-    CardResultCohort { players: RelativePlayerSet },
+    /// "a card from a graveyard" (Kaya, Spirits' Justice): any player's, without targeting.
+    EveryGraveyard,
+    CardResultCohort {
+        players: RelativePlayerSet,
+    },
 }
 
 fn default_true() -> bool {
@@ -5670,6 +5699,44 @@ impl SpellEffectKind {
         })
     }
 
+    /// "becomes a copy of target ... with mana value X".
+    pub(crate) fn contains_copy_with_mana_value_x(&self) -> bool {
+        self.contains_legacy_flat_signature(|effect| {
+            matches!(
+                effect,
+                Self::BecomeCopy {
+                    mana_value_is_x: true,
+                    ..
+                }
+            )
+        })
+    }
+
+    /// "becomes a copy ..., except it has this ability".
+    pub(crate) fn contains_copy_keeping_this_ability(&self) -> bool {
+        self.contains_legacy_flat_signature(|effect| {
+            matches!(
+                effect,
+                Self::BecomeCopy {
+                    keeps_this_ability: true,
+                    ..
+                }
+            )
+        })
+    }
+
+    pub(crate) fn contains_copy_of_trigger_exiled_card(&self) -> bool {
+        self.contains_legacy_flat_signature(|effect| {
+            matches!(
+                effect,
+                Self::BecomeCopy {
+                    copied: CopiedObject::TriggerExiledCard { .. },
+                    ..
+                }
+            )
+        })
+    }
+
     /// Visit only legacy flat-effect wrappers; authored Program bodies keep their own typed edges.
     fn contains_legacy_flat_signature(&self, matches_leaf: fn(&Self) -> bool) -> bool {
         if matches_leaf(self) {
@@ -5962,12 +6029,28 @@ impl SpellEffectKind {
             SpellEffectKind::AddOneCounterOfChosenKindToTarget => {
                 vec![TargetRole::Filtered(chosen_counter_add_target_filter())]
             }
-            SpellEffectKind::BecomeCopyOfTarget {
-                permanent, copied, ..
-            } => vec![
-                TargetRole::Filtered(permanent),
-                TargetRole::Filtered(copied),
-            ],
+            SpellEffectKind::BecomeCopy {
+                subject, copied, ..
+            } => match subject {
+                EffectSubject::Chosen(filter) => Some(TargetRole::Filtered(filter)),
+                _ => None,
+            }
+            .into_iter()
+            .chain(match copied {
+                CopiedObject::Permanent(filter) => Some(TargetRole::Filtered(filter)),
+                CopiedObject::GraveyardCard(filter) => Some(TargetRole::GraveyardCard(filter)),
+                CopiedObject::LinkedExiledCard { .. } | CopiedObject::TriggerExiledCard { .. } => {
+                    None
+                }
+            })
+            .collect(),
+            SpellEffectKind::ExilePermanents { subjects } => subjects
+                .iter()
+                .filter_map(|subject| match subject {
+                    EffectSubject::Chosen(filter) => Some(TargetRole::Filtered(filter)),
+                    _ => None,
+                })
+                .collect(),
             SpellEffectKind::CreatureDealsDamageEqualToPower { source, target, .. } => {
                 vec![TargetRole::Filtered(source), TargetRole::Filtered(target)]
             }
@@ -6117,9 +6200,6 @@ impl SpellEffectKind {
             | SpellEffectKind::PreventAllCombatDamageByTargetTurn { target } => {
                 vec![TargetRole::Filtered(target)]
             }
-            SpellEffectKind::CopyTargetArtifactWithManaValueX { target } => {
-                vec![TargetRole::Filtered(target)]
-            }
             SpellEffectKind::CounterTargetSpell { spell_filter, .. }
             | SpellEffectKind::ReturnTargetSpellToOwnersHand { spell_filter }
             | SpellEffectKind::CopyTargetSpell { spell_filter, .. } => {
@@ -6266,7 +6346,6 @@ impl SpellEffectKind {
             | SpellEffectKind::ChooseCard { .. }
             | SpellEffectKind::PutMilledCardsIntoHand { .. }
             | SpellEffectKind::ChooseLinkedExiledCard { .. }
-            | SpellEffectKind::BecomeCopyOfLinkedExiledCard { .. }
             | SpellEffectKind::PlayLinkedExiledCard { .. }
             | SpellEffectKind::GrantKeywordsAllPermanents { .. }
             | SpellEffectKind::ProtectAllPermanentsYouControlWithCounters
@@ -6285,8 +6364,6 @@ impl SpellEffectKind {
             | SpellEffectKind::ExileAll { .. }
             | SpellEffectKind::SacrificeAll { .. }
             | SpellEffectKind::ReturnAllToOwnersHand { .. }
-            // `validate` admits only untargeted subjects.
-            | SpellEffectKind::ExilePermanents { .. }
             | SpellEffectKind::ReturnExiledCohort { .. }
             | SpellEffectKind::DamageAll { .. }
             | SpellEffectKind::CreateTokens { .. }
@@ -7073,6 +7150,10 @@ impl SpellEffectKind {
             return Err(
                 "several cards enter the battlefield together only from one graveyard".into(),
             );
+        }
+        // "a card" restricts nothing.
+        if *filter == ZoneCardFilter::default() {
+            return Ok(());
         }
         filter.validate()
     }
@@ -7906,10 +7987,14 @@ impl SpellEffectKind {
                 filter,
                 ..
             }
-            | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
-                producer_ability_id,
-                linked_exile_id,
-                filter,
+            | SpellEffectKind::BecomeCopy {
+                copied:
+                    CopiedObject::LinkedExiledCard {
+                        producer_ability_id,
+                        linked_exile_id,
+                        filter,
+                    },
+                ..
             } => {
                 if context != EffectContext::Ability {
                     return Err(
@@ -8346,15 +8431,15 @@ impl SpellEffectKind {
             }
         }
         if let SpellEffectKind::ExilePermanents { subjects } = self {
-            if context != EffectContext::Ability
-                || !matches!(
-                    subjects.as_slice(),
-                    [EffectSubject::PreviousEffectObjects]
-                        | [EffectSubject::Source, EffectSubject::PreviousEffectObjects]
-                )
-            {
+            let supported = match subjects.as_slice() {
+                [EffectSubject::PreviousEffectObjects]
+                | [EffectSubject::Source, EffectSubject::PreviousEffectObjects] => true,
+                [EffectSubject::Chosen(target)] => target.is_permanent_only(),
+                _ => false,
+            };
+            if context != EffectContext::Ability || !supported {
                 return Err(
-                    "ExilePermanents requires an ability and PreviousEffectObjects, optionally after Source"
+                    "ExilePermanents requires an ability and either chosen permanents or PreviousEffectObjects, optionally after Source"
                         .into(),
                 );
             }
@@ -8546,25 +8631,70 @@ impl SpellEffectKind {
                     return Err("DamageTargets requires an unconditional fixed or X amount".into());
                 }
             }
-            SpellEffectKind::BecomeCopyOfTarget {
-                permanent,
+            SpellEffectKind::BecomeCopy {
+                subject,
                 copied,
                 duration,
                 copy_exception,
+                mana_value_is_x,
+                keeps_this_ability,
             } => {
-                let on_battlefield = |filter: &ObjectFilter| {
-                    filter.all_terminal_filters_match(|leaf| {
-                        matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
-                    })
-                };
-                if !on_battlefield(permanent) || !on_battlefield(copied) {
-                    return Err("BecomeCopyOfTarget requires two permanent targets".into());
+                match subject {
+                    EffectSubject::Source if context == EffectContext::Ability => {}
+                    EffectSubject::Chosen(target) if target.is_permanent_only() => {}
+                    _ => {
+                        return Err(
+                            "BecomeCopy changes its ability's source or a target permanent".into(),
+                        )
+                    }
+                }
+                match copied {
+                    CopiedObject::Permanent(target) if !target.is_permanent_only() => {
+                        return Err("BecomeCopy copies only a permanent or a card".into());
+                    }
+                    CopiedObject::Permanent(_) => {}
+                    CopiedObject::GraveyardCard(filter) => {
+                        filter.validate()?;
+                        let permanent_card = filter
+                            .card
+                            .as_ref()
+                            .is_some_and(ZoneCardFilter::proves_permanent_cards);
+                        if !permanent_card {
+                            return Err(
+                                "BecomeCopy of a graveyard card requires a filter that matches only permanent cards"
+                                    .into(),
+                            );
+                        }
+                    }
+                    // Its owner context and link were checked with the other linked choices.
+                    CopiedObject::LinkedExiledCard { .. } => {}
+                    CopiedObject::TriggerExiledCard { filter } => {
+                        filter.validate()?;
+                        if context != EffectContext::Ability {
+                            return Err("BecomeCopy TriggerExiledCard requires a trigger".into());
+                        }
+                    }
                 }
                 if !matches!(
                     duration,
                     EffectDuration::Indefinite | EffectDuration::UntilEndOfTurn
                 ) {
-                    return Err("BecomeCopyOfTarget lasts until end of turn or indefinitely".into());
+                    return Err("BecomeCopy lasts until end of turn or indefinitely".into());
+                }
+                if *mana_value_is_x
+                    && (!matches!(subject, EffectSubject::Source)
+                        || !matches!(
+                            copied,
+                            CopiedObject::Permanent(_) | CopiedObject::GraveyardCard(_)
+                        ))
+                {
+                    return Err(
+                        "BecomeCopy mana_value_is_x requires a Source subject and one copied target"
+                            .into(),
+                    );
+                }
+                if *keeps_this_ability && !matches!(subject, EffectSubject::Source) {
+                    return Err("BecomeCopy keeps_this_ability requires a Source subject".into());
                 }
                 if let Some(exception) = copy_exception {
                     exception.validate()?;

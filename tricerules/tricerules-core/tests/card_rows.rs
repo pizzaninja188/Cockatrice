@@ -269,6 +269,9 @@ impl Run {
                 // As a client does; a group that takes cards from both zones tells them apart.
                 if self.engine.state.objects[&object].zone == Zone::Graveyard {
                     target.kind = TargetRefKind::Graveyard as i32;
+                    // A target bound to X names the exact card.
+                    target.expected_zone_change_generation =
+                        Some(self.reference(object).zone_change_generation);
                 }
                 target
             }

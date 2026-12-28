@@ -231,6 +231,7 @@ impl GameEngine {
             source_fact: None,
             additional_instances: 0,
             caused_by_entering: Vec::new(),
+            exiled_group: Vec::new(),
             controller: fact.caster,
             ability_index: usize::MAX,
             ability_origin: Some(TriggerAbilityOrigin::SpellKeyword(origin)),

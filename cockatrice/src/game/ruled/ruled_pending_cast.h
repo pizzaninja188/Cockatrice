@@ -1831,8 +1831,12 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
         }
         if (group->hasXTargetChoices) {
             const auto candidateGeneration = ruledXTargetCandidateGeneration(*group, ability.xValue, oid);
-            if (kind != RuledTargetCandidateKind::Battlefield || !candidateGeneration ||
-                *candidateGeneration != state.battlefieldGenerationByOid.value(oid, 0)) {
+            // The engine withdraws a graveyard candidate that leaves; only permanents publish a generation.
+            const bool currentIncarnation =
+                kind == RuledTargetCandidateKind::Graveyard ||
+                (kind == RuledTargetCandidateKind::Battlefield && candidateGeneration &&
+                 *candidateGeneration == state.battlefieldGenerationByOid.value(oid, 0));
+            if (!candidateGeneration || !currentIncarnation) {
                 return RuledTargetClickEligibility::Illegal;
             }
         }
@@ -2047,7 +2051,8 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
                 (xTargetGeneration && target.ref.has_expected_zone_change_generation() &&
                  target.ref.expected_zone_change_generation() == *xTargetGeneration &&
                  target.zoneChangeGeneration == *xTargetGeneration &&
-                 state.battlefieldGenerationByOid.value(target.ref.object_id(), 0) == *xTargetGeneration);
+                 (target.ref.kind() == ruled::v1::TARGET_REF_KIND_GRAVEYARD ||
+                  state.battlefieldGenerationByOid.value(target.ref.object_id(), 0) == *xTargetGeneration));
             bool modeTargetIncarnationMatches = true;
             if ((ability.selectedMode || data.counterAllocation) &&
                 target.ref.kind() == ruled::v1::TARGET_REF_KIND_PERMANENT) {

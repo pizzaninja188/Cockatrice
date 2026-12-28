@@ -739,6 +739,14 @@ pub fn is_creature_type(subtype: &str) -> bool {
     CREATURE_TYPES.contains(&subtype)
 }
 
+/// An activated ability a copy keeps from the permanent that became it, under the identity it was
+/// printed with. Likeness Looter keeps its copy ability.
+#[derive(Debug, Clone, Serialize)]
+pub struct RetainedActivatedAbility {
+    pub definition: crate::AbilityDefinitionId,
+    pub ability: ActivatedAbilityDef,
+}
+
 /// One face of a card (CR 712.4: a card has the characteristics of its current face only) — the
 /// single home for every per-card characteristic. The whole-card fields (`id`, `name`, and
 /// `layout`) live on [`CardDefinition`].
@@ -858,6 +866,10 @@ pub struct CardFace {
     /// Activated abilities (cost + effect pairs). Omit or leave empty for faces with none.
     #[serde(default)]
     pub activated_abilities: Vec<ActivatedAbilityDef>,
+    /// Activated abilities a copy effect gave this face beside the copied ones: "except it has
+    /// this ability" (CR 707.9a). Copiable like the rest of the face; never authored in card RON.
+    #[serde(skip_deserializing, skip_serializing_if = "Vec::is_empty")]
+    pub retained_activated_abilities: Vec<RetainedActivatedAbility>,
     /// Triggered abilities (trigger condition + effect pairs). Omit or leave empty for faces
     /// with none.
     #[serde(default)]

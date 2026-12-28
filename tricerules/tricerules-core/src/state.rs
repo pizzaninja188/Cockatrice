@@ -347,8 +347,8 @@ pub struct ActivationUseKey {
 }
 
 /// One activated ability on one CR 400.7 permanent object. Unlike [`ActivationUseKey`], this key
-/// deliberately omits turn and face-status identity: only a zone change creates a fresh object
-/// and restores a once-per-object allowance.
+/// deliberately omits turn and face-status identity: a fresh object (a zone change) or a fresh
+/// printed ability (a copy effect, see `GameEngine::install_copy_effect`) restores the allowance.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PersistentActivationUseKey {
     pub object_id: ObjectId,
@@ -2471,8 +2471,15 @@ pub(crate) enum PendingLinkedExileAction {
         kind: LinkedExiledCardPlayKind,
         return_source_to_owner_hand_if_cast: bool,
     },
-    /// The ability's source becomes a copy of the chosen card until end of turn.
-    BecomeCopyUntilEndOfTurn,
+}
+
+/// A copy effect about to apply to one permanent, waiting for the copied values.
+#[derive(serde::Serialize, Debug, Clone)]
+pub(crate) struct PendingBecomeCopy {
+    pub subject: TriggerObjectRef,
+    pub duration: crate::engine::CopyEffectDuration,
+    pub copy_exception: Option<tricerules_card_model::TokenCopyException>,
+    pub keeps_this_ability: bool,
 }
 
 /// A mandatory Program linked-Exile move may need a replacement player to answer after its
@@ -2744,6 +2751,13 @@ pub enum ResolutionContinuation {
     DifferentNamedGraveyardReturn {
         stack: ParkedStackResolution,
         candidate_generations: Vec<(ObjectId, u64)>,
+        spell_label: String,
+    },
+    /// Which card in exile a permanent becomes a copy of.
+    CopyCardChoice {
+        stack: ParkedStackResolution,
+        copy: PendingBecomeCopy,
+        candidates: Vec<CardChoiceCandidateRef>,
         spell_label: String,
     },
     LinkedExileChoice {
@@ -3220,6 +3234,7 @@ impl ResolutionContinuation {
             | Self::ChooseCard { stack, .. }
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
+            | Self::CopyCardChoice { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }
@@ -3300,6 +3315,7 @@ impl ResolutionContinuation {
             | Self::ChooseCard { stack, .. }
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
+            | Self::CopyCardChoice { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }
@@ -4314,6 +4330,9 @@ pub(crate) struct PendingCopyCandidate {
 pub(crate) struct TemporaryCopyBaseline {
     pub copiable_values: Option<CopiableValues>,
     pub active_copy_occurrence: Option<u64>,
+    /// Once-per-object uses of the printed abilities the copy hides. They are the same abilities
+    /// when it ends, so a spent exhaust ability stays spent.
+    pub printed_ability_uses: Vec<(ActivatedAbilityOccurrence, u32)>,
 }
 
 #[derive(serde::Serialize, Debug, Clone)]

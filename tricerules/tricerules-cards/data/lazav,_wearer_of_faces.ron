@@ -39,10 +39,14 @@
         player: Controller,
         filter: (required_subtypes: ["Clue"]),
       ),
-      effect: [BecomeCopyOfLinkedExiledCard(
-        producer_ability_id: "exile_graveyard_card",
-        linked_exile_id: "exiled_cards",
-        filter: (card_type: Some(Creature)),
+      effect: [BecomeCopy(
+        subject: Source,
+        copied: LinkedExiledCard(
+          producer_ability_id: "exile_graveyard_card",
+          linked_exile_id: "exiled_cards",
+          filter: (card_type: Some(Creature)),
+        ),
+        duration: UntilEndOfTurn,
       )],
     ),
   ],

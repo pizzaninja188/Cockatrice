@@ -1580,12 +1580,17 @@ use Mimic Vat's optional-cost departure policy. Linked producer identity, card g
 choice visibility remain validated by the existing linked-Exile rules.
 
 `Mill` may bind a typed `CardResultCohort`. In a spell or triggered-ability program, `ChooseCard`
-accepts two exact source shapes: `WholeCurrentGraveyard`, which searches the controller's current
+accepts these exact source shapes: `WholeCurrentGraveyard`, which searches the controller's current
 graveyard without an input, or `CardResultCohort(players: ...)`, which requires
 `input: Some("earlier_mill")` bound to an earlier `Mill` in scope. The cohort form is exactly that
 Mill instruction's committed output, including when empty; it does not fall back to cards already
 in the graveyard. `ActionFacts` entries from other actions are not movement evidence and cannot
 satisfy this selector. Current CardResult bindings for this source are limited to Mill.
+
+`source: EveryGraveyard` is "a card from a graveyard": any player's, with no target. An empty
+`filter: ()` is any card, and `destination: Exile` exiles one card. "Surveil 2, then exile a card
+from a graveyard" is a Program of `LibraryPartition(.., kind: Surveil)` and that `ChooseCard` (Kaya,
+Spirits' Justice).
 
 The filtered picker considers only exact, still-live, face-up public output incarnations in the
 graveyard, battlefield, exile, stack or command zone. Hidden destinations and `UnknownHidden`
@@ -2179,18 +2184,39 @@ when it exceeds toughness: Barbed Servitor uses
 `TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))`. The enchanted or
 equipped form, `WheneverAttachedObjectIsDealtDamage`, supplies it too.
 
-### Becoming a copy of a card exiled with this permanent
+### Becoming a copy
 
-"You may have this creature become a copy of a creature card exiled with it until end of turn" is
-`BecomeCopyOfLinkedExiledCard(producer_ability_id: .., linked_exile_id: .., filter: (card_type:
-Some(Creature)))` in another ability on the same face (Lazav, Wearer of Faces). The producer is the
-ability that exiles with that `linked_exile_id`. The card is chosen on resolution, and the
-permanent keeps its link while it is a copy.
+"[A permanent] becomes a copy of ..." is
+`BecomeCopy(subject: .., copied: .., duration: .., copy_exception: ..)`. The permanent keeps its
+counters, attachments and status, and the copied values are read once, on resolution. The subject is
+`Source` or one `Chosen(..)` target; the duration is `UntilEndOfTurn` or `Indefinite`.
 
-"Target artifact you control becomes a copy of a second target artifact you control until end of
-turn, except it isn't legendary" is `BecomeCopyOfTarget(permanent: .., copied: .., duration:
-UntilEndOfTurn, copy_exception: Some((remove_legendary: true)))` with two target groups, the second
-`distinct_from: [0]` (Shuri, Wakandan Inventor). Nothing happens unless both targets are still legal.
+| `copied` | Oracle text | Example |
+| --- | --- | --- |
+| `Permanent(filter)` | a target permanent | Shuri, Wakandan Inventor; The Mycosynth Gardens |
+| `GraveyardCard(filter)` | a target permanent card in a graveyard | Likeness Looter |
+| `LinkedExiledCard(producer_ability_id: .., linked_exile_id: .., filter: ..)` | "you may have it become a copy of a card exiled with it" | Lazav, Wearer of Faces |
+| `TriggerExiledCard(filter: ..)` | "you may choose a creature card from among them" | Kaya, Spirits' Justice |
+
+- A targeted subject takes the first target group and a targeted `copied` the next, with
+  `distinct_from: [0]` for "a second target". Nothing happens unless both are still legal.
+- The last two choose on resolution, may decline, and offer only face-up cards still in exile. The
+  linked producer is the ability on the same face that exiles with that `linked_exile_id`.
+- `mana_value_is_x: true` is "with mana value X", for a `Source` subject and an activated ability with
+  an {X} mana cost. The engine offers each X together with its targets. An {X} in the cost of a card
+  in a graveyard is 0.
+- `keeps_this_ability: true` is "except it has this ability" (CR 707.9a), for a `Source` subject and an
+  ability printed on the permanent. Copies of the result have the ability too.
+- `copy_exception` is the same record token copies use: `added_keywords: [Flying]`,
+  `remove_legendary: true` ("except it isn't legendary"), `add_legendary: true` ("except it's
+  legendary"; Adagia, Windswept Bastion).
+- Every copy effect gives the permanent new abilities, so a copied "activate only once each turn"
+  ability can be activated again after the same card is copied again.
+
+"Whenever one or more creatures you control and/or creature cards in your graveyard are put into
+exile" is `WheneverOneOrMorePutIntoExile(from: [Battlefield(controller: .., filter: ..),
+Graveyard(owner: .., filter: ..)])`. It triggers once for everything exiled at the same time that
+matches any entry. A token counts for `Battlefield`, but `TriggerExiledCard` never offers it.
 
 ### Mill replacements and cards from among those milled
 
@@ -3075,16 +3101,17 @@ and trusts accepted locked payment costs. It does not derive eligibility from Or
 ### Keep target prompts narrow
 
 `TargetGroupDef.for_each_opponent: true` expands one optional controller-chosen target slot
-for each opponent. Vronos and Grasp of Fate share this target contract; currently admission is
-limited to Vronos's flat battlefield activated `ReturnToOwnersHand(Chosen(...))` profile:
-one group, `min: 0`, `max: 1`, `effect_indices: [0]`, and the exact `AnyPermanent` filter with
-`controller: Opponent` and `excluded_permanent_types: [Land]`. Do not combine it with other
-groups, cast-cost expansion, delegated choices, Programs, modes, spell/trigger owners or
-resolving-created ability grants. Grasp of Fate's linked exile is not admitted by this profile.
+for each opponent: "for each other player, exile up to one target creature that player controls"
+(Kaya, Spirits' Justice) and Vronos, Masked Inquisitor's return. It is admitted for a flat battlefield
+activated ability, as the last target group, after any ordinary groups. The group has `min: 0`,
+`max: 1` and exactly one effect index, naming `ReturnToOwnersHand(subject: Chosen(..))` or
+`ExilePermanents(subjects: [Chosen(..)])` with a permanent filter whose `controller` is `Opponent`.
+Do not combine it with cast-cost expansion, delegated choices, Programs, modes, spell/trigger owners
+or resolving-created ability grants. Grasp of Fate's linked exile is not admitted by this profile.
 Runtime slots retain stable roster order, including empty departed-opponent slots; selected
 targets capture the required opponent. Same-controller copies preserve occupied/skipped slots,
 allow keeping illegal originals, and change targets only within their original opponent role.
-All legal return targets form one simultaneous owner-hand cohort, including commander choices.
+All legal targets leave at the same time; a return includes commander choices.
 The generated slots are mutually distinct for the single printed target instance (CR 115.3),
 including illegal targets retained on a copy. Distinctness compares full object incarnations.
 

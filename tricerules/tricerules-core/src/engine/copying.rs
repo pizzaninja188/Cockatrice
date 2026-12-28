@@ -111,6 +111,9 @@ fn apply_token_copy_exception_to_face(
     if exception.remove_legendary {
         face.supertypes.retain(|supertype| supertype != "Legendary");
     }
+    if exception.add_legendary && !face.supertypes.iter().any(|value| value == "Legendary") {
+        face.supertypes.push("Legendary".into());
+    }
     face.derive_type_flags();
     Ok(())
 }
@@ -221,8 +224,28 @@ pub(super) fn printed_card_copy_snapshot(
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CopyEffectDuration {
+/// "[This] becomes a copy ..., except it has this ability" (CR 707.9a): the resolving activated
+/// ability joins the copied values, under the identity it was printed with.
+pub(super) fn retain_resolving_ability(values: &mut CopiableValues, item: &StackItem) {
+    let (Some(ability), Some(definition)) = (
+        item.activated_ability.as_ref(),
+        item.activated_ability_occurrence
+            .as_ref()
+            .and_then(ActivatedAbilityOccurrence::definition),
+    ) else {
+        return;
+    };
+    let retained = &mut values.face.retained_activated_abilities;
+    if !retained.iter().any(|kept| kept.definition == *definition) {
+        retained.push(tricerules_card_model::RetainedActivatedAbility {
+            definition: definition.clone(),
+            ability: ability.clone(),
+        });
+    }
+}
+
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CopyEffectDuration {
     Indefinite,
     UntilEndOfTurn,
 }
@@ -268,6 +291,19 @@ impl GameEngine {
     ) {
         let generation = self.payment_object_ref(object_id).zone_change_generation;
         let turn_instance = self.state.turn_instance;
+        // The copied abilities are new ones, even when the permanent copies the same object again:
+        // a once-each-turn ability can be activated again (Likeness Looter ruling). A loyalty
+        // activation counts for the permanent (CR 606.3), and granted abilities are untouched.
+        self.state.activation_uses_this_turn.retain(|key, _| {
+            key.object_id != object_id
+                || key.zone_change_generation != generation
+                || !matches!(
+                    key.identity,
+                    ActivationUseIdentity::Ability(ActivatedAbilityOccurrence::Printed(_))
+                        | ActivationUseIdentity::Resolution(ActivatedAbilityOccurrence::Printed(_))
+                )
+        });
+        let printed_ability_uses = self.take_printed_ability_uses(object_id, generation);
         let object = self
             .state
             .objects
@@ -277,6 +313,7 @@ impl GameEngine {
         let mut baseline = crate::state::TemporaryCopyBaseline {
             copiable_values: object.copiable_values.take(),
             active_copy_occurrence: object.active_copy_occurrence,
+            printed_ability_uses,
         };
         object.copiable_values = Some(values);
         object.copy_revision = object.copy_revision.saturating_add(1);
@@ -303,6 +340,25 @@ impl GameEngine {
                 });
         }
         self.refresh_static_abilities(object_id);
+    }
+
+    /// Clears and returns the once-per-object uses of this permanent's printed abilities.
+    pub(super) fn take_printed_ability_uses(
+        &mut self,
+        object_id: ObjectId,
+        generation: u64,
+    ) -> Vec<(ActivatedAbilityOccurrence, u32)> {
+        let mut taken = Vec::new();
+        self.state.activation_uses_per_object.retain(|key, uses| {
+            let printed = key.object_id == object_id
+                && key.zone_change_generation == generation
+                && matches!(key.occurrence, ActivatedAbilityOccurrence::Printed(_));
+            if printed {
+                taken.push((key.occurrence.clone(), *uses));
+            }
+            !printed
+        });
+        taken
     }
 
     pub(super) fn source_token_copy_snapshot(&self, item: &StackItem) -> Option<TokenCopySnapshot> {
@@ -526,6 +582,7 @@ mod tests {
             power: Some(1),
             toughness: None,
             remove_legendary: true,
+            add_legendary: false,
             no_mana_cost: false,
             added_card_types: Vec::new(),
             creature_subtypes: None,

@@ -4273,7 +4273,7 @@ impl GameEngine {
         }
     }
 
-    fn persistent_activation_use_key(
+    pub(super) fn persistent_activation_use_key(
         &self,
         permanent_id: ObjectId,
         occurrence: ActivatedAbilityOccurrence,

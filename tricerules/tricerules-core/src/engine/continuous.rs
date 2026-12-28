@@ -1881,6 +1881,22 @@ impl GameEngine {
                         }
                     })
                     .collect();
+            for retained in &face.retained_activated_abilities {
+                let occurrence = ActivatedAbilityOccurrence::Printed(retained.definition.clone());
+                // Likeness Looter copying another Likeness Looter card already has the ability;
+                // a second instance would add nothing.
+                if candidates
+                    .iter()
+                    .all(|candidate| candidate.occurrence != occurrence)
+                {
+                    candidates.push(ActivatedAbilityCandidate {
+                        occurrence,
+                        definition: retained.ability.clone(),
+                        granted: false,
+                        alternative_cost: None,
+                    });
+                }
+            }
             let level = self.state.class_level(source_id);
             for bar in &face.class_level_bars {
                 if bar.level.checked_sub(1) == Some(level) {
@@ -2219,11 +2235,20 @@ impl GameEngine {
             object.copiable_values = effect.baseline.copiable_values;
             object.active_copy_occurrence = effect.baseline.active_copy_occurrence;
             object.copy_revision = object.copy_revision.saturating_add(1);
-            restored.push(effect.object_id);
+            restored.push((
+                effect.object_id,
+                current_generation,
+                effect.baseline.printed_ability_uses,
+            ));
             changed = true;
         }
         self.state.active_temporary_copies = remaining;
-        for object_id in restored {
+        for (object_id, generation, printed_ability_uses) in restored {
+            self.take_printed_ability_uses(object_id, generation);
+            for (occurrence, uses) in printed_ability_uses {
+                let key = self.persistent_activation_use_key(object_id, occurrence);
+                self.state.activation_uses_per_object.insert(key, uses);
+            }
             self.refresh_static_abilities(object_id);
         }
         changed

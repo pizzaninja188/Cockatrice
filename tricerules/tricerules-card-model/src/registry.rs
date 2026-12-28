@@ -3,13 +3,14 @@ use crate::presentation_visit::{visit_face_presentations, PresentationSubject};
 use crate::primitives::{
     program_effect_target_roles, AbilityCost, ActivatedCostModifier, AdditionalCost, Amount,
     CardResultAction, CardResultSource, CastCostGroupDef, CastCostOptionDef, CastCostOptionRef,
-    CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, DamagePreventionDirection,
-    DamagePreventionSubject, EffectContext, EnteringTriggerCause, FaceChangeAction, GameCondition,
-    LifeGainModification, LinkedChoiceQuality, MaximumHandSizeRule, ObjectContributionKind,
-    ObjectFilter, PermanentEventFilter, ProgramCastPaymentProfile, ProgramRequiredInput,
-    ProhibitedPermanentScope, RelativePlayerSet, SpellCostModifier, SpellEffectKind, SpellKeyword,
-    StaticAbilityDef, TargetController, TargetKind, TargetSchema, TargetingDef, TokenCopySource,
-    TriggerCondition, UnpaidTargets, ZoneCardFilter,
+    CastCostReceiptCondition, CharacteristicLayer, CompiledProgram, CopiedObject,
+    DamagePreventionDirection, DamagePreventionSubject, EffectContext, EnteringTriggerCause,
+    FaceChangeAction, GameCondition, LifeGainModification, LinkedChoiceQuality,
+    MaximumHandSizeRule, ObjectContributionKind, ObjectFilter, PermanentEventFilter,
+    ProgramCastPaymentProfile, ProgramRequiredInput, ProhibitedPermanentScope, RelativePlayerSet,
+    SpellCostModifier, SpellEffectKind, SpellKeyword, StaticAbilityDef, TargetController,
+    TargetKind, TargetSchema, TargetingDef, TokenCopySource, TriggerCondition, UnpaidTargets,
+    ZoneCardFilter,
 };
 use crate::token_def::TokenDefinition;
 use crate::{normalize_name, AbilityDefinitionId, ManaSymbol, ProgramOwnerId};
@@ -3086,8 +3087,12 @@ fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String
         SpellEffectKind::ChooseLinkedExiledCard {
             linked_exile_id, ..
         }
-        | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
-            linked_exile_id, ..
+        | SpellEffectKind::BecomeCopy {
+            copied:
+                CopiedObject::LinkedExiledCard {
+                    linked_exile_id, ..
+                },
+            ..
         } => {
             uses.entry(linked_exile_id.as_str().to_owned())
                 .or_default()
@@ -3563,9 +3568,13 @@ fn validate_linked_exile_copy_sources(face: &CardFace) -> Result<(), String> {
             {
                 copy_sources.push((producer_ability_id.clone(), linked_exile_id.clone()));
             }
-            if let SpellEffectKind::BecomeCopyOfLinkedExiledCard {
-                producer_ability_id,
-                linked_exile_id,
+            if let SpellEffectKind::BecomeCopy {
+                copied:
+                    CopiedObject::LinkedExiledCard {
+                        producer_ability_id,
+                        linked_exile_id,
+                        ..
+                    },
                 ..
             } = effect
             {
@@ -3876,8 +3885,11 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
                                 SpellEffectKind::ChooseLinkedExiledCard {
                                     linked_exile_id, ..
                                 }
-                                | SpellEffectKind::BecomeCopyOfLinkedExiledCard {
-                                    linked_exile_id,
+                                | SpellEffectKind::BecomeCopy {
+                                    copied:
+                                        CopiedObject::LinkedExiledCard {
+                                            linked_exile_id, ..
+                                        },
                                     ..
                                 } => {
                                     uses.entry(linked_exile_id.as_str().to_owned())

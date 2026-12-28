@@ -17,7 +17,8 @@ pub mod token_def;
 pub use card_def::{
     is_creature_type, CardDefinition, CardFace, CharacteristicDefiningAbility, ClassLevelBar,
     FaceRef, IdentifiedStaticAbility, Layout, ModalDef, ModeDef, PrintedOutsideStack,
-    PrototypeCharacteristics, TriggerModeSelectionRestriction, CARD_TYPES, CREATURE_TYPES,
+    PrototypeCharacteristics, RetainedActivatedAbility, TriggerModeSelectionRestriction,
+    CARD_TYPES, CREATURE_TYPES,
 };
 pub use identity::{
     ability_fallback, choice_fallback, external_oracle_lines, is_non_game_layout, mode_fallback,

@@ -69,6 +69,7 @@ mod amass;
 #[cfg(test)]
 mod attachment_departure_tests;
 mod battlefield_returns;
+mod become_copy;
 mod blight;
 mod boompile;
 #[cfg(test)]
@@ -997,6 +998,11 @@ pub(super) fn token_identity(values: &CopiableValues) -> rv1::TokenIdentity {
         ability_texts: face
             .activated_abilities
             .iter()
+            .chain(
+                face.retained_activated_abilities
+                    .iter()
+                    .map(|retained| &retained.ability),
+            )
             // These strings identify artwork candidates, not ability labels. Keep the stable
             // identity fallback here: generated descriptions are not verbatim token Oracle text.
             // Legal actions and synthetic ability cards publish the readable fallback separately.
@@ -1619,9 +1625,8 @@ impl GameEngine {
                         .is_some_and(|value| value.controller == player)
                 })
                 && (!x_bound
-                    || self
-                        .characteristics(target.object_id)
-                        .is_some_and(|value| value.mana_value == chosen_x))
+                    || super::targeting::x_target_mana_value(self, target.object_id)
+                        == Some(chosen_x))
                 && requirements.iter().all(|&role| {
                     target_ref_role_legality_error(
                         self,

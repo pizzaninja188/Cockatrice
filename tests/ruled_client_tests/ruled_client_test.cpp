@@ -3271,6 +3271,56 @@ TEST(RuledXTargetChoiceTest, ActivationTargetRequiresTheChosenValueAndCurrentInc
     EXPECT_TRUE(ability.waitingForTarget);
 }
 
+TEST(RuledXTargetChoiceTest, GraveyardCardTargetNeedsNoBattlefieldIncarnation)
+{
+    FakeHost host;
+    RuledClientState state(&host);
+    RuledTargetGroupData group;
+    group.groupIndex = 0;
+    group.validGraveyardIds.insert(42);
+    group.hasXTargetChoices = true;
+    RuledXTargetChoiceData choice;
+    choice.xValue = 2;
+    choice.candidateGenerations.insert(42, 9);
+    group.xTargetChoices.append(choice);
+    RuledSpellTargetData targets;
+    targets.groups.append(group);
+    const auto key = RuledClientState::abilityTargetKey(44, 1);
+    state.validTargetsByAbility.insert(key, targets);
+
+    PendingActivatedAbility ability;
+    ability.valid = true;
+    ability.waitingForTarget = true;
+    ability.permanentOid = 44;
+    ability.abilityIndex = 1;
+    ability.xValue = 2;
+    EXPECT_EQ(ruledTargetClickEligibility({}, ability, state, RuledTargetCandidateKind::Graveyard, 42, 0),
+              RuledTargetClickEligibility::Legal);
+    EXPECT_EQ(ruledTargetClickEligibility({}, ability, state, RuledTargetCandidateKind::Battlefield, 42, 0),
+              RuledTargetClickEligibility::Illegal);
+    ability.xValue = 3;
+    EXPECT_EQ(ruledTargetClickEligibility({}, ability, state, RuledTargetCandidateKind::Graveyard, 42, 0),
+              RuledTargetClickEligibility::Illegal);
+
+    ability.xValue = 2;
+    PendingActivatedAbility::Target selected;
+    selected.ref.set_object_id(42);
+    selected.ref.set_group_index(0);
+    selected.ref.set_kind(ruled::v1::TARGET_REF_KIND_GRAVEYARD);
+    selected.ref.set_expected_zone_change_generation(9);
+    selected.zoneChangeGeneration = 9;
+    ability.selectedTargets.append(selected);
+    ability.waitingForTarget = false;
+    PendingRuledSpellCast spell;
+    reconcileRuledPendingTargets(spell, ability, state, 0);
+    EXPECT_EQ(ability.selectedTargets.size(), 1);
+
+    // The card left the graveyard, so the engine no longer offers it.
+    state.validTargetsByAbility[key].groups[0].xTargetChoices.clear();
+    EXPECT_TRUE(reconcileRuledPendingTargets(spell, ability, state, 0));
+    EXPECT_TRUE(ability.selectedTargets.isEmpty());
+}
+
 TEST(RuledXTargetChoiceTest, StaleTargetAfterTargetCostApplicationRequiresActivationRestart)
 {
     FakeHost host;

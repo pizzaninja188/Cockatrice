@@ -1040,7 +1040,8 @@ message LegalPermanentTargetCandidate {
   uint64 zone_change_generation = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
-// Engine-authored X-to-target choices for abilities such as The Mycosynth Gardens. Message
+// Engine-authored X-to-target choices for abilities such as The Mycosynth Gardens (permanents)
+// and Likeness Looter (graveyard cards). Message
 // presence identifies the specialized activation even when no legal candidates exist.
 message XTargetChoices {
   repeated XTargetChoice choices = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];

@@ -23,12 +23,17 @@
       ability_id: "activated_03",
       presentation: OracleLines([3]),
       costs: [Mana("{X}"), Tap],
-      effect: [CopyTargetArtifactWithManaValueX(target: (
-        kind: AnyPermanent,
-        controller: You,
-        permanent_types: [Artifact],
-        token: Some(false),
-      ))],
+      effect: [BecomeCopy(
+        subject: Source,
+        copied: Permanent((
+          kind: AnyPermanent,
+          controller: You,
+          permanent_types: [Artifact],
+          token: Some(false),
+        )),
+        duration: Indefinite,
+        mana_value_is_x: true,
+      )],
       targeting: Some((groups: [(
         min: 1,
         max: 1,

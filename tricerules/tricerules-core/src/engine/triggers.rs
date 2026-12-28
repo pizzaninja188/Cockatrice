@@ -32,6 +32,8 @@ pub(super) struct CollectedTrigger {
     /// The permanent whose entering caused this ability to trigger, as it entered (CR 603.2d).
     /// The entrants that made it trigger: one, or every one a grouped entry trigger observed.
     pub caused_by_entering: Vec<TurnObjectFact>,
+    /// The objects "whenever one or more ... are put into exile" observed, as they are in exile.
+    pub exiled_group: Vec<TriggerObjectRef>,
     /// CR 603.3d: the ability's controller — the controller of its source permanent.
     pub controller: PlayerId,
     pub ability_index: usize,
@@ -99,6 +101,7 @@ impl GameEngine {
             source_fact: None,
             additional_instances: 0,
             caused_by_entering: Vec::new(),
+            exiled_group: Vec::new(),
             controller: emblem.controller,
             ability_index: 0,
             ability_origin: None,
@@ -512,6 +515,7 @@ impl GameEngine {
             source_fact: self.event_object_fact(source_id),
             additional_instances: 0,
             caused_by_entering: Vec::new(),
+            exiled_group: Vec::new(),
             controller,
             ability_index: usize::MAX,
             ability_origin: None,
@@ -722,6 +726,7 @@ impl GameEngine {
             source_fact: None,
             additional_instances: 0,
             caused_by_entering: Vec::new(),
+            exiled_group: Vec::new(),
             controller: delayed.controller,
             ability_index: 0,
             ability_origin,
@@ -1395,20 +1400,23 @@ impl GameEngine {
                 let object_id = self.state.next_object_id;
                 self.state.next_object_id += 1;
                 let mut trigger_context = trigger.trigger_context;
-                if trigger.is_grouped_entry() {
+                let group = if trigger.is_grouped_entry() {
+                    trigger
+                        .caused_by_entering
+                        .iter()
+                        .map(|entrant| TriggerObjectRef {
+                            object_id: entrant.object_id,
+                            zone_change_generation: entrant.zone_change_generation,
+                            controller_at_event: entrant.controller,
+                        })
+                        .collect()
+                } else {
+                    trigger.exiled_group
+                };
+                if !group.is_empty() {
                     trigger_context.trigger_object_group =
                         u32::try_from(self.state.trigger_object_groups.len()).ok();
-                    self.state.trigger_object_groups.push(
-                        trigger
-                            .caused_by_entering
-                            .iter()
-                            .map(|entrant| TriggerObjectRef {
-                                object_id: entrant.object_id,
-                                zone_change_generation: entrant.zone_change_generation,
-                                controller_at_event: entrant.controller,
-                            })
-                            .collect(),
-                    );
+                    self.state.trigger_object_groups.push(group);
                 }
                 if let Some(snapshot) = trigger.captured_spell {
                     self.state
@@ -2201,6 +2209,7 @@ impl GameEngine {
                                     source_fact: Some(source.event_fact()),
                                     additional_instances: 0,
                                     caused_by_entering: Vec::new(),
+                                    exiled_group: Vec::new(),
                                     controller: source.controller,
                                     ability_index: prior_abilities + ability_index,
                                     ability_origin: Some(TriggerAbilityOrigin::Printed(
@@ -3466,6 +3475,7 @@ impl GameEngine {
                     source_fact: self.event_object_fact(source_id),
                     additional_instances: 0,
                     caused_by_entering: Vec::new(),
+                    exiled_group: Vec::new(),
                     controller,
                     ability_index: idx,
                     ability_origin: Some(origin.clone()),
@@ -3844,6 +3854,7 @@ impl GameEngine {
                 source_fact: Some(source.event_fact()),
                 additional_instances: 0,
                 caused_by_entering: Vec::new(),
+                exiled_group: Vec::new(),
                 controller: source.controller,
                 ability_index: *ability_index,
                 ability_origin: Some(origin.clone()),

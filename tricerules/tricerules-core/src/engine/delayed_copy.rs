@@ -157,6 +157,7 @@ impl GameEngine {
                     source_fact: None,
                     additional_instances: 0,
                     caused_by_entering: Vec::new(),
+                    exiled_group: Vec::new(),
                     controller: delayed.controller,
                     ability_index: 0,
                     ability_origin: None,

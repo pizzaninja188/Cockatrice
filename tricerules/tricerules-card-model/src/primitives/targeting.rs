@@ -65,8 +65,9 @@ pub struct TargetingDef {
 /// requirements of every referenced effect.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TargetGroupDef {
-    /// Vronos and Grasp of Fate's target contract: one optional slot for each opponent.
-    /// Currently admitted only for a flat battlefield activated owner-hand return.
+    /// "For each opponent, ... up to one target ... that player controls": one optional slot for
+    /// each opponent. Vronos, Masked Inquisitor; Kaya, Spirits' Justice. Admitted for the last
+    /// group of a flat battlefield activated ability, bound to one return or exile instruction.
     #[serde(default, skip_serializing_if = "is_false")]
     pub for_each_opponent: bool,
     /// Arena and Magus of the Arena delegate this group's announcement under CR 602.3.
@@ -569,7 +570,10 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                         bindings.iter().any(|binding| {
                             matches!(
                                 effects[binding.effect_index],
-                                SpellEffectKind::CopyTargetArtifactWithManaValueX { .. }
+                                SpellEffectKind::BecomeCopy {
+                                    mana_value_is_x: true,
+                                    ..
+                                }
                             )
                         }),
                     )?,
@@ -1656,28 +1660,44 @@ impl TargetingDef {
     }
 
     fn validate_per_opponent_profile(&self, effects: &[SpellEffectKind]) -> Result<(), String> {
-        let expected_filter = ObjectFilter {
-            kind: TargetKind::AnyPermanent,
-            controller: TargetController::Opponent,
-            excluded_permanent_types: vec![super::PermanentTypeFilter::Land],
-            ..ObjectFilter::default()
+        // The expansion appends one group for each opponent, so only the last authored group can
+        // be the template: every other group keeps its authored index.
+        let Some((group, ordinary)) = self.groups.split_last() else {
+            return Err("per-opponent targeting requires a group template".into());
         };
-        let [group] = self.groups.as_slice() else {
-            return Err("per-opponent targeting requires one group template".into());
+        if !group.for_each_opponent || ordinary.iter().any(|group| group.for_each_opponent) {
+            return Err("per-opponent targeting requires one template, as the last group".into());
+        }
+        let [effect_index] = group.effect_indices.as_slice() else {
+            return Err("a per-opponent target group binds exactly one instruction".into());
         };
-        if !group.for_each_opponent
-            || group.chooser != TargetChooser::Controller
+        if ordinary
+            .iter()
+            .any(|group| group.effect_indices.contains(effect_index))
+        {
+            return Err("a per-opponent instruction takes no other target group".into());
+        }
+        let filter = match effects.get(*effect_index as usize) {
+            Some(SpellEffectKind::ReturnToOwnersHand {
+                subject: super::EffectSubject::Chosen(filter),
+            }) => Some(filter),
+            Some(SpellEffectKind::ExilePermanents { subjects }) => match subjects.as_slice() {
+                [super::EffectSubject::Chosen(filter)] => Some(filter),
+                _ => None,
+            },
+            _ => None,
+        };
+        if group.chooser != TargetChooser::Controller
             || group.min != 0
             || group.max != 1
-            || group.effect_indices != [0]
             || !group.distinct_from.is_empty()
             || group.relation.is_some()
             || group.cast_cost_expansion.is_some()
-            || !matches!(effects, [SpellEffectKind::ReturnToOwnersHand {
-                subject: super::EffectSubject::Chosen(filter)
-            }] if **filter == expected_filter)
+            || !filter.is_some_and(|filter| {
+                filter.is_permanent_only() && filter.controller == TargetController::Opponent
+            })
         {
-            return Err("per-opponent targeting requires an optional controller-chosen nonland opponent permanent owner-hand return".into());
+            return Err("per-opponent targeting requires an optional controller-chosen opponent permanent and an owner-hand return or an exile".into());
         }
         Ok(())
     }
@@ -1798,7 +1818,10 @@ impl TargetingDef {
                     SpellEffectKind::DamageTargets {
                         division: super::DamageDivision::ChooseAtCast,
                         ..
-                    } | SpellEffectKind::CopyTargetArtifactWithManaValueX { .. }
+                    } | SpellEffectKind::BecomeCopy {
+                        mana_value_is_x: true,
+                        ..
+                    }
                 )
             })
         {

@@ -22,9 +22,9 @@
     presentation: OracleLines([2]),
     costs: [Mana("{1}"), Tap],
     timing: SorcerySpeed,
-    effect: [BecomeCopyOfTarget(
-      permanent: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
-      copied: (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+    effect: [BecomeCopy(
+      subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
+      copied: Permanent((kind: AnyPermanent, controller: You, permanent_types: [Artifact])),
       duration: UntilEndOfTurn,
       copy_exception: Some((remove_legendary: true)),
     )],

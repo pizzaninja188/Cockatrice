@@ -2,7 +2,8 @@
 //! trigger-flush boundaries. Three Tree Scribe counts departures; Mortipede counts batches.
 use super::*;
 use tricerules_card_model::primitives::{
-    EventZone, LibraryLookRemainderPolicy, ZoneEventCardinality, ZoneEventDestination,
+    EventZone, ExileDeparture, LibraryLookRemainderPolicy, ZoneEventCardinality,
+    ZoneEventDestination,
 };
 
 pub(super) struct CompletedZoneEntryBatch {
@@ -1190,6 +1191,60 @@ impl GameEngine {
         batch
     }
 
+    /// CR 603.2c: one trigger for everything the batch put into exile that an ability of `source`
+    /// watches for, holding those objects as they are in exile.
+    fn collect_exile_group_triggers(
+        &self,
+        source: &TriggerSourceSnapshot,
+        batch: &ZoneEventBatch,
+    ) -> Vec<triggers::CollectedTrigger> {
+        let exiled_group = |condition: &TriggerCondition| -> Vec<TriggerObjectRef> {
+            let TriggerCondition::WheneverOneOrMorePutIntoExile { from } = condition else {
+                return Vec::new();
+            };
+            batch
+                .moves
+                .iter()
+                .filter(|movement| movement.destination == Zone::Exile)
+                .filter(|movement| {
+                    let fact = &movement.before;
+                    from.iter().any(|departure| match departure {
+                        ExileDeparture::Battlefield { controller, filter } => {
+                            movement.origin == Zone::Battlefield
+                                && self.relative_player_matches(
+                                    *controller,
+                                    fact.controller,
+                                    source.controller,
+                                )
+                                && self.event_filter_matches(filter, fact, source)
+                        }
+                        ExileDeparture::Graveyard { owner, filter } => {
+                            movement.origin == Zone::Graveyard
+                                && !fact.is_token
+                                && self.relative_player_matches(
+                                    *owner,
+                                    fact.owner,
+                                    source.controller,
+                                )
+                                && self.event_filter_matches(filter, fact, source)
+                        }
+                    })
+                })
+                .map(|movement| TriggerObjectRef {
+                    object_id: movement.before.object_id,
+                    zone_change_generation: movement.destination_generation,
+                    controller_at_event: movement.before.controller,
+                })
+                .collect()
+        };
+        let mut triggers = self
+            .matching_snapshot_abilities(source, |condition| !exiled_group(condition).is_empty());
+        for trigger in &mut triggers {
+            trigger.exiled_group = exiled_group(&trigger.ability.trigger);
+        }
+        triggers
+    }
+
     pub(super) fn collect_zone_triggers(
         &self,
         batch: &ZoneEventBatch,
@@ -1264,6 +1319,7 @@ impl GameEngine {
                 }
                 out.extend(matching);
             }
+            out.extend(self.collect_exile_group_triggers(source, batch));
         }
         // Emblems observe the same committed event, but are not permanents and therefore have
         // no source fact for permanent-trigger multipliers. Preserve both event incarnations.

@@ -273,6 +273,7 @@ impl GameEngine {
                     source_fact: None,
                     additional_instances: (instances - 1) as u32,
                     caused_by_entering: Vec::new(),
+                    exiled_group: Vec::new(),
                     controller: origin.controller,
                     ability_index: usize::MAX,
                     ability_origin: None,
