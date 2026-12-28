@@ -373,8 +373,13 @@ impl GameEngine {
             return None;
         }
         let target_group_index = binding.target_group_index;
-        let projected =
-            program_target_context(&stack.item, compiled, instruction.instruction_address).ok()?;
+        let projected = program_target_context(
+            &stack.item,
+            compiled,
+            program_state.chosen_mode_position(&stack.item),
+            instruction.instruction_address,
+        )
+        .ok()?;
         if !projected.has_bindings
             || projected.targets.len() != 1
             || projected.role_group_indices.as_slice() != [target_group_index]
@@ -884,13 +889,14 @@ impl GameEngine {
                 .ok_or(EngineError::ProgramInvariant(
                     "compiled resolution program disappeared",
                 ))?;
+            let mode_position = program_state.chosen_mode_position(top);
             let unit_item = match &compiled.target_projection {
                 tricerules_card_model::primitives::ProgramTargetProjection::OwnerLocal => {
                     top.in_mode(None)
                 }
                 tricerules_card_model::primitives::ProgramTargetProjection::ModeLocal {
-                    mode_id,
-                } => top.in_mode(Some(mode_id)),
+                    ..
+                } => top.in_mode(mode_position),
             };
             let top = unit_item.as_ref();
             if compiled.owner != program_state.owner
@@ -1100,7 +1106,8 @@ impl GameEngine {
                             group_index,
                             kind: TargetKind::OpponentPlayer,
                         } => {
-                            let owner_targets = program_owner_target_records(top, compiled)?;
+                            let owner_targets =
+                                program_owner_target_records(top, compiled, mode_position)?;
                             let mut group_targets = owner_targets
                                 .iter()
                                 .filter(|target| target.group_index == *group_index);
@@ -1366,8 +1373,12 @@ impl GameEngine {
                     let effect = effect.as_ref().clone();
                     let outputs = instruction.outputs.clone();
                     let input = instruction.input;
-                    let target_context =
-                        program_target_context(top, compiled, instruction.instruction_address)?;
+                    let target_context = program_target_context(
+                        top,
+                        compiled,
+                        mode_position,
+                        instruction.instruction_address,
+                    )?;
                     program_state.frames[frame_index].next_instruction += 1;
                     program_state.in_flight = Some(outputs.clone());
                     program_state.in_flight_results = OperationResults::default();
@@ -2032,19 +2043,21 @@ pub(in crate::engine) fn equipment_receipt_choice_event(
 fn program_owner_target_records<'a>(
     top: &'a StackItem,
     compiled: &CompiledProgram,
+    mode_position: Option<usize>,
 ) -> Result<&'a [StackTarget], EngineError> {
     match &compiled.target_projection {
         tricerules_card_model::primitives::ProgramTargetProjection::OwnerLocal => {
             Ok(top.targets.as_slice())
         }
-        tricerules_card_model::primitives::ProgramTargetProjection::ModeLocal { mode_id } => top
-            .chosen_modes
-            .iter()
-            .find(|chosen| chosen.mode_id == *mode_id)
-            .map(|chosen| chosen.targets.as_slice())
-            .ok_or(EngineError::ProgramInvariant(
-                "mode-local target program has no matching chosen mode",
-            )),
+        tricerules_card_model::primitives::ProgramTargetProjection::ModeLocal { mode_id } => {
+            mode_position
+                .and_then(|position| top.chosen_modes.get(position))
+                .filter(|chosen| chosen.mode_id == *mode_id)
+                .map(|chosen| chosen.targets.as_slice())
+                .ok_or(EngineError::ProgramInvariant(
+                    "mode-local target program has no matching chosen mode",
+                ))
+        }
     }
 }
 
@@ -2054,6 +2067,7 @@ fn program_owner_target_records<'a>(
 fn program_target_context(
     top: &StackItem,
     compiled: &CompiledProgram,
+    mode_position: Option<usize>,
     instruction_address: u32,
 ) -> Result<ResolvedTargets, EngineError> {
     let mut bindings = compiled
@@ -2081,7 +2095,7 @@ fn program_target_context(
         ));
     }
 
-    let chosen_targets = program_owner_target_records(top, compiled)?;
+    let chosen_targets = program_owner_target_records(top, compiled, mode_position)?;
     let role_group_indices = bindings
         .iter()
         .map(|binding| binding.target_group_index)
@@ -4158,7 +4172,7 @@ mod invariant_rollback_tests {
             },
         ];
 
-        let projected = program_target_context(&top, &compiled, rider_address)
+        let projected = program_target_context(&top, &compiled, Some(0), rider_address)
             .expect("the named mode supplies the target group input");
         assert_eq!(projected.targets, vec![selected_mode_group_zero]);
         assert_eq!(projected.target_receipts[0].damage_amount, 20);

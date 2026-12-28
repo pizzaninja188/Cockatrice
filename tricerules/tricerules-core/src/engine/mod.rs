@@ -247,6 +247,7 @@ mod mana_spending;
 mod mass_sacrifice;
 #[cfg(test)]
 mod mayhem_tests;
+mod modal_choice;
 #[cfg(test)]
 mod multikicker_tests;
 

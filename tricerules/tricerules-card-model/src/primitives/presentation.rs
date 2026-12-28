@@ -327,6 +327,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     }
                 }
                 SpellEffectKind::Scry {
+                    who: PlayerRecipient::Controller,
                     count: Amount::Fixed(count),
                 } => format!("Scry {count}."),
                 SpellEffectKind::LibraryPartition {

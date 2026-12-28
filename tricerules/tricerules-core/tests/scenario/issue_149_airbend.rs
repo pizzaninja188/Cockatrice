@@ -235,7 +235,7 @@ fn issue_149_permission_cost_and_identity_are_engine_authoritative() {
             ),
             origin: ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
-            expires_at_cleanup_turn_instance: None,
+            expires: None,
             mana: Default::default(),
         });
     engine
@@ -254,7 +254,7 @@ fn issue_149_permission_cost_and_identity_are_engine_authoritative() {
             ),
             origin: ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
-            expires_at_cleanup_turn_instance: None,
+            expires: None,
             mana: Default::default(),
         });
 

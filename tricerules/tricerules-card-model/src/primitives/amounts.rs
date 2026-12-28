@@ -88,6 +88,10 @@ pub enum CountExpression {
     /// The committed, identity-free number of creatures that died during the current turn.
     /// Bloodcrazed Paladin bounds the same watcher with `GameCondition::Quantity`.
     CreatureDeathsThisTurn,
+    /// Creatures that died this turn under the control of the selected players, each counted for
+    /// whoever controlled it as it left the battlefield (CR 603.10a, 400.7): Season of Loss's "each
+    /// creature you controlled that died this turn".
+    CreatureDeathsUnderControlThisTurn { players: RelativePlayerSet },
     /// Count committed card draws by selected players during the current turn. Proft's Eidetic
     /// Memory, Fractal Anomaly, and Elenda and Azor use this resolving amount for counters or
     /// token quantity.
@@ -599,6 +603,7 @@ impl CountExpression {
             Self::PlayersWhoLostLifeThisTurn { players }
             | Self::DeclaredAttackers { players, .. }
             | Self::CardsDrawnThisTurn { players }
+            | Self::CreatureDeathsUnderControlThisTurn { players }
             | Self::PlayerLifeAggregate { players, .. }
             | Self::PlayersInGame { players }
             | Self::PlayersMatching { players, .. }
@@ -797,6 +802,7 @@ impl CountExpression {
                 Err("card-result designations are recorded only by a sacrifice or tap paid as a cost, and cannot repeat".into())
             }
             CountExpression::CreatureDeathsThisTurn
+            | CountExpression::CreatureDeathsUnderControlThisTurn { .. }
             | CountExpression::CardsDrawnThisTurn { .. }
             | CountExpression::CardsMatchingResult { .. }
             | CountExpression::CardsMatchingResultForAffectedPlayer { .. }

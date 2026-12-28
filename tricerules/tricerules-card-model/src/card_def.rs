@@ -38,6 +38,10 @@ pub struct ModeDef {
     /// published.
     #[serde(default)]
     pub linked_cast_cost: Option<CastCostOptionRef>,
+    /// How much of the owning [`ModalDef::mode_budget`] each choice of this mode uses: the number
+    /// of {P} symbols printed before it. Not a cost (CR 700.2i); zero without a budget.
+    #[serde(default, skip_serializing_if = "budget_cost_is_unused")]
+    pub budget_cost: u32,
     /// Data-driven effects for this mode, resolved from this mode's own target group.
     #[serde(default)]
     pub effects: Vec<SpellEffectKind>,
@@ -51,6 +55,10 @@ pub struct ModeDef {
     pub targeting: Option<TargetingDef>,
 }
 
+fn budget_cost_is_unused(cost: &u32) -> bool {
+    *cost == 0
+}
+
 /// Cross-trigger restriction on modes for one triggered ability occurrence.
 ///
 /// Monument to Endurance and The Vision share this per-turn unchosen-mode rule. Mode identity is
@@ -62,17 +70,35 @@ pub enum TriggerModeSelectionRestriction {
 }
 
 /// The choose-N definition of a modal ability (CR 700.2).
+///
+/// `min_modes` and `max_modes` are the printed bounds. `mode_limit` lowers the maximum from game
+/// state, and `mode_budget` caps the total of the chosen modes' `budget_cost`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModalDef {
     pub min_modes: u32,
     pub max_modes: u32,
+    /// A maximum read from game state as the modes are chosen, never above `max_modes`: while a
+    /// spell is cast (CR 601.2b) or as a triggered ability is put on the stack (CR 603.3c). A
+    /// threshold is `Conditional` ("Choose one. If there are eight or more permanent cards in your
+    /// graveyard as you cast this spell, choose one or more instead": Wail of the Forgotten), and
+    /// "choose up to X" is `Count` (Bumi, King of Three Trials).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_limit: Option<Amount>,
+    /// "Choose up to five {P} worth of modes" (the Season cycle): the most the chosen modes'
+    /// `budget_cost` may total. Modal spells only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_budget: Option<u32>,
+    /// "You may choose the same mode more than once" (CR 700.2d): the Season cycle, Mystic
+    /// Confluence. Each choice has its own targets. Modal spells only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeatable_modes: bool,
     #[serde(default)]
     pub all_modes_cast_cost: Option<CastCostOptionRef>,
     /// Additional per-turn mode use tracked for a triggered ability's exact source occurrence.
     /// This is invalid for modal spells and applies only when exactly one mode is selected.
     #[serde(default)]
     pub trigger_mode_selection_restriction: Option<TriggerModeSelectionRestriction>,
-    /// Modes in printed order. A mode may be selected at most once in the initial implementation.
+    /// Modes in printed order. Without `repeatable_modes` each may be chosen at most once.
     #[serde(default)]
     pub modes: Vec<ModeDef>,
 }
@@ -95,22 +121,89 @@ impl ModalDef {
         self.validate_inner(EffectContext::Ability, true)
     }
 
+    fn validate_allowance(&self, context: EffectContext) -> Result<(), String> {
+        if context != EffectContext::Spell && (self.mode_budget.is_some() || self.repeatable_modes)
+        {
+            return Err("mode budgets and repeatable modes are valid only on modal spells".into());
+        }
+        if self.repeatable_modes
+            && (self.all_modes_cast_cost.is_some()
+                || self
+                    .modes
+                    .iter()
+                    .any(|mode| mode.linked_cast_cost.is_some()))
+        {
+            return Err("repeatable modes cannot be linked to cast costs".into());
+        }
+        match self.mode_budget {
+            None if self.modes.iter().any(|mode| mode.budget_cost != 0) => {
+                return Err("a mode's budget_cost requires the modal's mode_budget".into());
+            }
+            Some(budget) => {
+                if self
+                    .modes
+                    .iter()
+                    .any(|mode| mode.budget_cost == 0 || mode.budget_cost > budget)
+                {
+                    return Err(
+                        "with a mode_budget, every mode needs a budget_cost from 1 to the budget"
+                            .into(),
+                    );
+                }
+                // The cheapest choice a player can make within the budget.
+                let mut costs = self
+                    .modes
+                    .iter()
+                    .map(|mode| mode.budget_cost)
+                    .collect::<Vec<_>>();
+                costs.sort_unstable();
+                let cheapest = if self.repeatable_modes {
+                    costs[0].saturating_mul(self.max_modes)
+                } else {
+                    costs.iter().take(self.max_modes as usize).sum()
+                };
+                if cheapest > budget {
+                    return Err("max_modes can never be reached within the mode_budget".into());
+                }
+            }
+            None => {}
+        }
+        if let Some(limit) = &self.mode_limit {
+            // The limit is read before targets, costs or results exist, like an activation
+            // restriction: from the source and public game state only.
+            match limit {
+                Amount::Conditional { condition, .. } => condition.validate_unbound(),
+                Amount::Count(count) => GameCondition::Quantity {
+                    count: count.clone(),
+                    min: Some(1),
+                    max: None,
+                }
+                .validate_unbound(),
+                _ => Err("it must be a Conditional or Count amount".into()),
+            }
+            .map_err(|reason| format!("mode_limit: {reason}"))?;
+        }
+        Ok(())
+    }
+
     fn validate_inner(
         &self,
         context: EffectContext,
         allow_activated_modal_mode_effect: bool,
     ) -> Result<(), String> {
-        if self.min_modes == 0
+        if self.max_modes == 0
             || self.max_modes < self.min_modes
-            || self.max_modes as usize > self.modes.len()
+            || self.modes.is_empty()
+            || (!self.repeatable_modes && self.max_modes as usize > self.modes.len())
         {
             return Err(format!(
-                "modal definition requires 1 <= min_modes <= max_modes <= mode count (got {}..={} with {} modes)",
+                "modal definition requires min_modes <= max_modes, 1 <= max_modes and, unless modes are repeatable, max_modes <= mode count (got {}..={} with {} modes)",
                 self.min_modes,
                 self.max_modes,
                 self.modes.len()
             ));
         }
+        self.validate_allowance(context)?;
         if self
             .trigger_mode_selection_restriction
             .is_some_and(|_| context != EffectContext::Ability)
@@ -1885,7 +1978,7 @@ fn push_effect_mana_colors(collected: &mut Vec<Color>, effect: &SpellEffectKind)
         SpellEffectKind::GrantTriggeredAbility { ability, .. }
         | SpellEffectKind::CreateTriggeredEmblem { ability, .. }
         | SpellEffectKind::CreateDelayedTrigger { ability, .. }
-        | SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
+        | SpellEffectKind::CreateRepeatingDelayedTrigger { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
             push_triggered_ability_mana_colors(collected, ability);
         }

@@ -3664,6 +3664,93 @@ mod tests {
     }
 
     #[test]
+    fn modal_mode_allowance_rules_are_checked_at_load() {
+        // (allowance fields, first mode's budget_cost, second mode's budget_cost, reject reason)
+        let cases = [
+            ("min_modes: 0, max_modes: 5, mode_budget: Some(5), repeatable_modes: true", 1, 3, None),
+            ("min_modes: 3, max_modes: 3, repeatable_modes: true", 0, 0, None),
+            (
+                "min_modes: 1, max_modes: 2, mode_limit: Some(Count(GraveyardCards(owners: Controller)))",
+                0,
+                0,
+                None,
+            ),
+            ("min_modes: 0, max_modes: 0", 0, 0, Some("1 <= max_modes")),
+            ("min_modes: 0, max_modes: 3", 0, 0, Some("max_modes <= mode count")),
+            ("min_modes: 0, max_modes: 2", 1, 0, Some("requires the modal's mode_budget")),
+            (
+                "min_modes: 0, max_modes: 2, mode_budget: Some(5)",
+                1,
+                0,
+                Some("every mode needs a budget_cost"),
+            ),
+            (
+                "min_modes: 0, max_modes: 2, mode_budget: Some(5)",
+                1,
+                6,
+                Some("every mode needs a budget_cost"),
+            ),
+            (
+                "min_modes: 0, max_modes: 2, mode_budget: Some(3)",
+                2,
+                2,
+                Some("can never be reached"),
+            ),
+            (
+                "min_modes: 0, max_modes: 6, mode_budget: Some(5), repeatable_modes: true",
+                1,
+                3,
+                Some("can never be reached"),
+            ),
+            (
+                "min_modes: 1, max_modes: 2, mode_limit: Some(1)",
+                0,
+                0,
+                Some("must be a Conditional or Count"),
+            ),
+        ];
+        for (allowance, first, second, reason) in cases {
+            let card = format!(
+                r#"(
+                    id: "allowance", name: "Allowance", face_id: "allowance", types: ["Instant"],
+                    modal_spell: ({allowance}, modes: [
+                        (mode_id: "mode_01", presentation: Fallback, budget_cost: {first}, effects: [Draw(count: 1)]),
+                        (mode_id: "mode_02", presentation: Fallback, budget_cost: {second}, effects: [GainLife(amount: 1)]),
+                    ]),
+                )"#
+            );
+            match (super::from_chunks(&[&card]), reason) {
+                (Ok(_), None) => {}
+                (Err(RegistryError::InvalidCard { reason: found, .. }), Some(expected)) => {
+                    assert!(found.contains(expected), "{allowance}: {found}");
+                }
+                (result, _) => panic!("{allowance}: {:?}", result.map(|_| ())),
+            }
+        }
+        // A budget or a repeat belongs to a spell, never to a triggered ability.
+        for field in ["mode_budget: Some(1)", "repeatable_modes: true"] {
+            let cost = u32::from(field.starts_with("mode_budget"));
+            let card = format!(
+                r#"(
+                    id: "allowance", name: "Allowance", face_id: "allowance", types: ["Creature"],
+                    power: 1, toughness: 1,
+                    triggered_abilities: [(
+                        ability_id: "enters", presentation: Fallback, trigger: WhenSelfEntersBattlefield,
+                        modal: Some((min_modes: 1, max_modes: 1, {field}, modes: [
+                            (mode_id: "mode_01", presentation: Fallback, budget_cost: {cost}, effects: [Draw(count: 1)]),
+                        ])),
+                    )],
+                )"#
+            );
+            assert!(
+                matches!(super::from_chunks(&[&card]), Err(RegistryError::InvalidCard { ref reason, .. })
+                    if reason.contains("only on modal spells")),
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
     fn load_rejects_modal_spell_with_another_resolution_owner() {
         let bad = r#"(
             id: "modal_double_owner",

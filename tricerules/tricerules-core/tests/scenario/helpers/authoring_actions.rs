@@ -405,7 +405,8 @@ pub(crate) fn modes(
 }
 
 /// Spell modes plus the Spree/Tiered cast-cost options linked to the chosen modes. The linked
-/// coordinates are copied verbatim into `cast_cost_groups`.
+/// coordinates are copied verbatim into `cast_cost_groups`. Where no mode is required (Season of
+/// Loss), one is still chosen if it can be, so that the card does something.
 pub(crate) fn spell_modes(
     e: &GameEngine,
     actor: i32,
@@ -414,8 +415,9 @@ pub(crate) fn spell_modes(
 ) -> Result<(Vec<SelectedSpellMode>, Vec<LinkedCastCostOption>), String> {
     let mut result = vec![];
     let mut linked = vec![];
+    let wanted = min.max(1) as usize;
     for mode in offers.iter().filter(|m| m.selectable) {
-        if result.len() == min as usize {
+        if result.len() == wanted {
             break;
         }
         if let Ok(targets) = targets(e, actor, mode.targets.as_ref()) {
@@ -426,7 +428,7 @@ pub(crate) fn spell_modes(
             linked.extend(mode.linked_cast_cost);
         }
     }
-    if result.len() != min as usize {
+    if result.len() < min as usize {
         return Err("modal fixture cannot satisfy required selectable modes".into());
     }
     Ok((result, linked))

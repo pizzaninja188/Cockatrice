@@ -2265,7 +2265,8 @@ fn narset_phase_d_check_pathmaker_route(seed: u64) {
         .iter()
         .find(|permission| permission.group_id == alania_permission_id)
         .expect("the exact Pathmaker permission is active before the emblem")
-        .expires_at_cleanup_turn_instance;
+        .expires
+        .clone();
     narset_phase_d_regression_resolve_emblem_ability(
         &mut alania_restricted,
         alania_ids[0],
@@ -2283,10 +2284,7 @@ fn narset_phase_d_check_pathmaker_route(seed: u64) {
                 && permission.zone_change_generation == alania_exile_generation
         })
         .expect("the exact Pathmaker permission remains unexpired and current");
-    assert_eq!(
-        current_permission.expires_at_cleanup_turn_instance,
-        permission_expiry_before
-    );
+    assert_eq!(current_permission.expires, permission_expiry_before);
     assert_eq!(
         generation_of(&alania_restricted, alania_opt),
         alania_exile_generation

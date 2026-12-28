@@ -937,12 +937,13 @@ pub(super) fn create_delayed_trigger(
     create_delayed_trigger_inner(cx, effect, None, None)
 }
 
-pub(super) fn create_delayed_trigger_this_turn(
+pub(super) fn create_repeating_delayed_trigger(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::CreateDelayedTriggerThisTurn {
+    let SpellEffectKind::CreateRepeatingDelayedTrigger {
         damaged_player,
+        duration,
         ability,
     } = effect
     else {
@@ -971,9 +972,22 @@ pub(super) fn create_delayed_trigger_this_turn(
                 created_turn_instance,
             }
         }
+        TriggerCondition::WheneverPlayerCastsSpell { .. } => {
+            EventObserverMatcher::PlayerCastsSpell {
+                duration: match duration {
+                    tricerules_card_model::primitives::RepeatingTriggerDuration::ThisTurn => EffectDuration::UntilEndOfTurn,
+                    tricerules_card_model::primitives::RepeatingTriggerDuration::UntilEndOfYourNextTurn => {
+                        EffectDuration::UntilEndOfNextTurn {
+                            player: controller,
+                            created_turn_instance,
+                        }
+                    }
+                },
+            }
+        }
         _ => {
             return Err(EngineError::Illegal(
-                "turn-limited delayed observer has an unsupported trigger condition",
+                "repeating delayed observer has an unsupported trigger condition",
             ))
         }
     };

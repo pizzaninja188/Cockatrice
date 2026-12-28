@@ -4871,8 +4871,8 @@ TEST_F(RuledClientTest, AppliesAuthoritativeModalModeDataPerFace)
     const auto &set = state->handActions[ruled::v1::HAND_ACTION_CAST_SPELL];
     const auto key = RuledClientState::handCastActionKey(5, 0, ruled::v1::CAST_METHOD_NORMAL);
     ASSERT_TRUE(set.modalOptionsByCastKey.contains(key));
-    EXPECT_EQ(set.modalMinModesByCastKey.value(key), 1);
-    EXPECT_EQ(set.modalMaxModesByCastKey.value(key), 1);
+    EXPECT_EQ(set.modalAllowanceByCastKey.value(key).minModes, 1);
+    EXPECT_EQ(set.modalAllowanceByCastKey.value(key).maxModes, 1);
     const auto modes = set.modalOptionsByCastKey.value(key);
     ASSERT_EQ(modes.size(), 2);
     EXPECT_EQ(modes[0].modeIndex, 0);
@@ -5050,11 +5050,14 @@ TEST_F(RuledClientTest, ModalDecodingPreservesPresentationTargetsAndCostLinksAcr
     const auto addModes = [](auto *action) {
         action->set_min_modes(1);
         action->set_max_modes(2);
+        action->set_mode_budget(5);
+        action->set_modes_repeatable(true);
         action->mutable_all_modes_cast_cost()->set_group_index(4);
         action->mutable_all_modes_cast_cost()->set_option_index(6);
         auto *mode = action->add_modes();
         mode->set_mode_index(3);
         mode->set_label("Unused label");
+        mode->set_budget_cost(3);
         mode->mutable_presentation()->set_fallback_text("Presented mode");
         mode->set_selectable(true);
         mode->set_needs_target(true);
@@ -5076,8 +5079,11 @@ TEST_F(RuledClientTest, ModalDecodingPreservesPresentationTargetsAndCostLinksAcr
     const RuledCastActionKey handKey{5, 1, RuledCastSource::Hand, ruled::v1::CAST_METHOD_NORMAL, 0};
     const RuledCastActionKey zoneKey{77, 1, RuledCastSource::Exile, ruled::v1::CAST_METHOD_PERMISSION, 8};
     const auto checkModes = [](const RuledHandActionSet &set, const RuledCastActionKey &key) {
-        EXPECT_EQ(set.modalMinModesByCastKey.value(key), 1);
-        EXPECT_EQ(set.modalMaxModesByCastKey.value(key), 2);
+        const auto allowance = set.modalAllowanceByCastKey.value(key);
+        EXPECT_EQ(allowance.minModes, 1);
+        EXPECT_EQ(allowance.maxModes, 2);
+        EXPECT_EQ(allowance.budget, 5);
+        EXPECT_TRUE(allowance.repeatable);
         EXPECT_EQ(set.allModesCastCostByCastKey.value(key), qMakePair(4, 6));
         const auto modes = set.modalOptionsByCastKey.value(key);
         ASSERT_EQ(modes.size(), 2);
@@ -5088,6 +5094,7 @@ TEST_F(RuledClientTest, ModalDecodingPreservesPresentationTargetsAndCostLinksAcr
         EXPECT_TRUE(modes[0].targets.validPlayerIds.contains(kOpponent));
         EXPECT_EQ(modes[0].linkedCastCostGroupIndex, 2);
         EXPECT_EQ(modes[0].linkedCastCostOptionIndex, 7);
+        EXPECT_EQ(modes[0].budgetCost, 3);
         EXPECT_EQ(modes[1].modeIndex, 9);
         EXPECT_EQ(modes[1].label, QStringLiteral("Disabled mode"));
         EXPECT_FALSE(modes[1].selectable);
@@ -15231,7 +15238,10 @@ TEST_F(RuledClientTest, TargetedTriggerModeCarriesItsModeIntoTheTargetCommand)
     mode->set_label("Target creature gets +2/+2");
     mode->set_selectable(true);
     mode->set_needs_target(true);
-    mode->mutable_targets()->add_groups()->add_valid_permanent_ids(101);
+    auto *group = mode->mutable_targets()->add_groups();
+    group->set_min(1);
+    group->set_max(1);
+    group->add_valid_permanent_ids(101);
     apply(batch);
 
     QSignalSpy selectionChanged(state, &RuledClientState::triggerTargetSelectionChanged);
@@ -15241,10 +15251,121 @@ TEST_F(RuledClientTest, TargetedTriggerModeCarriesItsModeIntoTheTargetCommand)
     EXPECT_FALSE(state->hasPendingChoiceOptions());
     EXPECT_TRUE(host.sentCommands.isEmpty());
     EXPECT_TRUE(state->abilityTargetData(100, 2).validPermanentIds.contains(101));
-    ruled::v1::ChooseTriggerTarget command;
-    state->appendPendingTriggerMode(&command);
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PERMANENT, 101, -1));
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto &command = host.sentCommands[0].choose_trigger_target();
     ASSERT_EQ(command.selected_modes_size(), 1);
     EXPECT_EQ(command.selected_modes(0).mode_index(), 3u);
+    ASSERT_EQ(command.selected_modes(0).targets_size(), 1);
+    EXPECT_EQ(command.selected_modes(0).targets(0).object_id(), 101u);
+}
+
+class RuledTriggerSeveralModesTest : public RuledClientTest
+{
+protected:
+    /// "Choose up to X" with a targeted mode between two that need no target.
+    void offer(int maxModes)
+    {
+        ruled::v1::RuledEventBatch batch;
+        auto *tnt = batch.add_events()->mutable_trigger_needs_target();
+        tnt->set_source_permanent_id(100);
+        tnt->set_ability_index(2);
+        tnt->set_ability_text("Choose up to X.");
+        tnt->set_controller_player_id(kLocalPlayer);
+        tnt->set_min_modes(0);
+        tnt->set_max_modes(maxModes);
+        for (int i = 0; i < 3; ++i) {
+            auto *mode = tnt->add_modes();
+            mode->set_mode_index(i);
+            mode->set_label("Mode " + std::to_string(i));
+            mode->set_selectable(true);
+        }
+        auto *targeted = tnt->mutable_modes(1);
+        targeted->set_needs_target(true);
+        auto *group = targeted->mutable_targets()->add_groups();
+        group->set_min(1);
+        group->set_max(1);
+        group->add_valid_player_ids(kOpponent);
+        apply(batch);
+    }
+    [[nodiscard]] QVector<int> offered() const
+    {
+        QVector<int> result;
+        for (const auto &option : state->pendingChoiceOptions())
+            result.append(option.index);
+        return result;
+    }
+};
+
+TEST_F(RuledTriggerSeveralModesTest, PicksAreGatheredWithTheirTargetsAndSentTogether)
+{
+    offer(2);
+    EXPECT_EQ(offered(), QVector<int>({0, 1, 2, RuledClientState::TriggerModesDone}));
+    state->submitPendingChoiceOption(1);
+    ASSERT_TRUE(state->hasPendingTriggerTarget());
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PLAYER, kOpponent, kOpponent));
+    EXPECT_TRUE(host.sentCommands.isEmpty());
+    EXPECT_EQ(offered(), QVector<int>({0, 2, RuledClientState::TriggerModesDone}));
+    EXPECT_EQ(state->pendingChoiceOptionsText(), QString::fromUtf8("Choose up to X.\nModes chosen: 1 (0–2)."));
+
+    state->submitPendingChoiceOption(0);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto &command = host.sentCommands[0].choose_trigger_target();
+    ASSERT_EQ(command.selected_modes_size(), 2);
+    EXPECT_EQ(command.selected_modes(0).mode_index(), 1u);
+    ASSERT_EQ(command.selected_modes(0).targets_size(), 1);
+    EXPECT_EQ(command.selected_modes(0).targets(0).object_id(), static_cast<quint32>(kOpponent));
+    EXPECT_EQ(command.selected_modes(1).mode_index(), 0u);
+    EXPECT_EQ(command.selected_modes(1).targets_size(), 0);
+}
+
+TEST_F(RuledTriggerSeveralModesTest, ARejectionAfterATargetedLastPickClearsItsTargets)
+{
+    offer(1);
+    state->submitPendingChoiceOption(1);
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PLAYER, kOpponent, kOpponent));
+    ASSERT_EQ(host.sentCommands.size(), 1);
+
+    offer(2);
+    state->submitPendingChoiceOption(0);
+    state->submitPendingChoiceOption(1);
+    ASSERT_TRUE(state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_PLAYER, kOpponent, kOpponent));
+    ASSERT_EQ(host.sentCommands.size(), 2);
+    host.answerPendingAck(false);
+    EXPECT_FALSE(state->hasPendingTriggerTarget());
+    EXPECT_EQ(offered(), QVector<int>({0, 1, 2, RuledClientState::TriggerModesDone}));
+    state->submitPendingChoiceOption(1);
+    ASSERT_TRUE(state->hasPendingTriggerTarget());
+    EXPECT_TRUE(state->pendingChoice->selectedTriggerTargetsByGroup.first().isEmpty());
+}
+
+TEST_F(RuledTriggerSeveralModesTest, ANewOfferDropsEarlierPicks)
+{
+    offer(3);
+    state->submitPendingChoiceOption(2);
+    offer(2);
+    EXPECT_EQ(offered(), QVector<int>({0, 1, 2, RuledClientState::TriggerModesDone}));
+    state->submitPendingChoiceOption(RuledClientState::TriggerModesDone);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands[0].choose_trigger_target().selected_modes_size(), 0);
+}
+
+TEST_F(RuledTriggerSeveralModesTest, DoneSendsFewerModesAndARejectionRestoresTheWholeOffer)
+{
+    offer(3);
+    state->submitPendingChoiceOption(2);
+    EXPECT_TRUE(host.sentCommands.isEmpty());
+    state->submitPendingChoiceOption(RuledClientState::TriggerModesDone);
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands[0].choose_trigger_target().selected_modes_size(), 1);
+    EXPECT_FALSE(state->hasPendingChoiceOptions());
+
+    host.answerPendingAck(false);
+    EXPECT_EQ(offered(), QVector<int>({0, 1, 2, RuledClientState::TriggerModesDone}));
+    state->submitPendingChoiceOption(RuledClientState::TriggerModesDone);
+    ASSERT_EQ(host.sentCommands.size(), 2);
+    EXPECT_TRUE(host.sentCommands[1].has_choose_trigger_target());
+    EXPECT_EQ(host.sentCommands[1].choose_trigger_target().selected_modes_size(), 0);
 }
 
 TEST_F(RuledClientTest, NonModalTriggerPublishesItsClickTargets)
@@ -17711,6 +17832,23 @@ TEST(RuledPendingCastTest, MultikickerXExpansionChecksAggregateBeforeMutation)
     spell = before;
     EXPECT_TRUE(pending.expandRepeatedCastX(0));
     EXPECT_EQ(spell.remainingCost.value('X'), 2147483646);
+}
+
+TEST_F(RuledClientTest, RepeatedSpellModesSayWhichChoiceIsBeingTargeted)
+{
+    PendingRuledSpellCast spell;
+    spell.cardName = QStringLiteral("Volley");
+    PendingRuledSpellCast::SelectedMode hit;
+    hit.modeIndex = 0;
+    hit.label = QStringLiteral("Hit");
+    PendingRuledSpellCast::SelectedMode gain;
+    gain.modeIndex = 1;
+    gain.label = QStringLiteral("Gain");
+    spell.selectedModes = {hit, hit, gain};
+    spell.activeModePosition = 1;
+    EXPECT_TRUE(ruledPendingSpellTargetPrompt(spell, *state).contains(QStringLiteral("Hit (2 of 2)")));
+    spell.activeModePosition = 2;
+    EXPECT_FALSE(ruledPendingSpellTargetPrompt(spell, *state).contains(QStringLiteral(" of ")));
 }
 
 TEST_F(RuledClientTest, ParsesTeamworkCohortsTargetRequirementsAndAllModesCost)

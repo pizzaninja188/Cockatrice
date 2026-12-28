@@ -543,8 +543,8 @@ fn sword_of_forge_and_frontier_grants_a_land_play_per_combat_damage_trigger() {
             .find(|permission| permission.object_id == card)
             .expect("play permission for each exiled card");
         assert_eq!(
-            permission.expires_at_cleanup_turn_instance,
-            Some(e.state.turn_instance),
+            permission.expires,
+            Some(EffectDuration::UntilEndOfTurn),
             "you may play those cards this turn"
         );
     }

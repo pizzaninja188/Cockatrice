@@ -6693,7 +6693,7 @@ pub(super) fn scry(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::Scry { count } = effect else {
+    let SpellEffectKind::Scry { who, count } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let count = cx.engine.resolve_amount(
@@ -6704,7 +6704,18 @@ pub(super) fn scry(
     if count == 0 {
         return Ok(EffectOutcome::Continue);
     }
-    begin_library_partition(cx, count, 0, None, PendingLibraryPartitionKind::Scry)
+    // The scrying player looks at and arranges their own library, whoever controls the effect.
+    let Some(&player) = player_recipients(cx, who).first() else {
+        return Ok(EffectOutcome::Continue);
+    };
+    begin_library_partition(
+        cx,
+        player,
+        count,
+        0,
+        None,
+        PendingLibraryPartitionKind::Scry,
+    )
 }
 
 /// CR 701.44: reveal the top card, move a revealed land to hand, or put a +1/+1 counter on the
@@ -6983,7 +6994,7 @@ pub(super) fn library_partition(
         LibraryPartitionKind::Surveil => PendingLibraryPartitionKind::Surveil,
         LibraryPartitionKind::Look => PendingLibraryPartitionKind::Look,
     };
-    begin_library_partition(cx, count, top_min, top_max, pending_kind)
+    begin_library_partition(cx, cx.controller, count, top_min, top_max, pending_kind)
 }
 
 /// Resolve Thassa's Oracle's coupled library look and devotion win condition (WotC Theros Beyond
@@ -7081,6 +7092,7 @@ pub(super) fn thassa_oracle(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, Engi
 
 fn begin_library_partition(
     cx: &mut EffectCx<'_>,
+    player: PlayerId,
     count: u32,
     top_min: u32,
     top_max: Option<u32>,
@@ -7091,10 +7103,9 @@ fn begin_library_partition(
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let top = cx.top;
-    let controller = cx.controller;
     let spell_label = cx.spell_label;
 
-    let Some(idx) = engine.state.player_idx(controller) else {
+    let Some(idx) = engine.state.player_idx(player) else {
         return Ok(EffectOutcome::Continue);
     };
     // CR 701.22a and CR 609.3: scrying fewer cards than asked for is legal — look at as many as
@@ -7113,12 +7124,12 @@ fn begin_library_partition(
             PendingLibraryPartitionKind::Look => "looks at",
         };
         events.push(ev_log(format!(
-            "P{controller} {verb} {count} with an empty library ({spell_label})."
+            "P{player} {verb} {count} with an empty library ({spell_label})."
         )));
         // CR 701.25d: the surveil event happens after the process is complete even when every
         // action was impossible because the library was empty.
         if kind == PendingLibraryPartitionKind::Surveil {
-            engine.fire_triggers(&[GameEvent::Surveilled { player: controller }], events);
+            engine.fire_triggers(&[GameEvent::Surveilled { player }], events);
         }
         return Ok(EffectOutcome::Continue);
     }
@@ -7150,7 +7161,7 @@ fn begin_library_partition(
             engine,
             events,
             stack,
-            controller,
+            player,
             spell_label,
             candidates,
             candidate_generations,
@@ -7193,7 +7204,7 @@ fn begin_library_partition(
                 accepted_permanent_selections: Vec::new(),
                 candidate_token_identities: Vec::new(),
                 candidate_player_ids: Vec::new(),
-                deciding_player_id: controller,
+                deciding_player_id: player,
                 source_object_id: top.id,
                 prompt_text: prompt.clone(),
                 choice_kind: choice_kind as i32,
@@ -7218,13 +7229,13 @@ fn begin_library_partition(
         PendingLibraryPartitionKind::Look => "looks at",
     };
     // The count is public knowledge; the identities are not.
-    events.push(ev_log(format!("P{controller} {verb} {n} ({spell_label}).")));
+    events.push(ev_log(format!("P{player} {verb} {n} ({spell_label}).")));
     events.push(ev_log_private(
-        format!("P{controller} looks at {}.", candidate_names.join(", ")),
-        controller,
+        format!("P{player} looks at {}.", candidate_names.join(", ")),
+        player,
     ));
     engine.state.pending_resolution = Some(PendingResolution::new_choice(
-        controller,
+        player,
         PendingResolutionPresentation {
             source_object_id: top.id,
             candidates: candidates.clone(),
@@ -7254,7 +7265,7 @@ fn begin_library_partition_order_only(
     engine: &mut GameEngine,
     events: &mut Vec<rv1::RuledEvent>,
     stack: ParkedStackResolution,
-    controller: PlayerId,
+    player: PlayerId,
     spell_label: &str,
     candidates: Vec<ObjectId>,
     candidate_generations: Vec<(ObjectId, u64)>,
@@ -7262,12 +7273,10 @@ fn begin_library_partition_order_only(
 ) -> Result<EffectOutcome, EngineError> {
     let n = candidates.len() as u32;
     let (candidate_card_ids, candidate_names) = candidate_identities(engine, &candidates);
-    events.push(ev_log(format!(
-        "P{controller} looks at {n} ({spell_label})."
-    )));
+    events.push(ev_log(format!("P{player} looks at {n} ({spell_label}).")));
     events.push(ev_log_private(
-        format!("P{controller} looks at {}.", candidate_names.join(", ")),
-        controller,
+        format!("P{player} looks at {}.", candidate_names.join(", ")),
+        player,
     ));
     if n < 2 {
         return Ok(EffectOutcome::Continue);
@@ -7281,7 +7290,7 @@ fn begin_library_partition_order_only(
         ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
             rv1::ResolutionChoiceRequired {
                 resolution_prompt_id: 0,
-                deciding_player_id: controller,
+                deciding_player_id: player,
                 source_object_id: stack.item.id,
                 prompt_text: prompt.clone(),
                 choice_kind: choice_kind as i32,
@@ -7298,7 +7307,7 @@ fn begin_library_partition_order_only(
     });
     let source_object_id = stack.item.id;
     engine.state.pending_resolution = Some(PendingResolution::new_choice(
-        controller,
+        player,
         PendingResolutionPresentation {
             source_object_id,
             candidates: candidates.clone(),

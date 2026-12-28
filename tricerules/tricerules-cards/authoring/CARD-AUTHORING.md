@@ -1035,7 +1035,8 @@ Discard retains the existing validated `DiscardQuantity` choices. Permanent filt
 `DefendingPlayer` or `AttachedObject`, including inside `any_of`, and `ChoosePermanents` constraints
 must be empty.
 `If` accepts `ControllerLibraryEmpty` and the public `Quantity` conditions described above,
-including controller `CardsInHand`, `CreatureDeathsThisTurn`, `SpellsCastThisTurn`,
+including controller `CardsInHand`, `CreatureDeathsThisTurn`, `CreatureDeathsUnderControlThisTurn`,
+`SpellsCastThisTurn`,
 `CardsDrawnThisTurn`, `PermanentCardsEnteredGraveyardThisTurn`, `PermanentsSacrificedThisTurn`,
 `SpellsCastLastTurn`, `CrimesCommittedThisTurn`, `PlayersInGame`, `PlayersMatching`, `Devotion`,
 `UnlockedRoomDoorCount` and graveyard and battlefield quantities. It also accepts the remaining
@@ -3131,6 +3132,36 @@ modal_spell: (
 ),
 ```
 
+`min_modes` and `max_modes` are the printed bounds; `min_modes: 0` is "choose up to". Three more
+fields say how many modes may be chosen (CR 700.2), read while the spell is cast or as the triggered
+ability is put on the stack:
+
+- `mode_limit` lowers the maximum from game state. A threshold is a `Conditional` amount ("If there
+  are eight or more permanent cards in your graveyard as you cast this spell, choose one or more
+  instead", Wail of the Forgotten; Let's Play a Game), and "choose up to X" is a `Count` (Bumi, King of
+  Three Trials). A spell being cast has already left the zone it was cast from (CR 601.2a), so it is
+  never counted there. A triggered ability with no mode chosen leaves the stack (CR 603.3c).
+- `mode_budget` with a `budget_cost` on every mode is "choose up to five {P} worth of modes" (the
+  Season cycle). {P} is not a cost.
+- `repeatable_modes` is "you may choose the same mode more than once" (CR 700.2d). Each choice has its
+  own targets, and repeats resolve one after the other in the order they were chosen.
+
+`mode_budget` and `repeatable_modes` belong to modal spells only. An activated modal ability has none
+of the three.
+
+```ron
+modal_spell: (
+  min_modes: 0,
+  max_modes: 5,
+  mode_budget: Some(5),
+  repeatable_modes: true,
+  modes: [
+    (mode_id: "draw", presentation: OracleLines([2]), budget_cost: 1, effects: [Draw(count: 1)]),
+    (mode_id: "gain", presentation: OracleLines([3]), budget_cost: 3, effects: [GainLife(amount: 5)]),
+  ],
+),
+```
+
 Object-paid cast costs use the same group/option identity. `TapPermanents` accepts a
 generation-bound cohort and may impose an aggregate current-power minimum; `SacrificePermanent`
 accepts exactly one matching permanent. The semantic `kind` is recorded on the committed cast-cost
@@ -3299,9 +3330,13 @@ Primitives this family uses that other cards can share:
   triggered ability, and its controller may choose new targets for the copy; `spell_filter` limits
   only spells. `ChangeTargetOfSpellOrAbility` targets a spell or ability with a single target and
   makes the controller choose a different legal one if there is one (Return the Favor).
-- `CreateDelayedTriggerThisTurn(damaged_player: Some(TargetedPlayer(..)), ...)` watches combat damage
+- `CreateRepeatingDelayedTrigger(damaged_player: Some(TargetedPlayer(..)), ...)` watches combat damage
   to the targeted player only; the trigger itself keeps `damaged_player: AnyPlayer` (Great Train
-  Heist).
+  Heist). With `duration: UntilEndOfYourNextTurn` it lasts past this turn, and its trigger may be
+  `WheneverPlayerCastsSpell(caster: Controller)` (Season of the Bold).
+- `Scry(who: TargetedPlayer(..), count: 3)` has the target scry its own library (Bumi, King of Three
+  Trials). `CreatureDeathsUnderControlThisTurn(players: Controller)` counts creatures by who
+  controlled them last (Season of Loss).
 - A Program's one-card `SearchLibrary` may end in `Hand` or `Graveyard`. In a modal object with one
   Program mode every mode needs one, so `PutPermanentFromHand` and `GrantKeywordsAllPermanents` are
   Program leaves too (Lively Dirge, Smuggler's Surprise). Each mode reads only its own targets.

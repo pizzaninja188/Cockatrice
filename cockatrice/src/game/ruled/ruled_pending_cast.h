@@ -1564,6 +1564,18 @@ ruledPendingSpellSelectedTargetRefs(const PendingRuledSpellCast &spell,
     QString sourceContext = spell.cardName;
     if (spell.activeModePosition >= 0 && spell.activeModePosition < spell.selectedModes.size()) {
         sourceContext = spell.selectedModes.at(spell.activeModePosition).label;
+        // CR 700.2d: each time a mode was chosen it has its own targets, so say which is being asked.
+        int copies = 0;
+        int position = 0;
+        for (int i = 0; i < spell.selectedModes.size(); ++i) {
+            if (spell.selectedModes.at(i).modeIndex == spell.selectedModes.at(spell.activeModePosition).modeIndex) {
+                ++copies;
+                position += i <= spell.activeModePosition ? 1 : 0;
+            }
+        }
+        if (copies > 1) {
+            sourceContext = QObject::tr("%1 (%2 of %3)").arg(sourceContext).arg(position).arg(copies);
+        }
     }
     const RuledTargetGroupData fallbackGroup;
     return formatRuledTargetPrompt(sourceContext, group.value_or(fallbackGroup), spell.activeTargetGroupPosition,
@@ -2226,12 +2238,12 @@ public:
         const std::optional<QVector<ruled::v1::FlexPipPayment>> &result);
 
     /// Shared left/right-click modal picker. Choose-one spells use ordinary menu actions;
-    /// choose-N spells use persistent checkboxes plus explicit confirm/cancel controls.
+    /// choose-N spells use persistent checkboxes, or counts where a mode may repeat, plus explicit
+    /// confirm/cancel controls. A repeated mode appears once for each time it was chosen.
     static std::optional<QVector<int>> chooseModes(QWidget *parent,
                                                    const QString &cardName,
                                                    const QVector<RuledModalSpellOption> &modes,
-                                                   int minModes,
-                                                   int maxModes,
+                                                   const RuledModeAllowance &allowance,
                                                    ModeChoicePurpose purpose = ModeChoicePurpose::SpellCast);
 
     /// Pick one engine-authoritative castable face. The physical CardItem may expose only its

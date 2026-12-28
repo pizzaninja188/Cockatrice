@@ -1577,12 +1577,16 @@ fn narset_phase_b_model_admits_only_the_flat_captured_spell_grant_profile() {
         min_modes: 1,
         max_modes: 1,
         all_modes_cast_cost: None,
+        mode_limit: None,
+        mode_budget: None,
+        repeatable_modes: false,
         trigger_mode_selection_restriction: None,
         modes: vec![ModeDef {
             mode_id: tricerules_card_model::ModeId::new("grant_rebound")
                 .expect("valid fixture mode id"),
             presentation: tricerules_card_model::AbilityPresentation::Fallback,
             linked_cast_cost: None,
+            budget_cost: 0,
             effects: vec![SpellEffectKind::GrantCapturedSpellRebound],
             program: None,
             targeting: None,
@@ -2583,7 +2587,7 @@ fn narset_c1_run_stack_exit_competition(
             tricerules_core::state::ExilePlayPermissionOrigin::Effect
         );
         assert_eq!(permission.available_after_turn_instance, None);
-        assert_eq!(permission.expires_at_cleanup_turn_instance, None);
+        assert_eq!(permission.expires, None);
         assert_eq!(
             zone_casts.len(),
             1,
@@ -4963,11 +4967,15 @@ fn narset_phase_c2_model_keeps_rebound_grants_and_executor_closed() {
         min_modes: 1,
         max_modes: 1,
         all_modes_cast_cost: None,
+        mode_limit: None,
+        mode_budget: None,
+        repeatable_modes: false,
         trigger_mode_selection_restriction: None,
         modes: vec![ModeDef {
             mode_id: ModeId::new("emblem_01").expect("valid stable model mode ID"),
             presentation: AbilityPresentation::Fallback,
             linked_cast_cost: None,
+            budget_cost: 0,
             effects: vec![storm_emblem()],
             program: None,
             targeting: None,

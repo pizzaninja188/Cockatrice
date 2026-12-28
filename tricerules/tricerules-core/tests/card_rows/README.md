@@ -49,7 +49,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
 - **Play:** `Cast(card, player, mana, x, face, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
   targets, x, costs, tap)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseBranch`, `Decline`, `Pay`,
-  `TriggerTargets`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
+  `TriggerTargets`, `TriggerModes([(0, []), (1, [Player(1)])])`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
   `Cast` adds the printed mana cost unless `mana` says otherwise. `face: 1` casts an Omen or Adventure face. Modes carry their own targets:
   `modes: [(0, [Player(1)]), (2, [])]`. `costs: [(0, 0, ["treasure"])]` chooses option 0 of cost
   group 0 (bargain, kicker) and pays it with those objects, which may be in any zone the cost names.

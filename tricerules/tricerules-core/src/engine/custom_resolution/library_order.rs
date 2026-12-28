@@ -256,6 +256,34 @@ impl GameEngine {
         Ok(finish_with_events(self, ev))
     }
 
+    /// A player who leaves while scrying ends that scry; the resolving object's later
+    /// instructions still happen (CR 608.2m, 800.4a).
+    pub(in crate::engine) fn refresh_library_partition_departure(
+        &mut self,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        let departed = |player: PlayerId| {
+            self.state
+                .player_idx(player)
+                .is_none_or(|index| self.state.players[index].has_lost)
+        };
+        let Some(pending) = &self.state.pending_resolution else {
+            return Ok(());
+        };
+        let ResolutionContinuation::LibraryPartition { stack, kind, .. } = &pending.continuation
+        else {
+            return Ok(());
+        };
+        if !departed(pending.deciding_player) {
+            return Ok(());
+        }
+        let (stack, player, kind) = (stack.clone(), pending.deciding_player, *kind);
+        self.state.pending_resolution = None;
+        let completed = self.complete_library_partition(stack, player, kind, Vec::new())?;
+        events.extend(completed.events);
+        Ok(())
+    }
+
     fn complete_library_partition(
         &mut self,
         stack: ParkedStackResolution,

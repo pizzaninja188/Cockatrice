@@ -2734,7 +2734,7 @@ fn validate_nested_effect_metadata_with_delayed_child_program(
             }
             validate_triggered_ability_effect_tree(ability)
         }
-        SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
+        SpellEffectKind::CreateRepeatingDelayedTrigger { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
             ability.ability_id.validate()?;
             ability.validate_shape()?;
@@ -2848,7 +2848,7 @@ fn validate_face_spell_effect_metadata(face: &CardFace) -> Result<(), String> {
         validate_nested_effect_metadata(effect)?;
     }
     for effect in face_activated_abilities(face).flat_map(|ability| &ability.effect) {
-        if let SpellEffectKind::CreateDelayedTriggerThisTurn { ability, .. }
+        if let SpellEffectKind::CreateRepeatingDelayedTrigger { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } = effect
         {
             ability.ability_id.validate()?;
@@ -2937,7 +2937,7 @@ fn reject_repeating_combat_observer_activated_ability(
         if effect.contains_repeating_combat_observer_profile() {
             if !matches!(
                 effect,
-                SpellEffectKind::CreateDelayedTriggerThisTurn { .. }
+                SpellEffectKind::CreateRepeatingDelayedTrigger { .. }
                     | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { .. }
             ) {
                 return Err(
@@ -6055,7 +6055,7 @@ mod delayed_trigger_this_turn_profile_tests {
 
     fn profile_effect(trigger: &str, body: &str) -> String {
         format!(
-            r#"CreateDelayedTriggerThisTurn(ability: (
+            r#"CreateRepeatingDelayedTrigger(ability: (
                 ability_id: "observer_01", presentation: Fallback,
                 trigger: {trigger}, effect: [{body}]))"#
         )
@@ -6111,7 +6111,7 @@ mod delayed_trigger_this_turn_profile_tests {
             "Draw(who: Controller, count: 2), Discard(who: Controller, quantity: Exact(1))",
         );
         let optional_child = format!(
-            "CreateDelayedTriggerThisTurn(ability: (ability_id: \"observer_01\", presentation: Fallback, trigger: {}, may: true, effect: [{}]))",
+            "CreateRepeatingDelayedTrigger(ability: (ability_id: \"observer_01\", presentation: Fallback, trigger: {}, may: true, effect: [{}]))",
             grouped_combat_trigger(),
             draw_then_discard_body()
         );
@@ -6839,12 +6839,16 @@ mod luxior_model_contract_tests {
             min_modes: 1,
             max_modes: 1,
             all_modes_cast_cost: None,
+            mode_limit: None,
+            mode_budget: None,
+            repeatable_modes: false,
             trigger_mode_selection_restriction: None,
             modes: vec![
                 crate::card_def::ModeDef {
                     mode_id: crate::ModeId::new("planeswalker_mode").unwrap(),
                     presentation: crate::AbilityPresentation::Fallback,
                     linked_cast_cost: None,
+                    budget_cost: 0,
                     effects: vec![effect.clone()],
                     program: None,
                     targeting: None,
@@ -6853,6 +6857,7 @@ mod luxior_model_contract_tests {
                     mode_id: crate::ModeId::new("life_mode").unwrap(),
                     presentation: crate::AbilityPresentation::Fallback,
                     linked_cast_cost: None,
+                    budget_cost: 0,
                     effects: vec![SpellEffectKind::GainLife {
                         who: crate::primitives::PlayerRecipient::Controller,
                         amount: crate::primitives::Amount::Fixed(1),

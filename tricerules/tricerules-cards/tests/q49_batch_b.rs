@@ -317,7 +317,11 @@ fn q49_becomes_tapped_maps_definitions() {
             }
             "moonfolk_puzzlemaker" => {
                 assert_eq!(f.keywords, [Keyword::Flying], "{id}");
-                let [SpellEffectKind::Scry { count }] = trigger.effect.as_slice() else {
+                let [SpellEffectKind::Scry {
+                    who: tricerules_cards::primitives::PlayerRecipient::Controller,
+                    count,
+                }] = trigger.effect.as_slice()
+                else {
                     panic!("{id}: Scry");
                 };
                 assert_eq!(count, &Amount::Fixed(1), "{id}");
@@ -344,7 +348,11 @@ fn q49_becomes_tapped_maps_definitions() {
                     panic!("{id}: GainLife");
                 };
                 assert_eq!(amount, &Amount::Fixed(1), "{id}");
-                let SpellEffectKind::Scry { count } = scry else {
+                let SpellEffectKind::Scry {
+                    who: tricerules_cards::primitives::PlayerRecipient::Controller,
+                    count,
+                } = scry
+                else {
                     panic!("{id}: Scry");
                 };
                 assert_eq!(count, &Amount::Fixed(1), "{id}");

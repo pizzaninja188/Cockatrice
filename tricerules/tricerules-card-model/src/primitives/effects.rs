@@ -1965,8 +1965,11 @@ pub enum SpellEffectKind {
     /// Resolution suspends for the player's decision — up to two interrupts, the second (ordering
     /// the cards kept on top) skipped when it would be a no-op. Because it suspends, any effect
     /// declared after it resumes via `PendingResolution::resume_effect_index`; `[Scry, Draw]` is
-    /// Preordain and Opt.
+    /// Preordain and Opt. `who` scries their own library: "target player scries 3" (Bumi, King of
+    /// Three Trials).
     Scry {
+        #[serde(default, skip_serializing_if = "PlayerRecipient::is_controller")]
+        who: PlayerRecipient,
         count: Amount,
     },
     /// Kaya, Intangible Slayer's finite +0 tail: each opponent may scry 1 after the draw effect.
@@ -2550,13 +2553,20 @@ pub enum SpellEffectKind {
         affected_player: Option<PlayerRecipient>,
         ability: Box<TriggeredAbilityDef>,
     },
-    /// CR 603.7: create a delayed trigger that watches for the rest of this turn (Jace, Cunning
-    /// Castaway; Mistway Spy). `damaged_player` narrows a combat-damage watch to the player this
+    /// CR 603.7b: create a delayed trigger that fires on every matching event until `duration`
+    /// ends. The shapes are "this turn" for creature combat damage and creature deaths (Jace,
+    /// Cunning Castaway; Mistway Spy), and "until end of your next turn, whenever you cast a
+    /// spell" with any effects and targets of its own (Season of the Bold). `damaged_player` narrows a combat-damage watch to the player this
     /// instruction targets ("whenever a creature you control deals combat damage to that player
     /// this turn": Great Train Heist).
-    CreateDelayedTriggerThisTurn {
+    CreateRepeatingDelayedTrigger {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         damaged_player: Option<PlayerRecipient>,
+        #[serde(
+            default,
+            skip_serializing_if = "RepeatingTriggerDuration::is_this_turn"
+        )]
+        duration: RepeatingTriggerDuration,
         ability: Box<TriggeredAbilityDef>,
     },
     /// Tamiyo, Field Researcher's necessary specialized target-bound repeating draw. This
@@ -4670,6 +4680,7 @@ impl SpellEffectKind {
             | Self::GainLife { who, .. }
             | Self::LoseLife { who, .. }
             | Self::Mill { who, .. }
+            | Self::Scry { who, .. }
             | Self::CreateTokens { who, .. }
             | Self::CreateTokenCopies { who, .. }
             | Self::Investigate { who, .. }
@@ -4736,7 +4747,7 @@ impl SpellEffectKind {
             | Self::DamageTargets { amount, .. }
             | Self::DamagePlayer { amount, .. }
             | Self::DamageAttackedPlayerOrPlaneswalker { amount }
-            | Self::Scry { count: amount }
+            | Self::Scry { count: amount, .. }
             | Self::Earthbend { count: amount }
             | Self::CounterTargetSpell {
                 unless_controller_pays: Some(amount),
@@ -4932,7 +4943,7 @@ impl SpellEffectKind {
                     // greatest power."
                     | SpellEffectKind::ChooseAndSacrifice { .. }
                     // Ruinous Waterbending: "whenever a creature dies this turn, ..."
-                    | SpellEffectKind::CreateDelayedTriggerThisTurn { .. }
+                    | SpellEffectKind::CreateRepeatingDelayedTrigger { .. }
                     // Spirit Water Revival: "instead shuffle your graveyard into your library,
                     // draw seven cards, and you have no maximum hand size".
                     | SpellEffectKind::ShuffleGraveyardIntoLibrary
@@ -4982,7 +4993,7 @@ impl SpellEffectKind {
                 players: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }
-            | Self::CreateDelayedTriggerThisTurn {
+            | Self::CreateRepeatingDelayedTrigger {
                 damaged_player: Some(PlayerRecipient::TargetedPlayer { group_index, kind }),
                 ..
             }
@@ -4993,6 +5004,11 @@ impl SpellEffectKind {
                 ..
             }
             | Self::Draw {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            // "Target player scries 3" (Bumi, King of Three Trials).
+            | Self::Scry {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }
@@ -5664,7 +5680,7 @@ impl SpellEffectKind {
             Self::GrantTriggeredAbility { ability, .. }
             | Self::CreateTriggeredEmblem { ability, .. }
             | Self::CreateDelayedTrigger { ability, .. }
-            | Self::CreateDelayedTriggerThisTurn { ability, .. }
+            | Self::CreateRepeatingDelayedTrigger { ability, .. }
             | Self::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
                 ability
                     .effect
@@ -5796,9 +5812,10 @@ impl SpellEffectKind {
 
     pub(crate) fn contains_repeating_combat_observer_profile(&self) -> bool {
         self.contains_legacy_flat_signature(|leaf| match leaf {
-            Self::CreateDelayedTriggerThisTurn { ability, .. } => !matches!(
+            Self::CreateRepeatingDelayedTrigger { ability, .. } => !matches!(
                 ability.trigger,
                 TriggerCondition::WheneverCreatureDies { .. }
+                    | TriggerCondition::WheneverPlayerCastsSpell { .. }
                     | TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
                         cardinality: CombatDamageTriggerCardinality::EachCreature,
                         ..
@@ -6047,7 +6064,7 @@ impl SpellEffectKind {
                 )
                 | None => Vec::new(),
             },
-            SpellEffectKind::CreateDelayedTriggerThisTurn { .. } => Vec::new(),
+            SpellEffectKind::CreateRepeatingDelayedTrigger { .. } => Vec::new(),
             SpellEffectKind::ExileIfWouldDieThisTurn {
                 subject: ExileInsteadSubject::DealtDamageThisWay(_),
             } => Vec::new(),
@@ -7207,7 +7224,7 @@ impl SpellEffectKind {
         &self,
         context: EffectContext,
         allow_typed_search_result: bool,
-        allow_delayed_trigger_this_turn: bool,
+        allow_repeating_combat_observer: bool,
     ) -> Result<(), String> {
         for recipient in self.player_recipients() {
             if matches!(recipient, PlayerRecipient::EachPlayerWho { .. }) {
@@ -7229,14 +7246,14 @@ impl SpellEffectKind {
         if self.contains_repeating_combat_observer_profile() {
             if !matches!(
                 self,
-                Self::CreateDelayedTriggerThisTurn { .. }
+                Self::CreateRepeatingDelayedTrigger { .. }
                     | Self::CreateWatchedCombatDamageDrawUntilNextTurn { .. }
             ) {
                 return Err(
                     "repeating combat observer must be a direct legacy activated effect".into(),
                 );
             }
-            if !allow_delayed_trigger_this_turn || context != EffectContext::Ability {
+            if !allow_repeating_combat_observer || context != EffectContext::Ability {
                 return Err(
                     "repeating combat observer is supported only as a direct legacy activated effect".into(),
                 );
@@ -8435,7 +8452,7 @@ impl SpellEffectKind {
                 }
                 if !effect.supports_cast_cost_conditional_instruction() {
                     return Err(
-                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, ApplyPermanentModifier, Tap, MoveGraveyardCards, GrantKeywordsAllPermanents, ProhibitSpellCastsThisTurn, SearchLibrary, SetBasePowerToughness, ChooseAndSacrifice, CreateDelayedTriggerThisTurn, ShuffleGraveyardIntoLibrary, and NoMaximumHandSizeForRestOfGame"
+                        "ConditionalCastCost currently supports the Conditional effects, PumpTarget, GainLife, LoseLife, DamageTarget, LibraryPartition, LookChooseBattlefield, ApplyPermanentModifier, Tap, MoveGraveyardCards, GrantKeywordsAllPermanents, ProhibitSpellCastsThisTurn, SearchLibrary, SetBasePowerToughness, ChooseAndSacrifice, CreateRepeatingDelayedTrigger, ShuffleGraveyardIntoLibrary, and NoMaximumHandSizeForRestOfGame"
                             .into(),
                     );
                 }
@@ -8444,7 +8461,7 @@ impl SpellEffectKind {
             SpellEffectKind::DamageTarget { amount, .. }
             | SpellEffectKind::DamagePlayer { amount, .. }
             | SpellEffectKind::DamageAll { amount, .. }
-            | SpellEffectKind::Scry { count: amount }
+            | SpellEffectKind::Scry { count: amount, .. }
             | SpellEffectKind::Earthbend { count: amount }
             | SpellEffectKind::CounterTargetSpell {
                 unless_controller_pays: Some(amount),
@@ -9584,10 +9601,43 @@ impl SpellEffectKind {
                     .and_then(|()| ability.validate_trigger_limit())?;
                 ability.validate_shape()
             }
-            SpellEffectKind::CreateDelayedTriggerThisTurn {
+            SpellEffectKind::CreateRepeatingDelayedTrigger {
+                damaged_player: None,
+                duration: _,
+                ability,
+            } if matches!(
+                ability.trigger,
+                TriggerCondition::WheneverPlayerCastsSpell { .. }
+            ) =>
+            {
+                if ability.program.is_some()
+                    || ability.modal.is_some()
+                    || ability.may
+                    || ability.intervening_if.is_some()
+                    || ability.while_condition.is_some()
+                    || ability.has_trigger_limit()
+                {
+                    return Err(
+                        "a spell-cast CreateRepeatingDelayedTrigger cannot have a Program, modes, optionality, conditions or a trigger limit".into(),
+                    );
+                }
+                ability
+                    .trigger
+                    .validate()
+                    .and_then(|()| ability.validate_trigger_limit())?;
+                ability.validate_shape()
+            }
+            SpellEffectKind::CreateRepeatingDelayedTrigger {
                 damaged_player,
+                duration,
                 ability,
             } => {
+                if !duration.is_this_turn() {
+                    return Err(
+                        "only a spell-cast CreateRepeatingDelayedTrigger can outlast this turn"
+                            .into(),
+                    );
+                }
                 let creature_dies = ability.trigger
                     == TriggerCondition::WheneverCreatureDies {
                         controller: CastTriggerPlayer::AnyPlayer,
@@ -9613,14 +9663,14 @@ impl SpellEffectKind {
                 );
                 if !expected_trigger && !creature_dies && !each_creature {
                     return Err(
-                        "CreateDelayedTriggerThisTurn requires a controller-creature combat-damage-to-any-player trigger or an unfiltered creature-dies trigger".into(),
+                        "CreateRepeatingDelayedTrigger requires a controller-creature combat-damage-to-any-player, an unfiltered creature-dies or a spell-cast trigger".into(),
                     );
                 }
                 if damaged_player.is_some_and(|player| {
                     creature_dies || !matches!(player, PlayerRecipient::TargetedPlayer { .. })
                 }) {
                     return Err(
-                        "CreateDelayedTriggerThisTurn.damaged_player requires a combat-damage trigger and a TargetedPlayer".into(),
+                        "CreateRepeatingDelayedTrigger.damaged_player requires a combat-damage trigger and a TargetedPlayer".into(),
                     );
                 }
                 if ability.program.is_some()
@@ -9632,7 +9682,7 @@ impl SpellEffectKind {
                     || ability.has_trigger_limit()
                 {
                     return Err(
-                        "CreateDelayedTriggerThisTurn child ability cannot have a Program, modal, target, optionality, intervening-if, or trigger limit".into(),
+                        "CreateRepeatingDelayedTrigger child ability cannot have a Program, modal, target, optionality, intervening-if, or trigger limit".into(),
                     );
                 }
                 if creature_dies {
@@ -9644,7 +9694,7 @@ impl SpellEffectKind {
                         }]
                     ) {
                         return Err(
-                            "a creature-dies CreateDelayedTriggerThisTurn requires a fixed GainLife"
+                            "a creature-dies CreateRepeatingDelayedTrigger requires a fixed GainLife"
                                 .into(),
                         );
                     }
@@ -9659,7 +9709,7 @@ impl SpellEffectKind {
                             }]
                     ) {
                         return Err(
-                            "a per-creature CreateDelayedTriggerThisTurn requires Investigate or a fixed CreateTokens"
+                            "a per-creature CreateRepeatingDelayedTrigger requires Investigate or a fixed CreateTokens"
                                 .into(),
                         );
                     }
@@ -9677,7 +9727,7 @@ impl SpellEffectKind {
                     ]
                 ) {
                     return Err(
-                        "CreateDelayedTriggerThisTurn requires Draw(Controller, 1) then Discard(Controller, Exact(1))".into(),
+                        "CreateRepeatingDelayedTrigger requires Draw(Controller, 1) then Discard(Controller, Exact(1))".into(),
                     );
                 }
                 ability
@@ -10176,9 +10226,14 @@ impl SpellEffectKind {
             // CR 701.18: scry is legal on spells and on abilities alike (scry lands, Sensei's
             // Divining Top-style activations). Reject a useless literal zero; a dynamic amount
             // may evaluate to zero and then does nothing.
-            SpellEffectKind::Scry { count } => {
+            SpellEffectKind::Scry { who, count } => {
                 if matches!(count, Amount::Fixed(0)) {
                     Err("Scry requires a count of at least 1".into())
+                } else if !matches!(
+                    who,
+                    PlayerRecipient::Controller | PlayerRecipient::TargetedPlayer { .. }
+                ) {
+                    Err("Scry is performed by its controller or one targeted player".into())
                 } else {
                     Ok(())
                 }
@@ -10386,7 +10441,7 @@ impl SpellEffectKind {
             Self::GrantTriggeredAbility { ability, .. }
             | Self::CreateTriggeredEmblem { ability, .. }
             | Self::CreateDelayedTrigger { ability, .. }
-            | Self::CreateDelayedTriggerThisTurn { ability, .. }
+            | Self::CreateRepeatingDelayedTrigger { ability, .. }
             | Self::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } => {
                 triggered_ability_contains(ability)
             }
@@ -10955,6 +11010,36 @@ pub enum EffectDuration {
     /// CR 500.4: expires as the named player's next turn begins, before any turn-begin action or
     /// priority. The player id is captured from the resolving controller, never authored in RON.
     UntilTurnStart(i32),
+}
+
+impl EffectDuration {
+    /// Whether this duration ends in the cleanup step of `active_player`'s turn (CR 514.2).
+    pub fn ends_at_cleanup(&self, active_player: i32, turn_instance: u64) -> bool {
+        match self {
+            // No combat outlives its turn, however the turn ended.
+            Self::UntilEndOfTurn | Self::UntilEndOfCombat => true,
+            Self::UntilEndOfNextTurn {
+                player,
+                created_turn_instance,
+            } => *player == active_player && *created_turn_instance < turn_instance,
+            _ => false,
+        }
+    }
+}
+
+/// How long a repeating delayed trigger keeps watching (CR 603.7b).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RepeatingTriggerDuration {
+    #[default]
+    ThisTurn,
+    /// "Until end of your next turn" (Season of the Bold).
+    UntilEndOfYourNextTurn,
+}
+
+impl RepeatingTriggerDuration {
+    pub fn is_this_turn(&self) -> bool {
+        *self == Self::ThisTurn
+    }
 }
 
 /// The kind of modification a continuous effect applies.

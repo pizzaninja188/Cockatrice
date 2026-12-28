@@ -574,7 +574,11 @@ impl ActivatedAbilityDef {
         if self.source_zone != AbilitySourceZone::Battlefield {
             return Err("activated modal abilities currently require a battlefield source".into());
         }
-        if modal.min_modes != 1 || modal.max_modes != 1 || modal.modes.len() < 2 {
+        if modal.min_modes != 1
+            || modal.max_modes != 1
+            || modal.mode_limit.is_some()
+            || modal.modes.len() < 2
+        {
             return Err(
                 "activated modal abilities require at least two modes and exactly one selected mode".into(),
             );
@@ -5612,6 +5616,7 @@ mod activated_x_exile_all_owner_tests {
             mode_id: ModeId::new(mode_id).expect("valid mode ID"),
             presentation: AbilityPresentation::Fallback,
             linked_cast_cost: None,
+            budget_cost: 0,
             effects,
             program: None,
             targeting: None,
@@ -5620,6 +5625,9 @@ mod activated_x_exile_all_owner_tests {
             min_modes: 1,
             max_modes: 1,
             all_modes_cast_cost: None,
+            mode_limit: None,
+            mode_budget: None,
+            repeatable_modes: false,
             trigger_mode_selection_restriction: None,
             modes: vec![
                 mode("exile", vec![effect]),

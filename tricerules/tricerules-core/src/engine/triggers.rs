@@ -689,39 +689,9 @@ impl GameEngine {
         }
         delayed.extend(self.collect_repeating_observers(events));
         let mut collected = self.collect_event_triggers(events);
-        collected.extend(delayed.into_iter().map(|(watched, delayed)| {
-            let ability_text = delayed.ability_text();
-            let ability_origin = delayed.program_definition.clone().map(|definition| {
-                self.state
-                    .allocate_trigger_grant_origin_with_definition(Some(definition))
-            });
-            CollectedTrigger {
-                captured_spell: None,
-                source_label: delayed.card_name.clone(),
-                source_id: delayed.source.object_id,
-                card_id: delayed.card_id,
-                face_index: delayed.source_face_index,
-                source_zone_change: delayed.source.zone_change_generation,
-                source_face_change: 0,
-                source_fact: None,
-                additional_instances: 0,
-                caused_by_entering: Vec::new(),
-                controller: delayed.controller,
-                ability_index: 0,
-                ability_origin,
-                presentation: delayed.presentation,
-                ability_text,
-                trigger_context: TriggerContext {
-                    observed_object: watched,
-                    affected_player: delayed.affected_player,
-                    memory_jar_cohort: delayed.memory_jar_cohort,
-                    damage_prevention_shield: delayed.damage_prevention_shield,
-                    delayed_phasing_cohort: delayed.delayed_phasing_cohort,
-                    ..TriggerContext::default()
-                },
-                ability: delayed.ability,
-            }
-        }));
+        for (watched, payload) in delayed {
+            collected.push(self.collected_delayed_trigger(watched, payload));
+        }
         if capture {
             self.stage_triggers(collected.clone());
             collected
@@ -729,6 +699,62 @@ impl GameEngine {
             self.stage_triggers(collected);
             Vec::new()
         }
+    }
+
+    fn collected_delayed_trigger(
+        &mut self,
+        watched: Option<TriggerObjectRef>,
+        delayed: DelayedTriggerPayload,
+    ) -> CollectedTrigger {
+        let ability_text = delayed.ability_text();
+        let ability_origin = delayed.program_definition.clone().map(|definition| {
+            self.state
+                .allocate_trigger_grant_origin_with_definition(Some(definition))
+        });
+        CollectedTrigger {
+            captured_spell: None,
+            source_label: delayed.card_name.clone(),
+            source_id: delayed.source.object_id,
+            card_id: delayed.card_id,
+            face_index: delayed.source_face_index,
+            source_zone_change: delayed.source.zone_change_generation,
+            source_face_change: 0,
+            source_fact: None,
+            additional_instances: 0,
+            caused_by_entering: Vec::new(),
+            controller: delayed.controller,
+            ability_index: 0,
+            ability_origin,
+            presentation: delayed.presentation,
+            ability_text,
+            trigger_context: TriggerContext {
+                observed_object: watched,
+                affected_player: delayed.affected_player,
+                memory_jar_cohort: delayed.memory_jar_cohort,
+                damage_prevention_shield: delayed.damage_prevention_shield,
+                delayed_phasing_cohort: delayed.delayed_phasing_cohort,
+                ..TriggerContext::default()
+            },
+            ability: delayed.ability,
+        }
+    }
+
+    /// The delayed triggers a committed cast sets off (CR 603.7b): "until end of your next turn,
+    /// whenever you cast a spell" (Season of the Bold).
+    pub(super) fn collect_spell_cast_watch_triggers(
+        &mut self,
+        fact: &crate::state::SpellCastFact,
+    ) -> Vec<CollectedTrigger> {
+        let watchers =
+            self.collect_repeating_observers(&[GameEvent::SpellCast { fact: fact.clone() }]);
+        watchers
+            .into_iter()
+            .map(|(watched, payload)| {
+                let mut trigger = self.collected_delayed_trigger(watched, payload);
+                trigger.trigger_context.set_triggering_spell(fact);
+                trigger
+            })
+            .collect()
     }
 
     /// CR 603.2c: all damage one simultaneous batch deals to a permanent is a single event for
@@ -832,6 +858,24 @@ impl GameEngine {
                             })
                             .map(|_| (observer.watched, payload.as_ref().clone())),
                     );
+                }
+                continue;
+            }
+            if let EventObserverMatcher::PlayerCastsSpell { .. } = &observer.matcher {
+                // CR 603.7b: one trigger for each matching cast while the duration lasts.
+                if let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload {
+                    delayed.extend(events.iter().filter_map(|event| match event {
+                        GameEvent::SpellCast { fact }
+                            if self.spell_cast_trigger_matches(
+                                &payload.ability.trigger,
+                                fact,
+                                payload.controller,
+                            ) =>
+                        {
+                            Some((None, payload.as_ref().clone()))
+                        }
+                        _ => None,
+                    }));
                 }
                 continue;
             }
@@ -1083,10 +1127,7 @@ impl GameEngine {
                     _ => trigger_player,
                 };
                 if let GameEvent::SpellCast { fact } = event {
-                    trigger.trigger_context.triggering_spell_mana_spent = Some(fact.mana_spent);
-                    trigger.trigger_context.triggering_spell_mana_colors_spent =
-                        Some(fact.mana_colors_spent);
-                    trigger.trigger_context.triggering_spell = Some(fact.occurrence);
+                    trigger.trigger_context.set_triggering_spell(fact);
                 }
                 // Rampaging Ferocidon needs the entering creature's controller, and Aether
                 // Flash needs the creature itself. Reuse the generation-bound reference so
@@ -4172,6 +4213,7 @@ impl GameEngine {
                             )
                         }),
                         linked_cast_cost: None,
+                        budget_cost: mode.budget_cost,
                     }
                 })
                 .collect::<Vec<_>>()
@@ -4194,13 +4236,22 @@ impl GameEngine {
             .is_none_or(|targets| targets.groups.iter().all(legal_target_group_has_minimum));
 
         let needs_choice = needs_target || modal_modes.is_some();
-        let (min_modes, max_modes) = ability
-            .modal
-            .as_ref()
-            .map_or((0, 0), |modal| (modal.min_modes, modal.max_modes));
-        let modal_has_enough_choices = ability.modal.as_ref().is_none_or(|modal| {
+        let allowance = ability.modal.as_ref().map(|modal| {
+            self.mode_allowance(
+                modal,
+                controller,
+                &TargetSourceIdentity::captured(source_id, source_zone_change),
+                None,
+            )
+        });
+        let (min_modes, max_modes) = allowance.map_or((0, 0), |modes| (modes.min, modes.max));
+        // CR 603.3c: with no mode it could choose, an ability that lets its controller choose
+        // none leaves the stack just as one that demands a mode does, so there is nothing to ask.
+        let modal_has_enough_choices = allowance.is_none_or(|allowance| {
             modal_modes.as_ref().is_some_and(|modes| {
-                modes.iter().filter(|mode| mode.selectable).count() >= modal.min_modes as usize
+                allowance.max > 0
+                    && modes.iter().any(|mode| mode.selectable)
+                    && allowance.can_be_met_by(modes)
             })
         });
         if !needs_choice || !has_legal_target || !modal_has_enough_choices {
@@ -7577,7 +7628,7 @@ mod tests {
             ability_id: "activated_01",
             presentation: Fallback,
             costs: [Loyalty(1)],
-            effect: [CreateDelayedTriggerThisTurn(
+            effect: [CreateRepeatingDelayedTrigger(
                 ability: (
                     ability_id: "triggered_01",
                     presentation: Fallback,
@@ -7606,7 +7657,7 @@ mod tests {
             ability_id: "activated_01",
             presentation: Fallback,
             costs: [],
-            effect: [CreateDelayedTriggerThisTurn(
+            effect: [CreateRepeatingDelayedTrigger(
                 ability: (
                     ability_id: "triggered_01",
                     presentation: Fallback,

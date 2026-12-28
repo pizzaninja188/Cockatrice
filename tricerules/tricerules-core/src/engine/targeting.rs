@@ -396,6 +396,10 @@ impl TargetSourceIdentity {
         self.object_id
     }
 
+    pub(super) fn zone_change_generation(&self) -> Option<u64> {
+        self.zone_change_generation
+    }
+
     pub(super) fn current(engine: &GameEngine, object_id: ObjectId) -> Self {
         Self::captured(
             object_id,

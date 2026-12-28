@@ -77,7 +77,7 @@ fn first_strike_scry_batch_maps_definitions() {
                 }, SpellEffectKind::GrantKeywords {
                     subject: grant_subject,
                     keywords,
-                }, SpellEffectKind::Scry {
+                }, SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller,
                     count: Amount::Fixed(1)
                 }] if *power == expected.power
                     && *toughness == 0

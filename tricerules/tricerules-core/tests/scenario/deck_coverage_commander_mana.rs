@@ -67,6 +67,7 @@ fn is_scry_one_trigger(item: &tricerules_core::state::StackItem) -> bool {
     item.triggered_ability.as_ref().is_some_and(|ability| {
         ability.effect
             == [tricerules_cards::primitives::SpellEffectKind::Scry {
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: tricerules_cards::primitives::Amount::Fixed(1),
             }]
     })

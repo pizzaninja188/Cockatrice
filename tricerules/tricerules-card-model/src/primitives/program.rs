@@ -5170,7 +5170,7 @@ fn compile_operation(
                     cardinality: Cardinality { min: 0, max: None },
                 }])
             }
-            SpellEffectKind::Scry { count } => {
+            SpellEffectKind::Scry { count, .. } => {
                 validate_program_live_amount("Scry count", count)?;
                 // CR 701.22b: scry 0 is no scry event. Legacy Scry rejects a useless literal zero,
                 // but Programs admit it as a resultless no-op, as they do a live count that
@@ -6439,6 +6439,30 @@ fn compile_operation(
             } => {
                 dependency
                     .require(&|actual| matches!(actual, ResultType::CreatedTokenBatch { .. }))?;
+                effect.validate(context)?;
+                validate_program_amount(count)?;
+                counter.validate()?;
+                Ok(Vec::new())
+            }
+            // "Put a +1/+1 counter on a creature you control" with no target: the permanent this
+            // resolution chose (Season of Gathering).
+            SpellEffectKind::PutCounters {
+                counter,
+                count,
+                subject: EffectSubject::PreviousEffectObject,
+            } => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::PermanentSelection {
+                            cardinality: Cardinality {
+                                min: 0,
+                                max: Some(1),
+                            },
+                            ..
+                        }
+                    )
+                })?;
                 effect.validate(context)?;
                 validate_program_amount(count)?;
                 counter.validate()?;
@@ -8007,6 +8031,7 @@ mod scalar_program_input_tests {
 
     fn scry_zero() -> SpellEffectKind {
         SpellEffectKind::Scry {
+            who: PlayerRecipient::Controller,
             count: Amount::Fixed(0),
         }
     }

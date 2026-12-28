@@ -617,8 +617,11 @@ fn q111_reach_silicate_surveyor_exiles_the_top_card_with_a_play_permission() {
         "the permission names the exact incarnation"
     );
     assert_eq!(
-        permission.expires_at_cleanup_turn_instance,
-        Some(e.state.turn_instance + 2),
+        permission.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfNextTurn {
+            player: 0,
+            created_turn_instance: e.state.turn_instance,
+        }),
         "the permission lasts until the end of the controller's next turn"
     );
     assert!(
@@ -772,13 +775,7 @@ fn q111_reach_silicate_surveyor_exiles_the_top_card_with_a_play_permission() {
     // Leg 5: the opponent may not play a land granted to the controller. Use a land, not the
     // instant, so the rejection is the missing permission rather than the card type or priority.
     let (land, land_generation, mut e) = surveyor_engine_with_exiled(111_037_000, "forest");
-    let permission_expiry = e
-        .state
-        .active_exile_play_permissions
-        .iter()
-        .find(|permission| permission.object_id == land)
-        .and_then(|permission| permission.expires_at_cleanup_turn_instance)
-        .expect("the land permission has an expiry");
+    let permission_expiry = e.state.turn_instance + 2;
     assert!(
         e.apply_scenario_command(1, &play_land_from_exile(land, land_generation))
             .is_err(),

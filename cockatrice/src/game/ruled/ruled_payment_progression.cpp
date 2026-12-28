@@ -2403,8 +2403,7 @@ bool RuledPaymentUi::beginRuledSpellCast(CardItem *card,
     if (actionSet && actionSet->modalOptionsByCastKey.contains(castKey)) {
         const auto &modeOptions = actionSet->modalOptionsByCastKey.value(castKey);
         const auto selected = RuledPendingCast::chooseModes(RuledActions::tab(actions->player->getGame()), castName, modeOptions,
-                                                            actionSet->modalMinModesByCastKey.value(castKey),
-                                                            actionSet->modalMaxModesByCastKey.value(castKey));
+                                                            actionSet->modalAllowanceByCastKey.value(castKey));
         if (!selected.has_value()) {
             return true;
         }
@@ -3047,7 +3046,7 @@ bool RuledPaymentUi::tryRuledActivateAbilityMenu(CardItem *card, bool leftClick)
             return true;
         }
         const auto modeSelection = RuledPendingCast::chooseModes(
-            RuledActions::tab(actions->player->getGame()), originalDisplayValue, offeredModes.modes, 1, 1,
+            RuledActions::tab(actions->player->getGame()), originalDisplayValue, offeredModes.modes, RuledModeAllowance{1, 1},
             RuledPendingCast::ModeChoicePurpose::ActivatedAbility);
         if (!modeSelection) {
             return true;

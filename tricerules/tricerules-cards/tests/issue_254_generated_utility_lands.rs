@@ -80,6 +80,7 @@ fn issue_254_registers_all_forty_eight_lands_with_exact_etb_effects() {
         assert_eq!(
             assert_etb(id, line).effect,
             [SpellEffectKind::Scry {
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: Amount::Fixed(1)
             }],
             "{id}"

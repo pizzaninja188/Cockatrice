@@ -15,7 +15,7 @@
     ability_id: "triggered_01",
     presentation: OracleLines([3]),
     trigger: WhenSelfTurnedFaceUp,
-    effect: [CreateDelayedTriggerThisTurn(ability: (
+    effect: [CreateRepeatingDelayedTrigger(ability: (
       ability_id: "delayed_01",
       presentation: OracleLines([3]),
       trigger: WheneverCreatureDealsCombatDamageToPlayer(

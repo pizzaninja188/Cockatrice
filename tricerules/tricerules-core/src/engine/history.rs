@@ -997,6 +997,20 @@ pub(super) fn permanent_event_fact_matches(
         })
 }
 
+/// Creatures that died this turn, counted for the player who controlled each as it died.
+pub(super) fn creature_deaths_under_control(
+    state: &GameState,
+    players: RelativePlayerSet,
+    controller: PlayerId,
+) -> i64 {
+    state
+        .players
+        .iter()
+        .filter(|player| relative_player_set_contains(state, players, controller, player.id))
+        .map(|player| i64::from(state.turn_history.current.player(player.id).creatures_died))
+        .sum()
+}
+
 impl GameEngine {
     fn cards_drawn_this_turn_count(&self, players: RelativePlayerSet, controller: PlayerId) -> u32 {
         self.state
@@ -1139,6 +1153,20 @@ impl GameEngine {
             .current
             .creatures_died
             .saturating_add(deaths);
+        for event in events {
+            if let GameEvent::Dies {
+                source,
+                was_creature: true,
+            } = event
+            {
+                let record = self
+                    .state
+                    .turn_history
+                    .current
+                    .player_mut(source.controller);
+                record.creatures_died = record.creatures_died.saturating_add(1);
+            }
+        }
 
         for event in events {
             match event {
@@ -2540,6 +2568,9 @@ impl GameEngine {
             }
             CountExpression::CreatureDeathsThisTurn => {
                 self.state.turn_history.current.creatures_died as i64
+            }
+            CountExpression::CreatureDeathsUnderControlThisTurn { players } => {
+                creature_deaths_under_control(&self.state, *players, context.controller)
             }
             CountExpression::CardsDrawnThisTurn { players } => {
                 self.cards_drawn_this_turn_count(*players, context.controller) as i64

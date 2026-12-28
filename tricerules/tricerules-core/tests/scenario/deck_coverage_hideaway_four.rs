@@ -1795,7 +1795,7 @@ fn cancelled_face_down_exile_spell_proposal_restores_its_hidden_exiled_card() {
             cast_cost: tricerules_core::state::ExilePermissionCastCost::PrintedManaCost,
             origin: tricerules_core::state::ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
-            expires_at_cleanup_turn_instance: None,
+            expires: None,
             mana: Default::default(),
         },
     );

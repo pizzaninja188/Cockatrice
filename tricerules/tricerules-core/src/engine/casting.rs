@@ -1,6 +1,7 @@
 use super::combat::priority_locked_for_combat_declaration;
 use super::events::{ev_log, ev_priority_changed, finish_with_events, format_spell_targets_log};
 use super::legal_actions::fill_legal;
+use super::modal_choice::ModeAllowance;
 use super::payment::PaidCardCost;
 #[cfg(test)]
 use super::payment::{commit_mana_payment, pay_mana, plan_mana_payment_with_reduction};
@@ -1845,11 +1846,11 @@ impl GameEngine {
                     "modal spells use selected_modes targets",
                 ));
             }
-            if selected_modes.len() < modal.min_modes as usize
-                || selected_modes.len() > modal.max_modes as usize
-            {
-                return Err(EngineError::Illegal("illegal number of selected modes"));
-            }
+            // CR 601.2b: the modes, and so any limit on them, are settled as the spell is
+            // announced; what later changes the graveyard does not reopen the choice.
+            let ordered = self
+                .mode_allowance(modal, player, &target_source, Some(oid))
+                .order_selection(modal, selected_modes)?;
             let selected_mode_indices = selected_modes
                 .iter()
                 .map(|selection| selection.mode_index as usize)
@@ -1898,13 +1899,7 @@ impl GameEngine {
                     ));
                 }
             }
-            let mut seen = HashSet::new();
-            let mut ordered: Vec<&rv1::SelectedSpellMode> = selected_modes.iter().collect();
-            ordered.sort_by_key(|selection| selection.mode_index);
             for selection in ordered {
-                if !seen.insert(selection.mode_index) {
-                    return Err(EngineError::Illegal("a mode may be selected only once"));
-                }
                 let mode = modal
                     .modes
                     .get(selection.mode_index as usize)
@@ -2483,6 +2478,7 @@ impl GameEngine {
         self.snapshot_completed_cast(oid);
         target_triggers.extend(self.collect_spell_keyword_triggers(&fact));
         target_triggers.extend(self.collect_delayed_copy_triggers(&fact));
+        target_triggers.extend(self.collect_spell_cast_watch_triggers(&fact));
         target_triggers.extend(self.collect_event_triggers(&[GameEvent::SpellCast { fact }]));
         // Both kinds of triggers are waiting when the cast completes, so they form one CR 603.3b
         // ordering group rather than forcing an artificial target-trigger/cast-trigger order.
@@ -2882,19 +2878,8 @@ impl GameEngine {
                 "modal activated abilities use selected_modes targets",
             ));
         }
-        let mut seen = HashSet::new();
-        for selection in &command.selected_modes {
-            if !seen.insert(selection.mode_index) {
-                return Err(EngineError::Illegal("a mode may be selected only once"));
-            }
-        }
-        if command.selected_modes.len() < modal.min_modes as usize
-            || command.selected_modes.len() > modal.max_modes as usize
-        {
-            return Err(EngineError::Illegal("illegal number of selected modes"));
-        }
-        let mut ordered: Vec<_> = command.selected_modes.iter().collect();
-        ordered.sort_by_key(|selection| selection.mode_index);
+        let ordered =
+            ModeAllowance::printed(modal).order_selection(modal, &command.selected_modes)?;
         let mut public_targets = Vec::new();
         let mut captured_modes = Vec::with_capacity(ordered.len());
         for selection in ordered {

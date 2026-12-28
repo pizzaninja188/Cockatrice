@@ -69,6 +69,7 @@ QJsonValue value(const RuledCostData &v);
 QJsonValue value(const RuledRestrictedManaGroup &v);
 QJsonValue value(const RuledTriggerOrderCandidate &v);
 QJsonValue value(const RuledModalSpellOption &v);
+QJsonValue value(const RuledModeAllowance &v);
 QJsonValue value(const RuledCastActionKey &v);
 QJsonValue value(const RuledFaceOption &v);
 QJsonValue value(const RuledExilePlayPermissionGroup &v);

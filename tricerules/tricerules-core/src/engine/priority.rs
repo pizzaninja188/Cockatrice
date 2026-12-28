@@ -136,6 +136,13 @@ impl GameEngine {
                     stage: PendingLibraryLookStage::HandGraveyard(_),
                     ..
                 } => is_departed(stack).then(|| stack.clone()),
+                // Another player's scry (Bumi, King of Three Trials) is not its controller's
+                // choice to abandon.
+                ResolutionContinuation::LibraryPartition { stack, .. }
+                    if !departed.contains(&pending.deciding_player) =>
+                {
+                    is_departed(stack).then(|| stack.clone())
+                }
                 _ if self.begun_opponent_discard_round(
                     pending,
                     self.state.pending_replacement_event.as_ref(),
@@ -1456,6 +1463,7 @@ impl GameEngine {
         self.refresh_program_choose_departure(events)?;
         self.refresh_optional_triggered_ability_departure(events)?;
         self.refresh_each_opponent_scry_departure(events)?;
+        self.refresh_library_partition_departure(events)?;
         self.refresh_chosen_counter_addition_departure(events)?;
         self.refresh_proliferate_replacement_departure(events)?;
         self.refresh_proliferate_departure(events)?;
@@ -2097,11 +2105,15 @@ impl GameEngine {
         self.cleanup_until_end_of_turn_effects()?;
         self.state.chain_veil_permissions.clear();
         self.cleanup_temporary_copies();
-        let ending_turn_instance = self.state.turn_instance;
+        let (active_player, turn_instance) =
+            (self.state.active_player_id(), self.state.turn_instance);
         self.state
             .active_exile_play_permissions
             .retain(|permission| {
-                permission.expires_at_cleanup_turn_instance != Some(ending_turn_instance)
+                !permission
+                    .expires
+                    .as_ref()
+                    .is_some_and(|expires| expires.ends_at_cleanup(active_player, turn_instance))
             });
         self.reindex_battlefield_control(&mut ev)?;
         self.cleanup_marked_damage();

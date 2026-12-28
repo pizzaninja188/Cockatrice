@@ -97,6 +97,7 @@ fn q63_artifact_riders_map_definitions() {
             "scry" => assert!(matches!(
                 f.spell_effect[1],
                 SpellEffectKind::Scry {
+                    who: tricerules_cards::primitives::PlayerRecipient::Controller,
                     count: Amount::Fixed(2)
                 }
             )),

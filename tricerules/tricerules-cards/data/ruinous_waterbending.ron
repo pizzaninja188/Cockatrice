@@ -17,7 +17,7 @@
     PumpAll(filter: (), power: -2, toughness: -2),
     ConditionalCastCost(
       condition: (group_id: "additional_cost", option_id: "waterbend"),
-      effect: CreateDelayedTriggerThisTurn(ability: (
+      effect: CreateRepeatingDelayedTrigger(ability: (
         ability_id: "creature_dies_gain",
         presentation: OracleLines([2]),
         trigger: WheneverCreatureDies(controller: AnyPlayer, filter: ()),

@@ -944,7 +944,7 @@ impl GameEngine {
             cast_cost: crate::state::ExilePermissionCastCost::AlternativeManaCost(cost.clone()),
             origin: crate::state::ExilePlayPermissionOrigin::Effect,
             available_after_turn_instance: None,
-            expires_at_cleanup_turn_instance: None,
+            expires: None,
             mana: Default::default(),
         })
     }

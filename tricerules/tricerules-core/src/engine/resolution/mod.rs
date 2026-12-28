@@ -869,25 +869,19 @@ impl GameEngine {
                 ));
             }
         }
-        let player_index = self
-            .state
-            .player_idx(player_id)
-            .ok_or(EngineError::UnknownPlayer(player_id))?;
-        let expires_at_cleanup_turn_instance = match grant.expiry {
+        if self.state.player_idx(player_id).is_none() {
+            return Err(EngineError::UnknownPlayer(player_id));
+        }
+        let expires = match grant.expiry {
             crate::state::ExilePlayPermissionExpiry::WhileExiled => None,
             crate::state::ExilePlayPermissionExpiry::EndOfThisTurn => {
-                Some(self.state.turn_instance)
+                Some(EffectDuration::UntilEndOfTurn)
             }
             crate::state::ExilePlayPermissionExpiry::EndOfRecipientNextTurn => {
-                let player_count = self.state.players.len() as u64;
-                let active = self.state.active_player_idx;
-                let offset = if player_index == active {
-                    player_count
-                } else {
-                    ((player_index + self.state.players.len() - active) % self.state.players.len())
-                        as u64
-                };
-                Some(self.state.turn_instance.saturating_add(offset))
+                Some(EffectDuration::UntilEndOfNextTurn {
+                    player: player_id,
+                    created_turn_instance: self.state.turn_instance,
+                })
             }
         };
         let group_id = self.state.next_exile_play_permission_group_id;
@@ -910,7 +904,7 @@ impl GameEngine {
                 cast_cost: grant.cast_cost.clone(),
                 origin: grant.origin,
                 available_after_turn_instance: grant.available_after_turn_instance,
-                expires_at_cleanup_turn_instance,
+                expires: expires.clone(),
                 mana: grant.mana,
             });
         self.state.active_exile_play_permissions.extend(permissions);
@@ -1578,8 +1572,8 @@ fn resolve_zone_effect_subject(
 pub(super) struct ResolutionEffect {
     pub(super) effect: SpellEffectKind,
     target_context: ResolvedTargets,
-    /// The chosen mode this effect belongs to.
-    mode_id: Option<tricerules_card_model::ModeId>,
+    /// The position in `chosen_modes` of the mode this effect belongs to.
+    mode_position: Option<usize>,
 }
 
 fn resolving_damage_source_id(item: &StackItem) -> ObjectId {
@@ -2313,56 +2307,56 @@ impl GameEngine {
             (effects, name)
         };
 
-        let build_entries =
-            |effects: &[SpellEffectKind],
-             targeting: Option<&TargetingDef>,
-             chosen_targets: &[StackTarget],
-             program: Option<&tricerules_card_model::primitives::CompiledProgram>,
-             mode_id: Option<&tricerules_card_model::ModeId>| {
-                let schema =
-                    runtime_target_schema(self, top.controller, effects, targeting, program, None)
-                        .0;
-                effects
-                    .iter()
-                    .cloned()
-                    .enumerate()
-                    .map(|(effect_index, effect)| {
-                        let mut role_groups = schema
-                            .groups
-                            .iter()
-                            .enumerate()
-                            .flat_map(|(group_index, group)| {
-                                group.bindings.iter().filter_map(move |binding| {
-                                    (binding.effect_index == effect_index)
-                                        .then_some((binding.role_index, group_index as u32))
-                                })
+        let build_entries = |effects: &[SpellEffectKind],
+                             targeting: Option<&TargetingDef>,
+                             chosen_targets: &[StackTarget],
+                             program: Option<
+            &tricerules_card_model::primitives::CompiledProgram,
+        >,
+                             mode_position: Option<usize>| {
+            let schema =
+                runtime_target_schema(self, top.controller, effects, targeting, program, None).0;
+            effects
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(effect_index, effect)| {
+                    let mut role_groups = schema
+                        .groups
+                        .iter()
+                        .enumerate()
+                        .flat_map(|(group_index, group)| {
+                            group.bindings.iter().filter_map(move |binding| {
+                                (binding.effect_index == effect_index)
+                                    .then_some((binding.role_index, group_index as u32))
                             })
-                            .collect::<Vec<_>>();
-                        role_groups.sort_by_key(|(filter_index, _)| *filter_index);
-                        let role_group_indices = role_groups
-                            .into_iter()
-                            .map(|(_, group_index)| group_index)
-                            .collect::<Vec<_>>();
-                        let selected = chosen_targets
-                            .iter()
-                            .filter(|target| {
-                                role_group_indices.is_empty()
-                                    || role_group_indices.contains(&target.group_index)
-                            })
-                            .collect::<Vec<_>>();
-                        ResolutionEffect {
-                            effect,
-                            target_context: ResolvedTargets::new(
-                                !role_group_indices.is_empty(),
-                                selected.iter().map(|target| target.object_id).collect(),
-                                selected.iter().map(|target| **target).collect(),
-                                role_group_indices,
-                            ),
-                            mode_id: mode_id.cloned(),
-                        }
-                    })
-                    .collect::<Vec<_>>()
-            };
+                        })
+                        .collect::<Vec<_>>();
+                    role_groups.sort_by_key(|(filter_index, _)| *filter_index);
+                    let role_group_indices = role_groups
+                        .into_iter()
+                        .map(|(_, group_index)| group_index)
+                        .collect::<Vec<_>>();
+                    let selected = chosen_targets
+                        .iter()
+                        .filter(|target| {
+                            role_group_indices.is_empty()
+                                || role_group_indices.contains(&target.group_index)
+                        })
+                        .collect::<Vec<_>>();
+                    ResolutionEffect {
+                        effect,
+                        target_context: ResolvedTargets::new(
+                            !role_group_indices.is_empty(),
+                            selected.iter().map(|target| target.object_id).collect(),
+                            selected.iter().map(|target| **target).collect(),
+                            role_group_indices,
+                        ),
+                        mode_position,
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
 
         let mut resolution_effects: Vec<ResolutionEffect> = Vec::new();
         if !top.chosen_modes.is_empty() {
@@ -2383,7 +2377,7 @@ impl GameEngine {
                 None
             };
             if let Some(modal) = modal {
-                for chosen in &top.chosen_modes {
+                for (position, chosen) in top.chosen_modes.iter().enumerate() {
                     if let Some(mode) = modal.mode_by_id(&chosen.mode_id) {
                         let program = if is_ability {
                             top.ability_program_owner().and_then(|owner| match owner {
@@ -2410,7 +2404,7 @@ impl GameEngine {
                             mode.targeting.as_ref(),
                             &chosen.targets,
                             program,
-                            Some(&chosen.mode_id),
+                            Some(position),
                         ));
                     }
                 }
@@ -2532,7 +2526,7 @@ impl GameEngine {
             let ResolutionEffect {
                 effect,
                 target_context,
-                mode_id,
+                mode_position,
             } = entry;
             // A zero-target Vronos activation still creates its delayed no-op occurrence.
             // The stack-wide CR 608.2b check already rejected wholly illegal chosen targets.
@@ -2558,7 +2552,7 @@ impl GameEngine {
                     .affected_player
                     .unwrap_or(top.controller),
             }
-            .execute(self, &top.in_mode(mode_id.as_ref()), spell_label, events)?;
+            .execute(self, &top.in_mode(mode_position), spell_label, events)?;
             if outcome == EffectOutcome::GameEnded {
                 self.state
                     .millennium_calendar_state_trigger_stack_keys
@@ -3098,7 +3092,7 @@ mod exile_permission_generation_tests {
                 scope: ExilePlayPermissionScope::PlayCard,
                 max_face_mana_value: None,
                 cast_cost: crate::state::ExilePermissionCastCost::PrintedManaCost,
-                expires_at_cleanup_turn_instance: None,
+                expires: None,
                 mana: Default::default(),
             });
 
@@ -4882,7 +4876,7 @@ mod attached_subject_tests {
         ]
         .into_iter()
         .map(|effect| ResolutionEffect {
-            mode_id: None,
+            mode_position: None,
             effect,
             target_context: ResolvedTargets::default(),
         })
@@ -9144,7 +9138,7 @@ mod attached_subject_tests {
             ]
             .into_iter()
             .map(|effect| ResolutionEffect {
-                mode_id: None,
+                mode_position: None,
                 effect,
                 target_context: ResolvedTargets::default(),
             })
@@ -10388,6 +10382,7 @@ mod attached_subject_tests {
                 source,
                 vec![
                     SpellEffectKind::Scry {
+                        who: tricerules_card_model::primitives::PlayerRecipient::Controller,
                         count: Amount::Count(CountExpression::ObjectCharacteristic {
                             object: ConditionObjectRef::Source,
                             characteristic: ObjectCharacteristic::Power,
@@ -10837,7 +10832,7 @@ mod attached_subject_tests {
                 ]
                 .into_iter()
                 .map(|effect| ResolutionEffect {
-                    mode_id: None,
+                    mode_position: None,
                     effect,
                     target_context: ResolvedTargets::new(false, targets.clone(), vec![], vec![]),
                 })
@@ -10911,7 +10906,7 @@ mod attached_subject_tests {
             ]
             .into_iter()
             .map(|(effect, targets)| ResolutionEffect {
-                mode_id: None,
+                mode_position: None,
                 effect,
                 target_context: ResolvedTargets::new(false, targets, vec![], vec![]),
             })

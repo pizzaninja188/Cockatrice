@@ -204,6 +204,7 @@ fn issue_337_attentive_sunscribe_scries_on_becoming_tapped() {
     assert_eq!(
         ability.effect,
         [SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: Amount::Fixed(1),
         }]
     );

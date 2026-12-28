@@ -93,21 +93,17 @@ impl GameEngine {
                 Err(EngineError::Illegal(
                     "restricted trigger mode choice requires ability provenance",
                 ))
-            } else if !targets.is_empty()
-                || selected_modes.len() < modal.min_modes as usize
-                || selected_modes.len() > modal.max_modes as usize
-            {
+            } else if !targets.is_empty() {
                 Err(EngineError::Illegal("illegal triggered mode selection"))
             } else {
-                let mut seen = HashSet::new();
-                let mut ordered = selected_modes.iter().collect::<Vec<_>>();
-                ordered.sort_by_key(|selection| selection.mode_index);
-                let mut result = Ok(());
+                let (ordered, mut result) = match self
+                    .mode_allowance(modal, pending.controller, &target_source, None)
+                    .order_selection(modal, selected_modes)
+                {
+                    Ok(ordered) => (ordered, Ok(())),
+                    Err(error) => (Vec::new(), Err(error)),
+                };
                 for selection in ordered {
-                    if !seen.insert(selection.mode_index) {
-                        result = Err(EngineError::Illegal("a mode may be selected only once"));
-                        break;
-                    }
                     let Some(mode) = modal.modes.get(selection.mode_index as usize) else {
                         result = Err(EngineError::Illegal("bad triggered mode index"));
                         break;
@@ -201,6 +197,21 @@ impl GameEngine {
                 return Err(e);
             }
         };
+
+        if pending.ability.modal.is_some() && chosen_modes.is_empty() {
+            // CR 603.3c: an ability with no mode chosen is removed from the stack.
+            self.state
+                .captured_activated_abilities
+                .remove(&pending.object_id);
+            let mut batch = RuledEventBatch::default();
+            batch.events.push(ev_log(format!(
+                "P{} chooses no mode for {card_name}",
+                pending.controller
+            )));
+            self.resume_trigger_placement(&mut batch);
+            fill_legal(&mut batch, self);
+            return Ok(batch);
+        }
 
         // Reserved when the trigger was collected, so the id the client saw in
         // `TriggerOrderRequired` is the id it now sees on the stack.

@@ -124,6 +124,7 @@ fn etb_scry_two_batch_maps_definitions() {
             matches!(
                 ability.effect.as_slice(),
                 [SpellEffectKind::Scry {
+                    who: tricerules_cards::primitives::PlayerRecipient::Controller,
                     count: tricerules_cards::Amount::Fixed(2)
                 }]
             ),

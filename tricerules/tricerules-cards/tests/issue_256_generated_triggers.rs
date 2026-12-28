@@ -85,6 +85,7 @@ fn issue_256_registers_all_eleven_generated_cards_with_typed_triggers() {
     assert_eq!(
         flock.triggered_abilities[0].effect,
         [SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: Amount::Fixed(2),
         }]
     );

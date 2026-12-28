@@ -249,7 +249,7 @@ fn q62_destroy_surveil_scry_map_definitions() {
         } else {
             assert!(matches!(
                 library,
-                SpellEffectKind::Scry {
+                SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller,
                     count: Amount::Fixed(actual)
                 } if *actual == count
             ));

@@ -163,7 +163,9 @@ bool supportedSchema()
         // DamagePair.recipient_id, AssignCombatDamage.source_id and CombatDamageAssigned.source_id
         // rename fields already projected. The per-player CombatDamageOffer and CombatDamageRecipient
         // add object ids projected below, damage amounts and a boolean.
-        const QByteArray expected("a5d831beba0e7f5c47215d0761da2a7b0523e9e7c77abf2bd47be66c905c8c23");
+        // Modal allowances add per-player LegalSpellMode.budget_cost, and mode_budget and
+        // modes_repeatable on LegalHandAction and LegalZoneCastAction: two counts and a boolean.
+        const QByteArray expected("c64951f80d70989dee85877a7befa9218dcbe6a9da4a875a2964aacb4d1cbebd");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

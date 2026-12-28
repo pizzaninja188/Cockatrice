@@ -44,7 +44,7 @@
         mode_id: "treasure",
         presentation: OracleLines([4]),
         linked_cast_cost: Some((group_id: "spree", option_id: "treasure_cost")),
-        effects: [CreateDelayedTriggerThisTurn(
+        effects: [CreateRepeatingDelayedTrigger(
           damaged_player: Some(TargetedPlayer(group_index: 0, kind: OpponentPlayer)),
           ability: (
             ability_id: "delayed_treasure",

@@ -125,8 +125,8 @@ fn issue_536_sacrifice_a_treasure_grants_a_this_turn_permission_for_the_exact_ca
         engine.state.zone_change_generation[&top]
     );
     assert_eq!(
-        permission.expires_at_cleanup_turn_instance,
-        Some(engine.state.turn_instance),
+        permission.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfTurn),
         "the permission ends at this turn's cleanup step"
     );
     let legal = &engine.initial_response_batch().legal_by_player[&0];

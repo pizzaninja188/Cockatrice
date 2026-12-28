@@ -148,7 +148,7 @@ fn flying_etb_scry_batch_maps_definitions() {
         assert!(
             matches!(
                 ability.effect.as_slice(),
-                [SpellEffectKind::Scry { count: Amount::Fixed(count) }] if *count == scry
+                [SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller, count: Amount::Fixed(count) }] if *count == scry
             ),
             "{id}: printed scry {scry}"
         );

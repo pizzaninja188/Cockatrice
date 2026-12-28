@@ -698,9 +698,17 @@ parseSpellModes(const google::protobuf::RepeatedPtrField<ruled::v1::LegalSpellMo
              mode.selectable(), mode.needs_target(),
              mode.has_targets() ? parseSpellTargets(mode.targets()) : RuledClientState::SpellTargetData{},
              mode.has_linked_cast_cost() ? static_cast<int>(mode.linked_cast_cost().group_index()) : -1,
-             mode.has_linked_cast_cost() ? static_cast<int>(mode.linked_cast_cost().option_index()) : -1});
+             mode.has_linked_cast_cost() ? static_cast<int>(mode.linked_cast_cost().option_index()) : -1,
+             static_cast<int>(mode.budget_cost())});
     }
     return modes;
+}
+
+template <typename Action> RuledModeAllowance parseModeAllowance(const Action &action)
+{
+    return {static_cast<int>(action.min_modes()), static_cast<int>(action.max_modes()),
+            action.has_mode_budget() ? std::optional<int>(static_cast<int>(action.mode_budget())) : std::nullopt,
+            action.modes_repeatable()};
 }
 
 RuledActivatedAbilityModeOffer
@@ -821,8 +829,7 @@ QHash<RuledHandActionKind, RuledHandActionSet> copyHandActions(const ruled::v1::
             set.needsTargetCastKeys.insert(RuledClientState::spellTargetKey(handIndex, faceIndex));
         }
         if (action.modes_size() > 0) {
-            set.modalMinModesByCastKey.insert(castKey, static_cast<int>(action.min_modes()));
-            set.modalMaxModesByCastKey.insert(castKey, static_cast<int>(action.max_modes()));
+            set.modalAllowanceByCastKey.insert(castKey, parseModeAllowance(action));
             set.modalOptionsByCastKey.insert(castKey, parseSpellModes(action.modes(), resolver));
             if (action.has_all_modes_cast_cost()) {
                 set.allModesCastCostByCastKey.insert(castKey,
@@ -1532,9 +1539,23 @@ void RuledEventDispatcher::applyTriggerNeedsTarget(const ruled::v1::TriggerNeeds
             }
             choice.choiceOptions.append(option);
         }
+        choice.triggerModeOffer = choice.choiceOptions;
+        choice.triggerMinModes = static_cast<int>(tnt.min_modes());
+        choice.triggerMaxModes = std::max(1, static_cast<int>(tnt.max_modes()));
+        if (tnt.modes_size() > 0 && choice.triggerMinModes == 0 && tnt.max_modes() > 0) {
+            choice.choiceOptions.append({RuledClientState::TriggerModesDone, QObject::tr("Choose no mode"), true});
+        }
+        const int minModes = choice.triggerMinModes;
+        const int maxModes = choice.triggerMaxModes;
         state->setPendingChoice(std::move(choice));
-        ctx.promptFeed += tnt.modes_size() > 0 ? QStringLiteral("Choose a mode for “%1”.\n").arg(abilityText)
-                                               : QStringLiteral("Choose a target for “%1”.\n").arg(abilityText);
+        if (tnt.modes_size() == 0) {
+            ctx.promptFeed += QStringLiteral("Choose a target for “%1”.\n").arg(abilityText);
+        } else if (maxModes == 1) {
+            ctx.promptFeed += QStringLiteral("Choose a mode for “%1”.\n").arg(abilityText);
+        } else {
+            ctx.promptFeed +=
+                QStringLiteral("Choose %1–%2 modes for “%3”.\n").arg(minModes).arg(maxModes).arg(abilityText);
+        }
     } else {
         state->choiceWaitingPlayerId = state->lastTriggerControllerPlayerId;
         state->clearPendingChoiceOfKind(RuledClientState::ChoiceKind::TriggerTarget);
@@ -3011,8 +3032,7 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
         }
         state->zoneCastActions.eligibleRestrictedManaByCastKey.insert(castKey, eligibleGroups);
         if (action.modes_size() > 0) {
-            state->zoneCastActions.modalMinModesByCastKey.insert(castKey, static_cast<int>(action.min_modes()));
-            state->zoneCastActions.modalMaxModesByCastKey.insert(castKey, static_cast<int>(action.max_modes()));
+            state->zoneCastActions.modalAllowanceByCastKey.insert(castKey, parseModeAllowance(action));
             state->zoneCastActions.modalOptionsByCastKey.insert(castKey,
                                                                 parseSpellModes(action.modes(), presentationResolver));
             if (action.has_all_modes_cast_cost()) {

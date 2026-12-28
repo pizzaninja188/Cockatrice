@@ -984,7 +984,7 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
     } else if (h->hasPendingChoiceOptions() &&
                !(localActions && localActions->isStagingRuledSpecialCast(*h))) {
         state.mode = PromptMode::ChoiceOptions;
-        state.text = h->pendingChoice->promptText;
+        state.text = h->pendingChoiceOptionsText();
         state.canDecline = h->pendingClickChoiceMayDecline();
         for (const auto &option : h->pendingChoiceOptions()) {
             state.choiceOptions.append({option.index, option.label, option.enabled});

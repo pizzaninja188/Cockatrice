@@ -1028,6 +1028,9 @@ impl CharacteristicsEvaluator<'_> {
             } => Some(i64::from(super::history::spell_cast_count(
                 self.state, *players, filter, controller, None, false,
             ))),
+            CountExpression::CreatureDeathsUnderControlThisTurn { players } => Some(
+                super::history::creature_deaths_under_control(self.state, *players, controller),
+            ),
             CountExpression::CardsDrawnThisTurn { players } => Some(
                 self.state
                     .players

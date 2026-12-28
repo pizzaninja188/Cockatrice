@@ -161,22 +161,20 @@ impl GameEngine {
         let mode_label = progress
             .occurrences
             .get(progress.cursor)
-            .and_then(|occurrence| occurrence.mode_id.as_ref())
-            .and_then(|mode_id| {
-                let (mode_index, fallback) = if progress.stack.item.ability_text.is_some() {
+            .and_then(|occurrence| occurrence.mode_position)
+            .and_then(|position| {
+                let mode_id = &progress.stack.item.chosen_modes.get(position)?.mode_id;
+                let fallback = if progress.stack.item.ability_text.is_some() {
                     let modal = progress.stack.item.ability_modal()?;
                     let mode = modal.mode_by_id(mode_id)?;
-                    (
-                        modal.mode_index(mode_id)?,
-                        mode_fallback(
-                            progress
-                                .stack
-                                .item
-                                .ability_text
-                                .as_deref()
-                                .unwrap_or("Ability"),
-                            &mode.mode_id,
-                        ),
+                    mode_fallback(
+                        progress
+                            .stack
+                            .item
+                            .ability_text
+                            .as_deref()
+                            .unwrap_or("Ability"),
+                        &mode.mode_id,
                     )
                 } else {
                     let face = self
@@ -185,16 +183,13 @@ impl GameEngine {
                         .face(progress.stack.item.face_index)?;
                     let modal = face.modal_spell.as_ref()?;
                     let mode = modal.mode_by_id(mode_id)?;
-                    (
-                        modal.mode_index(mode_id)?,
-                        mode_fallback(&face.name, &mode.mode_id),
-                    )
+                    mode_fallback(&face.name, &mode.mode_id)
                 };
                 self.state
                     .stack_presentations
                     .get(&progress.stack.item.id)?
                     .chosen_modes
-                    .get(mode_index)
+                    .get(position)
                     .map(|presentation| presentation.fallback_text.as_str())
                     .filter(|label| !label.trim().is_empty() && *label != fallback)
                     .map(str::to_owned)
@@ -330,8 +325,18 @@ impl GameEngine {
     fn copy_target_data<'a>(
         &'a self,
         item: &'a StackItem,
-        mode_id: Option<&tricerules_card_model::ModeId>,
+        mode_position: Option<usize>,
     ) -> Result<CopyTargetData<'a>, EngineError> {
+        let mode_id = mode_position
+            .map(|position| {
+                item.chosen_modes
+                    .get(position)
+                    .map(|chosen| &chosen.mode_id)
+                    .ok_or(EngineError::ProgramInvariant(
+                        "copy target occurrence references an unknown chosen mode",
+                    ))
+            })
+            .transpose()?;
         if item.ability_text.is_some() {
             let owner = item.ability_program_owner();
             if let Some(mode_id) = mode_id {
@@ -393,7 +398,7 @@ impl GameEngine {
         occurrence: &CopyTargetOccurrence,
     ) -> Result<rv1::LegalTargetGroup, EngineError> {
         let (effects, targeting, program) =
-            self.copy_target_data(item, occurrence.mode_id.as_ref())?;
+            self.copy_target_data(item, occurrence.mode_position)?;
         let source = TargetSourceIdentity::for_stack_item(self, item);
         let trigger_context = if item.ability_text.is_some() {
             item.trigger_context
@@ -617,7 +622,7 @@ impl GameEngine {
         target: &StackTarget,
     ) -> Result<(), EngineError> {
         let (effects, targeting, program) =
-            self.copy_target_data(item, occurrence.mode_id.as_ref())?;
+            self.copy_target_data(item, occurrence.mode_position)?;
         let schema = runtime_target_schema(
             self,
             item.controller,
@@ -654,7 +659,7 @@ impl GameEngine {
             return Err(EngineError::Illegal("target must have mana value X"));
         }
         if item.ability_text.is_some()
-            && occurrence.mode_id.is_some()
+            && occurrence.mode_position.is_some()
             && matches!(
                 rv1::TargetRefKind::try_from(target.kind),
                 Ok(rv1::TargetRefKind::Permanent)
@@ -697,14 +702,14 @@ impl GameEngine {
                 "wrong number of copied target occurrences",
             ));
         }
-        let mut mode_ids = Vec::<Option<tricerules_card_model::ModeId>>::new();
+        let mut mode_positions = Vec::<Option<usize>>::new();
         for occurrence in occurrences {
-            if !mode_ids.contains(&occurrence.mode_id) {
-                mode_ids.push(occurrence.mode_id.clone());
+            if !mode_positions.contains(&occurrence.mode_position) {
+                mode_positions.push(occurrence.mode_position);
             }
         }
-        for mode_id in mode_ids {
-            let (effects, targeting, program) = self.copy_target_data(item, mode_id.as_ref())?;
+        for mode_position in mode_positions {
+            let (effects, targeting, program) = self.copy_target_data(item, mode_position)?;
             let schema = runtime_target_schema(
                 self,
                 item.controller,
@@ -717,7 +722,7 @@ impl GameEngine {
             let owner_occurrences = occurrences
                 .iter()
                 .enumerate()
-                .filter(|(_, occurrence)| occurrence.mode_id == mode_id)
+                .filter(|(_, occurrence)| occurrence.mode_position == mode_position)
                 .collect::<Vec<_>>();
             for (group_index, group) in schema.groups.iter().enumerate() {
                 let group_targets = owner_occurrences
@@ -1035,12 +1040,12 @@ pub(super) fn target_ref(target: &StackTarget) -> rv1::TargetRef {
 
 pub(super) fn copy_target_occurrences(item: &StackItem) -> Vec<CopyTargetOccurrence> {
     let mut occurrences = Vec::new();
-    let mut append = |mode_id: Option<tricerules_card_model::ModeId>, targets: &[StackTarget]| {
+    let mut append = |mode_position: Option<usize>, targets: &[StackTarget]| {
         let mut slots_by_group = HashMap::<u32, u32>::new();
         for target in targets {
             let slot_index = slots_by_group.entry(target.group_index).or_default();
             occurrences.push(CopyTargetOccurrence {
-                mode_id: mode_id.clone(),
+                mode_position,
                 group_index: target.group_index,
                 slot_index: *slot_index,
                 original: *target,
@@ -1051,8 +1056,8 @@ pub(super) fn copy_target_occurrences(item: &StackItem) -> Vec<CopyTargetOccurre
     if item.chosen_modes.is_empty() {
         append(None, &item.targets);
     } else {
-        for mode in &item.chosen_modes {
-            append(Some(mode.mode_id.clone()), &mode.targets);
+        for (position, mode) in item.chosen_modes.iter().enumerate() {
+            append(Some(position), &mode.targets);
         }
     }
     occurrences

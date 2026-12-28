@@ -1014,6 +1014,21 @@ void RuledClientState::submitAbilityActivationPromptChoice(int option, quint64 t
     host->sendRuledCommandExpectingAck(command, [](bool) {});
 }
 
+QString RuledClientState::pendingChoiceOptionsText() const
+{
+    if (!pendingChoice.has_value()) {
+        return {};
+    }
+    if (pendingChoice->kind != ChoiceKind::TriggerMode || pendingChoice->triggerMaxModes <= 1) {
+        return pendingChoice->promptText;
+    }
+    return tr("%1\nModes chosen: %2 (%3–%4).")
+        .arg(pendingChoice->promptText)
+        .arg(pendingChoice->pickedTriggerModes.size())
+        .arg(pendingChoice->triggerMinModes)
+        .arg(pendingChoice->triggerMaxModes);
+}
+
 void RuledClientState::submitPendingChoiceOption(int optionIndex)
 {
     if (!hasPendingChoiceOptions()) {
@@ -1032,22 +1047,26 @@ void RuledClientState::submitPendingChoiceOption(int optionIndex)
         if (it->needsTarget) {
             pendingChoice->kind = ChoiceKind::TriggerTarget;
             pendingChoice->selectedTriggerMode = optionIndex;
-            pendingChoice->triggerTargets = it->targets;
+            const auto targets = it->targets;
+            pendingChoice->triggerTargets = targets;
             pendingChoice->selectedTriggerTargetsByGroup.clear();
             pendingChoice->selectedTriggerTargetsByGroup.resize(
-                std::max(1, static_cast<int>(it->targets.groups.size())));
+                std::max(1, static_cast<int>(targets.groups.size())));
             pendingChoice->activeTriggerTargetGroupPosition = 0;
             validTargetsByAbility.insert(
-                abilityTargetKey(lastTriggerSourceOid, static_cast<int>(lastTriggerAbilityIndex)), it->targets);
+                abilityTargetKey(lastTriggerSourceOid, static_cast<int>(lastTriggerAbilityIndex)), targets);
             emit combatStateChanged();
             emit triggerTargetSelectionChanged();
             return;
         }
-        ruled::v1::RuledCommand command;
-        auto *mode = command.mutable_choose_trigger_target()->add_selected_modes();
-        mode->set_mode_index(static_cast<quint32>(optionIndex));
-        clearPendingChoiceOfKind(ChoiceKind::TriggerMode);
-        host->sendRuledCommand(command);
+        if (optionIndex == TriggerModesDone) {
+            continueTriggerModeChoice(true);
+            return;
+        }
+        ruled::v1::SelectedSpellMode mode;
+        mode.set_mode_index(static_cast<quint32>(optionIndex));
+        pendingChoice->pickedTriggerModes.append(mode);
+        continueTriggerModeChoice(false);
         return;
     }
 
@@ -1117,14 +1136,6 @@ void RuledClientState::submitPendingChoiceOption(int optionIndex)
             emit self->combatStateChanged();
         }
     });
-}
-
-void RuledClientState::appendPendingTriggerMode(ruled::v1::ChooseTriggerTarget *command) const
-{
-    if (!command || !hasPendingTriggerTarget() || pendingChoice->selectedTriggerMode < 0) {
-        return;
-    }
-    command->add_selected_modes()->set_mode_index(static_cast<quint32>(pendingChoice->selectedTriggerMode));
 }
 
 std::optional<RuledTargetGroupData> RuledClientState::pendingTriggerTargetGroupData() const
@@ -1344,10 +1355,81 @@ void RuledClientState::sendPendingTriggerTargets(const QVector<int> &counterAmou
             }
         }
     }
+    if (mode && pendingChoice->triggerMaxModes > 1) {
+        pendingChoice->pickedTriggerModes.append(*mode);
+        continueTriggerModeChoice(false);
+        return;
+    }
     host->sendRuledCommandExpectingAck(command, [this](bool) {
         emit combatStateChanged();
         emit triggerTargetSelectionChanged();
     });
+}
+
+void RuledClientState::continueTriggerModeChoice(bool finished)
+{
+    auto &choice = *pendingChoice;
+    QVector<RuledChoiceOption> open;
+    for (const auto &option : std::as_const(choice.triggerModeOffer)) {
+        const bool picked = std::any_of(choice.pickedTriggerModes.cbegin(), choice.pickedTriggerModes.cend(),
+                                        [&option](const auto &mode) {
+                                            return static_cast<int>(mode.mode_index()) == option.index;
+                                        });
+        if (!picked) {
+            open.append(option);
+        }
+    }
+    const int picked = static_cast<int>(choice.pickedTriggerModes.size());
+    const bool canPickMore =
+        picked < choice.triggerMaxModes &&
+        std::any_of(open.cbegin(), open.cend(), [](const RuledChoiceOption &option) { return option.enabled; });
+    if (finished || !canPickMore) {
+        sendPickedTriggerModes();
+        return;
+    }
+    if (picked >= choice.triggerMinModes) {
+        open.append({TriggerModesDone, tr("Done choosing modes"), true});
+    }
+    choice.kind = ChoiceKind::TriggerMode;
+    choice.selectedTriggerMode = -1;
+    choice.choiceOptions = open;
+    choice.triggerTargets = {};
+    choice.selectedTriggerTargetsByGroup.clear();
+    choice.activeTriggerTargetGroupPosition = 0;
+    validTargetsByAbility.remove(abilityTargetKey(lastTriggerSourceOid, static_cast<int>(lastTriggerAbilityIndex)));
+    emit combatStateChanged();
+    emit triggerTargetSelectionChanged();
+}
+
+void RuledClientState::sendPickedTriggerModes()
+{
+    ruled::v1::RuledCommand command;
+    auto *submission = command.mutable_choose_trigger_target();
+    for (const auto &mode : std::as_const(pendingChoice->pickedTriggerModes)) {
+        *submission->add_selected_modes() = mode;
+    }
+    // A rejected choice starts over from the engine's offer.
+    RuledPendingChoice restore = *pendingChoice;
+    restore.kind = ChoiceKind::TriggerMode;
+    restore.selectedTriggerMode = -1;
+    restore.pickedTriggerModes.clear();
+    restore.triggerTargets = {};
+    restore.selectedTriggerTargetsByGroup.clear();
+    restore.activeTriggerTargetGroupPosition = 0;
+    restore.choiceOptions = restore.triggerModeOffer;
+    if (restore.triggerMinModes == 0) {
+        restore.choiceOptions.append({TriggerModesDone, tr("Choose no mode"), true});
+    }
+    clearPendingChoiceOfKind(pendingChoice->kind);
+    const auto submittedRevision = pendingChoiceRevision;
+    host->sendRuledCommandExpectingAck(
+        command, [self = QPointer<RuledClientState>(this), restore, submittedRevision](bool accepted) {
+            if (self && !accepted && self->pendingChoiceRevision == submittedRevision &&
+                !self->pendingChoice.has_value()) {
+                self->setPendingChoice(restore);
+                emit self->combatStateChanged();
+            }
+        });
 }
 
 bool RuledClientState::isPendingTriggerTargetSelected(quint32 oid) const

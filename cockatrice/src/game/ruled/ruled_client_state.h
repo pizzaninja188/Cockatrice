@@ -41,6 +41,7 @@
 #include <string>
 // For ruled::v1::PhaseId only — the engine's turn-structure position is mirrored verbatim.
 #include <libcockatrice/protocol/pb/ruled_v1.pb.h>
+#include <numeric>
 #include <optional>
 #include <tuple>
 
@@ -619,6 +620,57 @@ struct RuledModalSpellOption
     RuledSpellTargetData targets;
     int linkedCastCostGroupIndex = -1;
     int linkedCastCostOptionIndex = -1;
+    /// How much of the offer's budget one choice of this mode uses; 0 without a budget.
+    int budgetCost = 0;
+};
+
+/// How many modes the engine lets the player choose for one modal spell (CR 700.2).
+struct RuledModeAllowance
+{
+    int minModes = 0;
+    int maxModes = 0;
+    /// The most the chosen modes' budgetCost may total (the Season cycle's five {P}).
+    std::optional<int> budget;
+    /// The same mode may be chosen more than once (CR 700.2d).
+    bool repeatable = false;
+
+    [[nodiscard]] int spent(const QVector<RuledModalSpellOption> &modes, const QVector<int> &counts) const
+    {
+        int total = 0;
+        for (int i = 0; i < modes.size(); ++i) {
+            total += modes.at(i).budgetCost * counts.value(i);
+        }
+        return total;
+    }
+    /// The most times mode `index` may be chosen while the other counts stay as they are.
+    [[nodiscard]] int
+    limitFor(int index, const QVector<RuledModalSpellOption> &modes, const QVector<int> &counts) const
+    {
+        const auto &mode = modes.at(index);
+        if (!mode.selectable) {
+            return 0;
+        }
+        const int others = std::accumulate(counts.cbegin(), counts.cend(), 0) - counts.value(index);
+        int limit = std::min(repeatable ? maxModes : 1, maxModes - others);
+        if (budget && mode.budgetCost > 0) {
+            limit = std::min(limit, (*budget - spent(modes, counts) + mode.budgetCost * counts.value(index)) /
+                                        mode.budgetCost);
+        }
+        return std::max(limit, 0);
+    }
+    [[nodiscard]] bool accepts(const QVector<RuledModalSpellOption> &modes, const QVector<int> &counts) const
+    {
+        const int total = std::accumulate(counts.cbegin(), counts.cend(), 0);
+        if (total < minModes || total > maxModes) {
+            return false;
+        }
+        for (int i = 0; i < modes.size(); ++i) {
+            if (counts.value(i) > limitFor(i, modes, counts)) {
+                return false;
+            }
+        }
+        return true;
+    }
 };
 
 struct RuledActivatedAbilityModeOffer
@@ -738,8 +790,7 @@ struct RuledHandActionSet
     QSet<RuledCastActionKey> needsTargetZoneCastKeys;
     /// Modal metadata keyed by RuledClientState::spellTargetKey(hand slot, face index).
     QMap<RuledCastActionKey, QVector<RuledModalSpellOption>> modalOptionsByCastKey;
-    QMap<RuledCastActionKey, int> modalMinModesByCastKey;
-    QMap<RuledCastActionKey, int> modalMaxModesByCastKey;
+    QMap<RuledCastActionKey, RuledModeAllowance> modalAllowanceByCastKey;
     QMap<RuledCastActionKey, QPair<int, int>> allModesCastCostByCastKey;
     /// Mandatory nonmana costs keyed by (source slot/object << 8 | face index).
     QMap<RuledCastActionKey, RuledCostData> costDataByCastKey;
@@ -915,6 +966,13 @@ public:
         // --- Labeled prompt options ---------------------------------------------------
         QVector<RuledChoiceOption> choiceOptions;
         int selectedTriggerMode = -1;
+        /// The engine's bounds for a modal trigger's modes (CR 603.3c). "Choose up to X" offers a
+        /// Done option; the choice is sent as a whole once it is finished.
+        int triggerMinModes = 1;
+        int triggerMaxModes = 1;
+        /// The modes as offered, before those already picked are left out of `choiceOptions`.
+        QVector<RuledChoiceOption> triggerModeOffer;
+        QVector<ruled::v1::SelectedSpellMode> pickedTriggerModes;
         /// Root TriggerNeedsTarget candidates for a non-modal trigger. LegalActions does not own
         /// a resolving trigger's one-shot target set, so the dispatcher restores this after the
         /// batch's ordinary ability-target table is applied.
@@ -2181,8 +2239,11 @@ public:
     {
         return hasPendingChoiceOptions() ? pendingChoice->choiceOptions : QVector<RuledChoiceOption>{};
     }
+    /// The option index that ends an "up to" mode choice for a triggered ability.
+    static constexpr int TriggerModesDone = -1;
     void submitPendingChoiceOption(int optionIndex);
-    void appendPendingTriggerMode(ruled::v1::ChooseTriggerTarget *command) const;
+    /// The prompt above the options, with the number picked so far when several modes may be.
+    [[nodiscard]] QString pendingChoiceOptionsText() const;
     [[nodiscard]] bool
     isPendingTriggerTargetCandidate(ruled::v1::TargetRefKind kind, quint32 oid, int targetPlayerId) const;
     [[nodiscard]] std::optional<RuledTargetGroupData> pendingTriggerTargetGroupData() const;
@@ -2602,6 +2663,9 @@ signals:
 private:
     /// Send the staged trigger targets; `counterAmounts` follows the counter group's targets.
     void sendPendingTriggerTargets(const QVector<int> &counterAmounts);
+    /// Offer the modes still open, or send the picks when none are.
+    void continueTriggerModeChoice(bool finished);
+    void sendPickedTriggerModes();
     [[nodiscard]] bool resolutionPickSelectionAdmitsSlots(const QList<int> &selectedServerCardIds) const;
     [[nodiscard]] bool resolutionPickSelectionAdmitsAlternatives(const QList<int> &selectedServerCardIds,
                                                                  bool complete) const;

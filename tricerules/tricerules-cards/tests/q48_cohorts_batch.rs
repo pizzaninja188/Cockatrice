@@ -255,7 +255,7 @@ fn q48_scry_draw_maps_definitions() {
         assert_eq!(scry_step.id.as_str(), "scry");
         assert!(matches!(
             perform(scry_step),
-            SpellEffectKind::Scry {
+            SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: Amount::Fixed(n)
             } if *n == scry
         ));

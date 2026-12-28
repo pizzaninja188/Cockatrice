@@ -142,6 +142,7 @@ fn issue_dies_batch_maps_definitions() {
     assert_eq!(
         &first.kind,
         &InstructionKind::Perform(Box::new(SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: Amount::Fixed(1)
         }))
     );

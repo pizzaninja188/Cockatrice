@@ -185,7 +185,7 @@ impl GameEngine {
                     source_generation,
                 },
                 available_after_turn_instance: None,
-                expires_at_cleanup_turn_instance: None,
+                expires: None,
                 mana: Default::default(),
             });
     }
@@ -753,7 +753,7 @@ mod tests {
                 cast_cost: ExilePermissionCastCost::PrintedManaCost,
                 origin: ExilePlayPermissionOrigin::Effect,
                 available_after_turn_instance: None,
-                expires_at_cleanup_turn_instance: None,
+                expires: None,
                 mana: Default::default(),
             });
         let batch = engine.initial_response_batch();

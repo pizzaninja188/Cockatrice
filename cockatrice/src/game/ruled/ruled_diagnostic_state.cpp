@@ -178,6 +178,13 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
         FIELD(paymentCurrentlyLegal);
         FIELD(manaCost);
         FIELD(selectedTriggerMode);
+        FIELD(triggerMinModes);
+        FIELD(triggerMaxModes);
+        QJsonArray pickedModes;
+        for (const auto &mode : choice.pickedTriggerModes)
+            pickedModes.append(QJsonObject{{"modeIndex", static_cast<int>(mode.mode_index())},
+                                           {"targetCount", mode.targets_size()}});
+        choiceState.insert("pickedTriggerModes", pickedModes);
         FIELD(triggerTargets);
         FIELD(orderCandidates);
         FIELD(selectedTriggerTargetsByGroup);
@@ -481,6 +488,16 @@ QJsonValue value(const RuledModalSpellOption &v)
     result.insert("targets", value(v.targets));
     result.insert("linkedCastCostGroupIndex", value(v.linkedCastCostGroupIndex));
     result.insert("linkedCastCostOptionIndex", value(v.linkedCastCostOptionIndex));
+    result.insert("budgetCost", value(v.budgetCost));
+    return result;
+}
+QJsonValue value(const RuledModeAllowance &v)
+{
+    QJsonObject result;
+    result.insert("minModes", value(v.minModes));
+    result.insert("maxModes", value(v.maxModes));
+    result.insert("budget", v.budget ? value(*v.budget) : QJsonValue());
+    result.insert("repeatable", value(v.repeatable));
     return result;
 }
 QJsonValue value(const RuledCastActionKey &v)
@@ -534,8 +551,7 @@ QJsonValue value(const RuledHandActionSet &v)
     result.insert("needsTargetCastKeys", value(v.needsTargetCastKeys));
     result.insert("needsTargetZoneCastKeys", value(v.needsTargetZoneCastKeys));
     result.insert("modalOptionsByCastKey", value(v.modalOptionsByCastKey));
-    result.insert("modalMinModesByCastKey", value(v.modalMinModesByCastKey));
-    result.insert("modalMaxModesByCastKey", value(v.modalMaxModesByCastKey));
+    result.insert("modalAllowanceByCastKey", value(v.modalAllowanceByCastKey));
     result.insert("allModesCastCostByCastKey", value(v.allModesCastCostByCastKey));
     result.insert("costDataByCastKey", value(v.costDataByCastKey));
     result.insert("eligibleRestrictedManaByCastKey", value(v.eligibleRestrictedManaByCastKey));

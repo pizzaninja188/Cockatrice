@@ -118,7 +118,7 @@ fn etb_scry_value_batch_maps_definitions() {
         assert!(
             matches!(
                 ability.effect.as_slice(),
-                [SpellEffectKind::Scry {
+                [SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller,
                     count: Amount::Fixed(value)
                 }] if *value == count
             ),

@@ -581,8 +581,8 @@ fn issue_320_slickshot_show_off_and_irascible_wolverine_keep_their_printed_text(
     assert_eq!(exiled.object_id, top);
     assert_eq!(e.state.objects[&top].zone, Zone::Exile);
     assert_eq!(
-        exiled.expires_at_cleanup_turn_instance,
-        Some(e.state.turn_instance)
+        exiled.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfTurn)
     );
     let wolverine = battlefield_object_for_card(&e, 0, "irascible_wolverine");
     assert_eq!(

@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTest>
 #include <QTimer>
 #include <gtest/gtest.h>
@@ -75,7 +76,7 @@ TEST(ModalCastMenuTest, ChooseOneUsesOrdinaryActionsAndDisablesUnavailableMode)
         QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, actionRect.center());
     });
     const auto result =
-        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Boros Charm"), threeModes(), 1, 1);
+        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Boros Charm"), threeModes(), RuledModeAllowance{1, 1});
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(*result, QVector<int>({1}));
 }
@@ -118,7 +119,7 @@ TEST(ModalCastMenuTest, ActivatedAbilityModeUsesActivationWording)
     const QVector<RuledModalSpellOption> modes = {
         {2, QStringLiteral("Untap this artifact"), true, false, {}},
     };
-    const auto result = RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Artifact"), modes, 1, 1,
+    const auto result = RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Artifact"), modes, RuledModeAllowance{1, 1},
                                                        RuledPendingCast::ModeChoicePurpose::ActivatedAbility);
     closePopup.stop();
     EXPECT_TRUE(menuWasInspected);
@@ -150,7 +151,7 @@ TEST(ModalCastMenuTest, ChooseMultipleKeepsCheckboxesOpenAndEnforcesExactCount)
         confirm->click();
     });
     const auto result =
-        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Command"), threeModes(), 2, 2);
+        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Command"), threeModes(), RuledModeAllowance{2, 2});
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(*result, QVector<int>({0, 1}));
 }
@@ -170,8 +171,38 @@ TEST(ModalCastMenuTest, ChooseMultipleSupportsRangeAndCancel)
         cancel->click();
     });
     const auto result =
-        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Command"), threeModes(), 1, 2);
+        RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Command"), threeModes(), RuledModeAllowance{1, 2});
     EXPECT_FALSE(result.has_value());
+}
+
+TEST(ModalCastMenuTest, BudgetedModesRepeatUntilTheBudgetIsSpent)
+{
+    auto modes = threeModes();
+    modes[0].budgetCost = 1;
+    modes[1].budgetCost = 2;
+    modes[2].budgetCost = 3;
+    QTimer::singleShot(0, []() {
+        QMenu *menu = activeMenu();
+        ASSERT_NE(menu, nullptr);
+        const auto spins = menu->findChildren<QSpinBox *>();
+        ASSERT_EQ(spins.size(), 3);
+        EXPECT_FALSE(spins.at(2)->isEnabled());
+        auto *confirm = buttonWithText(menu, QStringLiteral("Cast with selected modes"));
+        ASSERT_NE(confirm, nullptr);
+        // "Up to five {P} worth of modes" lets the player choose none.
+        EXPECT_TRUE(confirm->isEnabled());
+        spins.at(1)->setValue(2);
+        EXPECT_EQ(spins.at(0)->maximum(), 1);
+        spins.at(0)->setValue(1);
+        EXPECT_EQ(spins.at(1)->maximum(), 2);
+        EXPECT_EQ(menu->findChildren<QLabel *>().first()->text(),
+                  QStringLiteral("Spend up to 5 — 5 spent."));
+        confirm->click();
+    });
+    const auto result = RuledPendingCast::chooseModes(nullptr, QStringLiteral("Test Season"), modes,
+                                                      RuledModeAllowance{0, 5, 5, true});
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, QVector<int>({0, 1, 1}));
 }
 
 int main(int argc, char **argv)

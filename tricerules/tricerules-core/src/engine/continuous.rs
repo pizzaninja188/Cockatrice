@@ -2156,33 +2156,30 @@ impl GameEngine {
     pub(super) fn cleanup_until_end_of_turn_effects(&mut self) -> Result<(), EngineError> {
         let active_player = self.state.active_player_id();
         let turn_instance = self.state.turn_instance;
-        self.state
-            .continuous_effects
-            .retain(|effect| match effect.duration {
-                // No combat outlives its turn, however the turn ended.
-                EffectDuration::UntilEndOfTurn | EffectDuration::UntilEndOfCombat => false,
-                EffectDuration::UntilEndOfNextTurn {
-                    player,
-                    created_turn_instance,
-                } => player != active_player || created_turn_instance >= turn_instance,
-                _ => true,
-            });
+        self.state.continuous_effects.retain(|effect| {
+            !effect
+                .duration
+                .ends_at_cleanup(active_player, turn_instance)
+        });
         self.state.graveyard_keyword_grants.clear();
         // CR 702.171b: a saddled permanent stays saddled only until the end of the turn.
         self.state.end_turn_scoped_designations();
         // A phased-out object's default controller can leave when a temporary control effect
         // expires. Reconcile it synchronously before cleanup advances to any other rules work.
         self.reconcile_phased_out_default_controller_departures()?;
-        self.state.active_event_observers.retain(|observer| {
-            !matches!(
-                observer.matcher,
+        self.state
+            .active_event_observers
+            .retain(|observer| match &observer.matcher {
                 EventObserverMatcher::WhenWatchedObjectDiesThisTurn
-                    | EventObserverMatcher::NextInstantOrSorceryThisTurn { .. }
-                    | EventObserverMatcher::NextHandInstantOrSorceryThisTurn { .. }
-                    | EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn { .. }
-                    | EventObserverMatcher::CreatureDiesThisTurn { .. }
-            )
-        });
+                | EventObserverMatcher::NextInstantOrSorceryThisTurn { .. }
+                | EventObserverMatcher::NextHandInstantOrSorceryThisTurn { .. }
+                | EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn { .. }
+                | EventObserverMatcher::CreatureDiesThisTurn { .. } => false,
+                EventObserverMatcher::PlayerCastsSpell { duration } => {
+                    !duration.ends_at_cleanup(active_player, turn_instance)
+                }
+                _ => true,
+            });
         Ok(())
     }
 

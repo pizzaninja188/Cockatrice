@@ -72,10 +72,14 @@ fn generated_gundabad_opportunist_grants_exact_public_land_permission_until_next
         permission.zone_change_generation,
         engine.state.zone_change_generation[&top]
     );
-    let expiry = permission
-        .expires_at_cleanup_turn_instance
-        .expect("end-of-next-turn expiry");
-    assert_eq!(expiry, engine.state.turn_instance + 2);
+    let expiry = engine.state.turn_instance + 2;
+    assert_eq!(
+        permission.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfNextTurn {
+            player: 0,
+            created_turn_instance: engine.state.turn_instance,
+        }),
+    );
 
     let legal = &engine.initial_response_batch().legal_by_player[&0];
     assert_eq!(legal.exile_play_permission_groups[0].object_ids, [top]);

@@ -387,10 +387,9 @@ fn issue_159_burning_curiosity_uses_one_group_for_the_exact_two_or_three_cards()
         assert!(permissions
             .iter()
             .all(|permission| permission.group_id == permissions[0].group_id));
-        assert!(permissions.iter().all(|permission| {
-            permission.expires_at_cleanup_turn_instance
-                == permissions[0].expires_at_cleanup_turn_instance
-        }));
+        assert!(permissions
+            .iter()
+            .all(|permission| { permission.expires == permissions[0].expires }));
     }
 }
 

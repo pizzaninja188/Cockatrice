@@ -1,5 +1,6 @@
 use super::combat::priority_locked_for_combat_declaration;
 use super::events::object_display_name;
+use super::modal_choice::ModalOffer;
 use super::payment::components::{ObjectPaymentComponent, ObjectPaymentDemand};
 use super::presentation::{child_presentation_ref, node_presentation_ref, presentation_ref};
 use super::priority::{instant_timing_step_allowed, sorcery_speed_available};
@@ -191,6 +192,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                                         )
                                     }),
                                     linked_cast_cost: None,
+                                    budget_cost: mode.budget_cost,
                                 }
                             })
                             .collect();
@@ -2258,19 +2260,43 @@ fn legal_all_modes_cast_cost(
     face: &CardFace,
     costs: &rv1::LegalCostChoices,
     modal: &ModalDef,
+    max_modes: u32,
 ) -> (u32, Option<rv1::LinkedCastCostOption>) {
     let Some(link) = &modal.all_modes_cast_cost else {
-        return (modal.max_modes, None);
+        return (max_modes, None);
     };
     match legal_cast_cost_link(face, costs, link) {
-        Some((link, true)) => (modal.max_modes, Some(link)),
+        Some((link, true)) => (max_modes, Some(link)),
         _ => (
-            modal
-                .max_modes
-                .min(modal.modes.len().saturating_sub(1) as u32),
+            max_modes.min(modal.modes.len().saturating_sub(1) as u32),
             None,
         ),
     }
+}
+
+/// Everything a modal face offers as it would be cast now, or `None` when no legal choice of
+/// modes exists.
+#[allow(clippy::too_many_arguments)]
+fn legal_modal_offer(
+    eng: &GameEngine,
+    player: PlayerId,
+    object_id: ObjectId,
+    face_index: usize,
+    card_id: &str,
+    face: &CardFace,
+    modal: &ModalDef,
+    costs: &rv1::LegalCostChoices,
+) -> Option<ModalOffer> {
+    let source = TargetSourceIdentity::spell_face(eng, object_id, face_index, player);
+    let mut allowance = eng.mode_allowance(modal, player, &source, Some(object_id));
+    let (max, all_modes_cast_cost) = legal_all_modes_cast_cost(face, costs, modal, allowance.max);
+    allowance.max = max;
+    let modes = legal_spell_modes(eng, player, &source, card_id, face, modal, costs);
+    allowance.can_be_met_by(&modes).then_some(ModalOffer {
+        allowance,
+        all_modes_cast_cost,
+        modes,
+    })
 }
 
 fn legal_spell_modes(
@@ -2323,6 +2349,7 @@ fn legal_spell_modes(
                     mode_fallback(&face.name, &mode.mode_id),
                 )),
                 linked_cast_cost: linked_cost.map(|(link, _)| link),
+                budget_cost: mode.budget_cost,
             }
         })
         .collect()
@@ -2659,6 +2686,8 @@ fn hand_action(
         needs_target,
         min_modes: 0,
         max_modes: 0,
+        mode_budget: None,
+        modes_repeatable: false,
         modes: vec![],
         cost: String::new(),
         cost_choices: None,
@@ -2956,27 +2985,24 @@ fn legal_hand_actions_for_slots(
                 let mode_cost_choices = cost_choices.clone();
                 action.cost_choices = Some(cost_choices);
                 if let Some(modal) = &face.modal_spell {
-                    let (max_modes, all_modes_cost) =
-                        legal_all_modes_cast_cost(face, &mode_cost_choices, modal);
-                    action.all_modes_cast_cost = all_modes_cost;
-                    action.min_modes = modal.min_modes;
-                    action.max_modes = max_modes;
-                    action.modes = legal_spell_modes(
+                    let Some(offer) = legal_modal_offer(
                         eng,
                         pid,
-                        &TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
+                        oid,
+                        face_index,
                         card_id,
                         face,
                         modal,
                         &mode_cost_choices,
-                    );
-                    let selectable_count =
-                        action.modes.iter().filter(|mode| mode.selectable).count();
-                    if selectable_count < modal.min_modes as usize
-                        || action.max_modes < action.min_modes
-                    {
+                    ) else {
                         continue;
-                    }
+                    };
+                    action.all_modes_cast_cost = offer.all_modes_cast_cost;
+                    action.min_modes = offer.allowance.min;
+                    action.max_modes = offer.allowance.max;
+                    action.mode_budget = offer.allowance.budget;
+                    action.modes_repeatable = offer.allowance.repeatable;
+                    action.modes = offer.modes;
                 }
                 let warp = face.warp_cost.as_ref().map(|cost| {
                     let mut warp = action.clone();
@@ -3171,6 +3197,8 @@ fn legal_zone_cast_actions_for(
                     .has_targets(),
                     min_modes: 0,
                     max_modes: 0,
+                    mode_budget: None,
+                    modes_repeatable: false,
                     modes: vec![],
                     cost: offer.cost.to_string(),
                     cost_choices: None,
@@ -3196,26 +3224,24 @@ fn legal_zone_cast_actions_for(
                 let mode_cost_choices = cost_choices.clone();
                 action.cost_choices = Some(cost_choices);
                 if let Some(modal) = &face.modal_spell {
-                    let (max_modes, all_modes_cost) =
-                        legal_all_modes_cast_cost(face, &mode_cost_choices, modal);
-                    action.all_modes_cast_cost = all_modes_cost;
-                    action.min_modes = modal.min_modes;
-                    action.max_modes = max_modes;
-                    action.modes = legal_spell_modes(
+                    let Some(offer) = legal_modal_offer(
                         eng,
                         pid,
-                        &TargetSourceIdentity::spell_face(eng, oid, face_index, pid),
+                        oid,
+                        face_index,
                         card_id,
                         face,
                         modal,
                         &mode_cost_choices,
-                    );
-                    if action.modes.iter().filter(|mode| mode.selectable).count()
-                        < modal.min_modes as usize
-                        || action.max_modes < action.min_modes
-                    {
+                    ) else {
                         continue;
-                    }
+                    };
+                    action.all_modes_cast_cost = offer.all_modes_cast_cost;
+                    action.min_modes = offer.allowance.min;
+                    action.max_modes = offer.allowance.max;
+                    action.mode_budget = offer.allowance.budget;
+                    action.modes_repeatable = offer.allowance.repeatable;
+                    action.modes = offer.modes;
                 }
                 if face_cast_permitted {
                     actions.push(action.clone());
@@ -3362,6 +3388,8 @@ fn legal_zone_cast_actions_for(
                 .has_targets(),
                 min_modes: 0,
                 max_modes: 0,
+                mode_budget: None,
+                modes_repeatable: false,
                 modes: vec![],
                 cost,
                 cost_choices: None,
@@ -3413,26 +3441,24 @@ fn legal_zone_cast_actions_for(
             let mode_cost_choices = cost_choices.clone();
             action.cost_choices = Some(cost_choices);
             if let Some(modal) = &face.modal_spell {
-                let (max_modes, all_modes_cost) =
-                    legal_all_modes_cast_cost(face, &mode_cost_choices, modal);
-                action.all_modes_cast_cost = all_modes_cost;
-                action.min_modes = modal.min_modes;
-                action.max_modes = max_modes;
-                action.modes = legal_spell_modes(
+                let Some(offer) = legal_modal_offer(
                     eng,
                     pid,
-                    &TargetSourceIdentity::spell_face(eng, object.id, face_index, pid),
+                    object.id,
+                    face_index,
                     &object.card_id,
                     face,
                     modal,
                     &mode_cost_choices,
-                );
-                if action.modes.iter().filter(|mode| mode.selectable).count()
-                    < modal.min_modes as usize
-                    || action.max_modes < action.min_modes
-                {
+                ) else {
                     continue;
-                }
+                };
+                action.all_modes_cast_cost = offer.all_modes_cast_cost;
+                action.min_modes = offer.allowance.min;
+                action.max_modes = offer.allowance.max;
+                action.mode_budget = offer.allowance.budget;
+                action.modes_repeatable = offer.allowance.repeatable;
+                action.modes = offer.modes;
             }
             if normal_cast_permitted {
                 actions.push(action.clone());
@@ -3682,6 +3708,8 @@ fn legal_zone_face_cast_actions(
         needs_target,
         min_modes: 0,
         max_modes: 0,
+        mode_budget: None,
+        modes_repeatable: false,
         modes: vec![],
         cost: if free_cast {
             ManaCost::default().to_string()
@@ -3729,24 +3757,24 @@ fn legal_zone_face_cast_actions(
         }
     }
     if let Some(modal) = &face.modal_spell {
-        let (max_modes, all_modes_cost) = legal_all_modes_cast_cost(face, &cost_choices, modal);
-        action.all_modes_cast_cost = all_modes_cost;
-        action.min_modes = modal.min_modes;
-        action.max_modes = max_modes;
-        action.modes = legal_spell_modes(
+        let Some(offer) = legal_modal_offer(
             eng,
             pid,
-            &TargetSourceIdentity::spell_face(eng, object_id, face_index, pid),
+            object_id,
+            face_index,
             card_id,
             face,
             modal,
             &cost_choices,
-        );
-        if action.modes.iter().filter(|mode| mode.selectable).count() < modal.min_modes as usize
-            || action.max_modes < action.min_modes
-        {
+        ) else {
             return Vec::new();
-        }
+        };
+        action.all_modes_cast_cost = offer.all_modes_cast_cost;
+        action.min_modes = offer.allowance.min;
+        action.max_modes = offer.allowance.max;
+        action.mode_budget = offer.allowance.budget;
+        action.modes_repeatable = offer.allowance.repeatable;
+        action.modes = offer.modes;
     }
     let mut actions = Vec::new();
     if face_cast_permitted {

@@ -245,6 +245,7 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
         [
             SpellEffectKind::EachOpponentLosesLifeYouGainEqual { amount: 1 },
             SpellEffectKind::Scry {
+                who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: Amount::Fixed(1)
             }
         ]

@@ -8,10 +8,13 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QSpinBox>
 #include <QVBoxLayout>
 #include <QWidgetAction>
 
 #include <map>
+#include <numeric>
 #include <tuple>
 
 namespace
@@ -1375,15 +1378,14 @@ std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
 std::optional<QVector<int>> RuledPendingCast::chooseModes(QWidget *parent,
                                                           const QString &cardName,
                                                           const QVector<RuledModalSpellOption> &modes,
-                                                          int minModes,
-                                                          int maxModes,
+                                                          const RuledModeAllowance &allowance,
                                                           ModeChoicePurpose purpose)
 {
     QMenu menu(parent);
     const bool activatingAbility = purpose == ModeChoicePurpose::ActivatedAbility;
     menu.setTitle(activatingAbility ? QObject::tr("Activate %1").arg(cardName) : cardName);
 
-    if (minModes == 1 && maxModes == 1) {
+    if (allowance.minModes == 1 && allowance.maxModes == 1) {
         QVector<QAction *> actions;
         actions.reserve(modes.size());
         for (const auto &mode : modes) {
@@ -1407,14 +1409,36 @@ std::optional<QVector<int>> RuledPendingCast::chooseModes(QWidget *parent,
     auto *status = new QLabel(panel);
     layout->addWidget(status);
 
+    // One control for each mode: a count where the mode may be chosen again, else a checkbox.
+    QVector<QSpinBox *> spins;
     QVector<QCheckBox *> checks;
-    checks.reserve(modes.size());
     for (const auto &mode : modes) {
-        auto *check = new QCheckBox(mode.label, panel);
-        check->setEnabled(mode.selectable);
-        layout->addWidget(check);
-        checks.append(check);
+        if (allowance.repeatable) {
+            auto *row = new QHBoxLayout;
+            auto *spin = new QSpinBox(panel);
+            spin->setAccessibleName(mode.label);
+            auto *label = new QLabel(mode.label, panel);
+            label->setEnabled(mode.selectable);
+            row->addWidget(spin);
+            row->addWidget(label, 1);
+            layout->addLayout(row);
+            spins.append(spin);
+        } else {
+            auto *check = new QCheckBox(mode.label, panel);
+            layout->addWidget(check);
+            checks.append(check);
+        }
     }
+    const auto counts = [&spins, &checks] {
+        QVector<int> result;
+        for (const auto *spin : spins) {
+            result.append(spin->value());
+        }
+        for (const auto *check : checks) {
+            result.append(check->isChecked() ? 1 : 0);
+        }
+        return result;
+    };
 
     auto *buttons = new QHBoxLayout;
     auto *confirm = new QPushButton(activatingAbility ? QObject::tr("Activate with selected modes")
@@ -1425,25 +1449,38 @@ std::optional<QVector<int>> RuledPendingCast::chooseModes(QWidget *parent,
     buttons->addWidget(cancel);
     layout->addLayout(buttons);
 
-    auto updateState = [=]() {
-        int selected = 0;
-        for (const auto *check : checks) {
-            selected += check->isChecked() ? 1 : 0;
+    const auto updateState = [&] {
+        const auto chosen = counts();
+        const int selected = std::accumulate(chosen.cbegin(), chosen.cend(), 0);
+        if (allowance.budget) {
+            status->setText(QObject::tr("Spend up to %1 — %2 spent.")
+                                .arg(*allowance.budget)
+                                .arg(allowance.spent(modes, chosen)));
+        } else if (allowance.minModes == allowance.maxModes) {
+            status->setText(QObject::tr("Choose exactly %1 — %2/%1 selected.").arg(allowance.minModes).arg(selected));
+        } else {
+            status->setText(QObject::tr("Choose %1–%2 — %3 selected.")
+                                .arg(allowance.minModes)
+                                .arg(allowance.maxModes)
+                                .arg(selected));
         }
-        const QString requirement = minModes == maxModes
-            ? QObject::tr("Choose exactly %1 — %2/%1 selected.").arg(minModes).arg(selected)
-            : QObject::tr("Choose %1–%2 — %3 selected.").arg(minModes).arg(maxModes).arg(selected);
-        status->setText(requirement);
-        confirm->setEnabled(selected >= minModes && selected <= maxModes);
-        for (auto *check : checks) {
-            if (!check->isChecked()) {
-                check->setEnabled(check->property("modeSelectable").toBool() && selected < maxModes);
+        confirm->setEnabled(allowance.accepts(modes, chosen));
+        for (int i = 0; i < modes.size(); ++i) {
+            const int limit = allowance.limitFor(i, modes, chosen);
+            if (allowance.repeatable) {
+                const QSignalBlocker blocker(spins.at(i));
+                spins.at(i)->setMaximum(limit);
+                spins.at(i)->setEnabled(limit > 0);
+            } else {
+                checks.at(i)->setEnabled(chosen.at(i) > 0 || limit > 0);
             }
         }
     };
-    for (int i = 0; i < checks.size(); ++i) {
-        checks[i]->setProperty("modeSelectable", modes[i].selectable);
-        QObject::connect(checks[i], &QCheckBox::toggled, panel, updateState);
+    for (auto *spin : spins) {
+        QObject::connect(spin, &QSpinBox::valueChanged, panel, updateState);
+    }
+    for (auto *check : checks) {
+        QObject::connect(check, &QCheckBox::toggled, panel, updateState);
     }
 
     bool confirmed = false;
@@ -1463,10 +1500,9 @@ std::optional<QVector<int>> RuledPendingCast::chooseModes(QWidget *parent,
     }
 
     QVector<int> selectedModes;
-    for (int i = 0; i < checks.size(); ++i) {
-        if (checks[i]->isChecked()) {
-            selectedModes.append(modes[i].modeIndex);
-        }
+    const auto chosen = counts();
+    for (int i = 0; i < modes.size(); ++i) {
+        selectedModes += QVector<int>(chosen.at(i), modes.at(i).modeIndex);
     }
     return selectedModes;
 }

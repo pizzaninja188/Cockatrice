@@ -154,6 +154,8 @@ enum Step {
     /// Adds this mana for the deciding player, then pays the offered mana cost.
     Pay(String),
     TriggerTargets(Vec<Target>),
+    /// The modes chosen for a waiting triggered ability, each with its targets.
+    TriggerModes(Vec<(u32, Vec<Target>)>),
     /// From player 0's main phase, declares these attackers.
     Attack(Vec<String>),
     /// Declares `(attacker, blocker)` pairs; an empty list declares no blocks.
@@ -596,6 +598,18 @@ impl Run {
             ),
             Step::TriggerTargets(targets) => {
                 (self.actor(), choose_trigger_targets(self.targets(targets)))
+            }
+            Step::TriggerModes(modes) => {
+                let mode = |(mode_index, targets): &(u32, Vec<Target>)| SelectedSpellMode {
+                    mode_index: *mode_index,
+                    targets: self.targets(targets),
+                };
+                let choice = ChooseTriggerTarget {
+                    selected_modes: modes.iter().map(mode).collect(),
+                    ..Default::default()
+                };
+                let cmd = Some(Cmd::ChooseTriggerTarget(choice));
+                (self.actor(), RuledCommand { cmd })
             }
             Step::Attack(names) => (self.actor(), declare_attackers(self.objects(names))),
             Step::Block(pairs) => {

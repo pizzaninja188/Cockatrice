@@ -6123,7 +6123,7 @@ fn activated_modal_rejects_invalid_mode_and_target_receipts_before_payment() {
                 targets: Vec::new(),
             }],
             Vec::new(),
-            "bad activated ability mode index",
+            "bad mode index",
         ),
         (
             vec![

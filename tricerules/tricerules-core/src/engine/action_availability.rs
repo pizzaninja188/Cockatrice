@@ -1,5 +1,6 @@
 //! Recipient-private payment witnesses and conservative no-action proofs for automation.
 //! Highlighting still requires a positive witness; uncertainty never authorizes a pass.
+use super::modal_choice::ModeAllowance;
 use super::payment::candidates::{
     combinations, cost_selections, phyrexian_choices, product, AbilityInventory,
 };
@@ -95,8 +96,12 @@ pub(super) fn affordable_objects(
                     .valid_targets_by_hand_slot
                     .get(&((action.hand_index << 8) | action.face_index)),
                 &action.modes,
-                action.min_modes,
-                action.max_modes,
+                ModeAllowance {
+                    min: action.min_modes,
+                    max: action.max_modes,
+                    budget: action.mode_budget,
+                    repeatable: action.modes_repeatable,
+                },
                 &action.alternative_costs,
                 action.base_cost_unpayable,
                 &search,
@@ -213,8 +218,12 @@ pub(super) fn affordable_objects(
                 .valid_targets_by_zone_object
                 .get(&((u64::from(action.object_id) << 8) | u64::from(action.face_index))),
             &action.modes,
-            action.min_modes,
-            action.max_modes,
+            ModeAllowance {
+                min: action.min_modes,
+                max: action.max_modes,
+                budget: action.mode_budget,
+                repeatable: action.modes_repeatable,
+            },
             &action.alternative_costs,
             action.base_cost_unpayable,
             &search,
@@ -385,16 +394,25 @@ fn target_variants(
 fn mode_variants(
     engine: &GameEngine,
     modes: &[rv1::LegalSpellMode],
-    min: u32,
-    max: u32,
+    allowance: ModeAllowance,
     x: u32,
 ) -> Vec<Vec<rv1::SelectedSpellMode>> {
     if modes.is_empty() {
         return vec![vec![]];
     }
-    let selectable: Vec<_> = modes.iter().filter(|m| m.selectable).collect();
-    combinations(&selectable, min as usize, max as usize)
+    let mut selectable: Vec<_> = modes.iter().filter(|m| m.selectable).collect();
+    if allowance.repeatable {
+        // Enough copies to reach the minimum: more choices never make a cast cheaper.
+        selectable = selectable.repeat(allowance.min.max(1) as usize);
+    }
+    combinations(&selectable, allowance.min as usize, allowance.max as usize)
         .into_iter()
+        .filter(|chosen| {
+            let spent: u64 = chosen.iter().map(|mode| u64::from(mode.budget_cost)).sum();
+            allowance
+                .budget
+                .is_none_or(|budget| spent <= u64::from(budget))
+        })
         .flat_map(|chosen| {
             product(
                 chosen
@@ -557,8 +575,7 @@ fn spell_payable(
     costs: Option<&rv1::LegalCostChoices>,
     targets: Option<&rv1::SpellTargets>,
     modes: &[rv1::LegalSpellMode],
-    min: u32,
-    max: u32,
+    allowance: ModeAllowance,
     alternatives: &[rv1::AlternativeCostOption],
     base_unpayable: bool,
     search: &PaymentSearch<'_>,
@@ -619,7 +636,7 @@ fn spell_payable(
     let mut remaining = VISIT_LIMIT;
     for x in [min_x, min_x + 1] {
         for targets in target_variants(engine, targets, x) {
-            for selected_modes in mode_variants(engine, modes, min, max, x) {
+            for selected_modes in mode_variants(engine, modes, allowance, x) {
                 for selection in &selections {
                     for cast_group_selections in &cast_groups {
                         for flex in phyrexian_choices(&mana) {
@@ -779,7 +796,15 @@ fn ability_payable(
             for targets in target_variants(engine, targets, x) {
                 let modes = modal.map_or_else(
                     || vec![vec![]],
-                    |m| mode_variants(engine, &m.modes, m.min_modes, m.max_modes, x),
+                    |m| {
+                        let allowance = ModeAllowance {
+                            min: m.min_modes,
+                            max: m.max_modes,
+                            budget: None,
+                            repeatable: false,
+                        };
+                        mode_variants(engine, &m.modes, allowance, x)
+                    },
                 );
                 for selected_modes in modes {
                     if remaining == 0 {

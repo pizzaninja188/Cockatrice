@@ -736,6 +736,7 @@ fn issue_453_etb_triggers_keep_exact_shapes() {
     assert_eq!(
         scry.effect,
         [SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: Amount::Fixed(2)
         }]
     );

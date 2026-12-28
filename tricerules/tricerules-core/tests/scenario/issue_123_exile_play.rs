@@ -99,8 +99,11 @@ fn percussionist_grants_a_generation_bound_group_and_land_actions() {
     assert_eq!(permission.player_id, 0);
     assert_eq!(permission.source_label, "Clockwork Percussionist");
     assert_eq!(
-        permission.expires_at_cleanup_turn_instance,
-        Some(engine.state.turn_instance + 2),
+        permission.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfNextTurn {
+            player: 0,
+            created_turn_instance: engine.state.turn_instance,
+        }),
         "a grant during P0's turn lasts through P0's next turn"
     );
 
@@ -272,9 +275,7 @@ fn permission_expires_at_cleanup_of_the_grantees_next_turn() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let exiled = grant_from_percussionist(&mut engine, "grizzly_bears");
-    let expiry = engine.state.active_exile_play_permissions[0]
-        .expires_at_cleanup_turn_instance
-        .expect("finite permission");
+    let expiry = engine.state.turn_instance + 2;
 
     advance_to_turn_instance(&mut engine, expiry);
     assert!(engine
@@ -305,9 +306,7 @@ fn permission_groups_granted_on_successive_turns_expire_independently() {
     .expect("new game");
     advance_to_main1_from_game_start(&mut engine);
     let first = grant_from_percussionist(&mut engine, "grizzly_bears");
-    let first_expiry = engine.state.active_exile_play_permissions[0]
-        .expires_at_cleanup_turn_instance
-        .expect("first expiry");
+    let first_expiry = engine.state.turn_instance + 2;
 
     advance_to_turn_instance(&mut engine, first_expiry);
     assert_eq!(engine.state.turn_step, TurnStep::Upkeep);
@@ -315,13 +314,7 @@ fn permission_groups_granted_on_successive_turns_expire_independently() {
     pass_both_players(&mut engine);
     assert_eq!(engine.state.turn_step, TurnStep::Main1);
     let second = grant_from_percussionist(&mut engine, "forest");
-    let second_expiry = engine
-        .state
-        .active_exile_play_permissions
-        .iter()
-        .find(|permission| permission.object_id == second)
-        .and_then(|permission| permission.expires_at_cleanup_turn_instance)
-        .expect("second expiry");
+    let second_expiry = engine.state.turn_instance + 2;
     assert!(second_expiry > first_expiry);
 
     advance_to_turn_instance(&mut engine, first_expiry + 1);

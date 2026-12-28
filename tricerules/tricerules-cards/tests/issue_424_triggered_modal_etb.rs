@@ -171,7 +171,7 @@ fn issue_424_butcher_modes_bind_the_rat_token_another_sacrifice_and_team_menace(
     assert!(matches!(
         &scry.kind,
         CompiledInstructionKind::Perform(effect)
-            if matches!(effect.as_ref(), SpellEffectKind::Scry {
+            if matches!(effect.as_ref(), SpellEffectKind::Scry { who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: Amount::Fixed(2),
             })
     ));

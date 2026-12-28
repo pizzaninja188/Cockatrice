@@ -2067,7 +2067,7 @@ fn spree_effect_shapes_are_admitted_only_where_the_engine_honours_them() {
     let targeted = "TargetedPlayer(group_index: 0, kind: OpponentPlayer)";
     let delayed = |player: &str, trigger: &str| {
         format!(
-            "CreateDelayedTriggerThisTurn(damaged_player: Some({player}), ability: (ability_id: \"later\", \
+            "CreateRepeatingDelayedTrigger(damaged_player: Some({player}), ability: (ability_id: \"later\", \
              presentation: OracleLines([1]), trigger: {trigger}, \
              effect: [CreateTokens(token: \"treasure\", count: 1)]))"
         )
@@ -9625,6 +9625,7 @@ fn program_scry_fixed_counts_are_resultless_for_spell_and_ability_owners() {
                 effect.as_ref(),
                 crate::primitives::SpellEffectKind::Scry {
                     count: crate::primitives::Amount::Fixed(actual),
+                    ..
                 } if *actual == expected
             ),
             "{label} must retain the fixed Scry count"
@@ -9681,6 +9682,7 @@ fn program_scry_allows_fixed_zero_without_widening_legacy_scry_validation() {
         crate::primitives::CompiledInstructionKind::Perform(effect)
             if matches!(effect.as_ref(), crate::primitives::SpellEffectKind::Scry {
                 count: crate::primitives::Amount::Fixed(0),
+                ..
             })
     ));
 
@@ -9694,6 +9696,7 @@ fn program_scry_allows_fixed_zero_without_widening_legacy_scry_validation() {
         crate::primitives::CompiledInstructionKind::Perform(effect)
             if matches!(effect.as_ref(), crate::primitives::SpellEffectKind::Scry {
                 count: crate::primitives::Amount::Fixed(0),
+                ..
             })
     ));
 

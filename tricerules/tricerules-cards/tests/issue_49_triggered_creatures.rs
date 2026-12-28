@@ -349,6 +349,7 @@ fn issue_49_untargeted_etbs_compose_existing_effects() {
     assert_eq!(
         trigger("wall_of_runes").effect,
         [SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: tricerules_cards::Amount::Fixed(1)
         }]
     );
@@ -417,6 +418,7 @@ fn issue_49_attack_triggers_use_existing_ordered_effects() {
     assert_eq!(
         trigger("spined_megalodon").effect,
         [SpellEffectKind::Scry {
+            who: tricerules_cards::primitives::PlayerRecipient::Controller,
             count: tricerules_cards::Amount::Fixed(1)
         }]
     );

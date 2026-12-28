@@ -622,6 +622,15 @@ pub struct TriggerContext {
     pub damage_prevention_shield: Option<u32>,
 }
 
+impl TriggerContext {
+    /// Bind the spell whose cast caused the trigger, and what was spent on it.
+    pub(crate) fn set_triggering_spell(&mut self, fact: &SpellCastFact) {
+        self.triggering_spell_mana_spent = Some(fact.mana_spent);
+        self.triggering_spell_mana_colors_spent = Some(fact.mana_colors_spent);
+        self.triggering_spell = Some(fact.occurrence);
+    }
+}
+
 /// Cast-time facts retained for the permanent that a spell becomes. Copies of spells inherit
 /// their announced choices (CR 707.10), but permanent copy effects do not. The fact expires on the
 /// next zone change; an already-created trigger retains its event-time copy. The cast's announced
@@ -745,8 +754,8 @@ pub struct ExilePlayPermissionGrant {
     pub mana: tricerules_card_model::primitives::ManaSpendPermission,
 }
 
-/// When a newly granted exile permission ends. The grant resolves this to a concrete cleanup
-/// turn instance (CR 514.2), so inserted and skipped turns need no prediction later.
+/// When a newly granted exile permission ends. The grant resolves this to an [`EffectDuration`],
+/// which reads the turns actually taken, so extra and skipped turns need no prediction.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExilePlayPermissionExpiry {
     /// No stated duration: the permission lasts while the exact object stays in exile.
@@ -799,8 +808,8 @@ pub struct ActiveExilePlayPermission {
     pub origin: ExilePlayPermissionOrigin,
     /// Warp is unavailable during the turn in which its delayed trigger exiled the card.
     pub available_after_turn_instance: Option<u64>,
-    /// Monotonic turn instance whose cleanup ends the permission. `None` means while exiled.
-    pub expires_at_cleanup_turn_instance: Option<u64>,
+    /// The duration that ends the permission in a cleanup step. `None` means while exiled.
+    pub expires: Option<EffectDuration>,
     /// CR 118.14: how the player may spend mana on a spell cast with this permission.
     pub mana: tricerules_card_model::primitives::ManaSpendPermission,
 }
@@ -2267,6 +2276,16 @@ pub(crate) struct ProgramRunState {
     pub in_flight_results: OperationResults,
 }
 
+impl ProgramRunState {
+    /// Which of `item`'s chosen modes this run is resolving. Each finished unit leaves the pending
+    /// suffix, so the position stays exact when the same mode was chosen more than once.
+    pub(crate) fn chosen_mode_position(&self, item: &StackItem) -> Option<usize> {
+        item.chosen_modes
+            .len()
+            .checked_sub(self.pending_owners.len() + 1)
+    }
+}
+
 /// A Program's receipt-scoped recipient selection. `turn_order_cursor` records the last
 /// player offered this rule-required choice so departure delegation advances from that seat even
 /// after CR 800.4a changes the Equipment controller.
@@ -2284,10 +2303,12 @@ pub(crate) struct PendingEquipmentReceiptAttach {
 }
 
 /// Stable target slot for one retargeting decision while a spell copy is being assembled.
-/// Mode ids keep group indices local to the exact copied mode owner.
+/// The mode position keeps group indices local to one chosen mode, even when a mode was chosen
+/// more than once (CR 700.2d).
 #[derive(serde::Serialize, Debug, Clone)]
 pub(crate) struct CopyTargetOccurrence {
-    pub mode_id: Option<ModeId>,
+    /// Position in the copied object's `chosen_modes`.
+    pub mode_position: Option<usize>,
     pub group_index: u32,
     pub slot_index: u32,
     pub original: StackTarget,
@@ -4738,13 +4759,10 @@ impl StackItem {
 
     /// This object as one of its modes sees it while resolving: `targets` holds only that mode's
     /// targets, so "target opponent's hand" in one mode never reads another mode's target
-    /// (CR 700.2, 115.3).
-    pub(crate) fn in_mode(&self, mode_id: Option<&ModeId>) -> std::borrow::Cow<'_, Self> {
-        let mode = mode_id.and_then(|mode_id| {
-            self.chosen_modes
-                .iter()
-                .find(|mode| mode.mode_id == *mode_id)
-        });
+    /// (CR 700.2, 115.3). `position` indexes `chosen_modes`, because the same mode may be chosen
+    /// more than once with different targets (CR 700.2d).
+    pub(crate) fn in_mode(&self, position: Option<usize>) -> std::borrow::Cow<'_, Self> {
+        let mode = position.and_then(|position| self.chosen_modes.get(position));
         match mode {
             Some(mode) if mode.targets != self.targets => {
                 let mut item = self.clone();
@@ -5068,6 +5086,11 @@ pub enum EventObserverMatcher {
         controller: PlayerId,
         created_turn_instance: u64,
     },
+    /// "Whenever [a player] casts a spell" for a stated time (Season of the Bold). The payload's
+    /// own trigger condition names the caster and the spells.
+    PlayerCastsSpell {
+        duration: EffectDuration,
+    },
     WatchedObjectCombatDamageUntilControllerNextTurn {
         controller: PlayerId,
         created_turn_instance: u64,
@@ -5318,6 +5341,8 @@ pub struct PlayerTurnRecord {
     /// A permanent this player controlled immediately before departure left the battlefield.
     /// Identity and destination are intentionally not retained for this public boolean fact.
     pub permanent_left_battlefield: bool,
+    /// Creatures this player controlled as they died.
+    pub creatures_died: u32,
     /// The bending actions this player has completed, indexed by [`BendKind`].
     pub(crate) bends: [bool; 4],
 }

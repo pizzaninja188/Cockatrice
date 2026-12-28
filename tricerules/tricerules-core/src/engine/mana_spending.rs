@@ -87,6 +87,7 @@ fn scry_trigger_ability() -> TriggeredAbilityDef {
             ordinal_scope: CastOrdinalScope::AllSpells,
         },
         effect: vec![SpellEffectKind::Scry {
+            who: tricerules_card_model::primitives::PlayerRecipient::Controller,
             count: Amount::Fixed(1),
         }],
         program: None,

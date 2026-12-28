@@ -63,8 +63,10 @@ fn issue_382_tersa_exiles_one_random_card_that_only_its_controller_may_play_this
     assert_eq!(permission.object_id, exiled);
     assert_eq!(permission.player_id, 0);
     assert_eq!(permission.scope, ExilePlayPermissionScope::PlayCard);
-    let this_turn = e.state.turn_instance;
-    assert_eq!(permission.expires_at_cleanup_turn_instance, Some(this_turn));
+    assert_eq!(
+        permission.expires,
+        Some(tricerules_cards::EffectDuration::UntilEndOfTurn)
+    );
     let legal = e.initial_response_batch().legal_by_player;
     assert_eq!(
         legal[&0].exile_play_permission_groups[0].object_ids,
@@ -72,6 +74,7 @@ fn issue_382_tersa_exiles_one_random_card_that_only_its_controller_may_play_this
     );
     assert!(legal[&1].exile_play_permission_groups.is_empty());
 
+    let this_turn = e.state.turn_instance;
     while e.state.turn_instance == this_turn {
         resolve_cleanup_discards_if_any(&mut e);
         let actor = e.state.priority_player_id();

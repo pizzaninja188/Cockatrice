@@ -509,8 +509,8 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CreateDelayedTrigger { .. } => {
             misc::create_delayed_trigger(cx, effect)?
         }
-        effect @ SpellEffectKind::CreateDelayedTriggerThisTurn { .. } => {
-            misc::create_delayed_trigger_this_turn(cx, effect)?
+        effect @ SpellEffectKind::CreateRepeatingDelayedTrigger { .. } => {
+            misc::create_repeating_delayed_trigger(cx, effect)?
         }
         effect @ SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { .. } => {
             misc::create_watched_combat_draw_until_next_turn(cx, effect)?
