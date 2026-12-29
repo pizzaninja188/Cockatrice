@@ -1204,8 +1204,8 @@ fn branch_draw_recipients(
             })
             .into_iter()
             .collect(),
-        // Only Program Draw names a player cohort; it resolves through `player_recipients`.
-        PlayerRecipient::ProgramInputPlayers => Vec::new(),
+        // The effects that read player outcomes resolve through `player_recipients`.
+        PlayerRecipient::ProgramInputPlayers(_) => Vec::new(),
         PlayerRecipient::ProgramInputPlayer => match previous_result.value(|value| {
             matches!(
                 value,

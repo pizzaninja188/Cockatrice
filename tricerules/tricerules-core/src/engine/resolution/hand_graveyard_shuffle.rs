@@ -33,18 +33,33 @@ pub(super) fn shuffle_graveyard(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, 
     move_now(cx, vec![cx.controller], false)
 }
 
+/// "Each player who does": a player with no cards there may still shuffle, so everyone is able.
+fn outcomes(asked: &[PlayerId], accepted: &[PlayerId]) -> crate::state::ProgramValue {
+    crate::state::ProgramValue::PlayerOutcomes(
+        asked
+            .iter()
+            .map(|&player| crate::state::PlayerOutcome {
+                player,
+                acted: accepted.contains(&player),
+                able: true,
+            })
+            .collect(),
+    )
+}
+
 fn move_now(
     cx: &mut EffectCx<'_>,
     players: Vec<PlayerId>,
     with_hands: bool,
 ) -> Result<EffectOutcome, EngineError> {
-    cx.effect_result
-        .set(crate::state::ProgramValue::PlayerCohort(players.clone()));
+    let outcomes = outcomes(&players, &players);
+    cx.effect_result.set(outcomes.clone());
     match move_cards(
         cx.engine,
         cx.parked_stack(),
         cx.spell_label,
         players,
+        outcomes,
         with_hands,
         cx.events,
     )? {
@@ -60,6 +75,7 @@ fn move_cards(
     stack: ParkedStackResolution,
     spell_label: &str,
     players: Vec<PlayerId>,
+    outcomes: crate::state::ProgramValue,
     with_hands: bool,
     events: &mut Vec<rv1::RuledEvent>,
 ) -> Result<CohortMoveProgress, EngineError> {
@@ -87,9 +103,7 @@ fn move_cards(
         engine,
         OwnerZoneMove {
             battlefield_candidates: Vec::new(),
-            completion: OperationResults::from_value(crate::state::ProgramValue::PlayerCohort(
-                players.clone(),
-            )),
+            completion: OperationResults::from_value(outcomes),
             stack,
             spell_label: spell_label.to_owned(),
             object_ids,
@@ -240,14 +254,14 @@ impl GameEngine {
             shuffle.next += 1;
         }
         shuffle.accepted.retain(|player| live(self, *player));
-        let completion = OperationResults::from_value(crate::state::ProgramValue::PlayerCohort(
-            shuffle.accepted.clone(),
-        ));
+        let outcomes = outcomes(&shuffle.players, &shuffle.accepted);
+        let completion = OperationResults::from_value(outcomes.clone());
         match move_cards(
             self,
             shuffle.stack,
             &shuffle.spell_label,
             shuffle.accepted,
+            outcomes,
             true,
             events,
         )? {

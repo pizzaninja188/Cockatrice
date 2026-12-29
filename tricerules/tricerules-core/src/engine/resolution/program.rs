@@ -1560,6 +1560,13 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                         }) {
                             result.set(ProgramValue::TargetedSpellController(None));
                         }
+                        if outputs.iter().any(|slot_id| {
+                            compiled.slot(*slot_id).is_some_and(|slot| {
+                                matches!(slot.result_type, ResultType::PlayerOutcomes)
+                            })
+                        }) {
+                            result.set(ProgramValue::PlayerOutcomes(Vec::new()));
+                        }
                         EffectOutcome::Continue
                     } else {
                         let affected_player = if compiled
@@ -2482,9 +2489,9 @@ fn capture_program_outputs_inner(
                 |value| matches!(value, ProgramValue::TokenCopyBatch(_)),
                 "token-copy instruction did not publish its exact token batch",
             )?,
-            ResultType::PlayerCohort => required(
-                |value| matches!(value, ProgramValue::PlayerCohort(_)),
-                "per-player instruction did not publish the players who performed it",
+            ResultType::PlayerOutcomes => required(
+                |value| matches!(value, ProgramValue::PlayerOutcomes(_)),
+                "per-player instruction did not publish its players' outcomes",
             )?,
             ResultType::DamagedPermanents => required(
                 |value| matches!(value, ProgramValue::DamagedPermanents(_)),

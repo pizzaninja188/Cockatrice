@@ -468,6 +468,7 @@ pub(super) fn choose_and_sacrifice(
         filter,
         restriction,
         optional,
+        or_discard,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -521,6 +522,10 @@ pub(super) fn choose_and_sacrifice(
         eligible,
         restriction,
         optional,
+        or_discard,
+        stage: Default::default(),
+        discards: Vec::new(),
+        unable: Vec::new(),
     };
     let stack = cx.parked_stack();
     if cx
@@ -531,6 +536,11 @@ pub(super) fn choose_and_sacrifice(
             .park_player_set_sacrifice_choice(stack, sacrifice, cx.events);
         return Ok(EffectOutcome::Suspended);
     }
+    // A discard is always a real choice, so none can have been accepted without a prompt.
+    cx.effect_result
+        .set(crate::state::ProgramValue::PlayerOutcomes(
+            sacrifice.outcomes(),
+        ));
     let cohort = sacrifice
         .accepted
         .iter()

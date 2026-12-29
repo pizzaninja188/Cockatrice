@@ -172,6 +172,9 @@ pub(crate) enum DiscardCompletion {
     #[default]
     Ordinary,
     OpponentRound(PendingOpponentDiscardRound),
+    /// "Sacrifice a permanent or discard a card": other players' accepted sacrifices, which
+    /// happen in the same event as this batch's discards.
+    WithSacrifice(Box<PendingPlayerSetSacrifice>),
 }
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -2165,8 +2168,33 @@ pub(crate) enum ProgramValue {
     /// Exact generations of the battlefield permanents one damage instruction actually dealt
     /// nonzero damage to (CR 120.3), in batch order. An empty vector is a completed receipt.
     DamagedPermanents(Vec<TriggerObjectRef>),
-    /// The players who performed one instruction, in the order they were asked.
-    PlayerCohort(Vec<PlayerId>),
+    /// What each player asked by one instruction did, in the order they were asked.
+    PlayerOutcomes(Vec<PlayerOutcome>),
+}
+
+/// How one player followed one per-player instruction. The two facts are independent: a player
+/// told to discard two cards with one in hand acted but was not able to follow all of it.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PlayerOutcome {
+    pub player: PlayerId,
+    /// The player took at least part of the action.
+    pub acted: bool,
+    /// The player had the cards or permanents to follow the whole instruction (CR 609.3).
+    pub able: bool,
+}
+
+impl PlayerOutcome {
+    pub(crate) fn matches(
+        &self,
+        filter: tricerules_card_model::primitives::PlayerOutcomeFilter,
+    ) -> bool {
+        use tricerules_card_model::primitives::PlayerOutcomeFilter;
+        match filter {
+            PlayerOutcomeFilter::Did => self.acted,
+            PlayerOutcomeFilter::DidNot => !self.acted,
+            PlayerOutcomeFilter::CouldNot => !self.able,
+        }
+    }
 }
 
 /// The exact library object publicly revealed and moved to hand by an ability CardProgram.
@@ -3641,6 +3669,23 @@ pub struct PendingPlayerSetSacrifice {
     /// "May sacrifice": every chooser may select none, so a choice is always offered to a player
     /// with at least one candidate.
     pub optional: bool,
+    /// Each chooser may discard a card instead of sacrificing.
+    pub or_discard: bool,
+    /// What the current chooser of an `or_discard` instruction is answering.
+    pub stage: PendingSacrificeStage,
+    /// Private until every player has chosen: the exact hand card each discarding player picked.
+    pub discards: Vec<(PlayerId, ObjectId, u64)>,
+    /// Players who lacked what the instruction asks for.
+    pub unable: Vec<PlayerId>,
+}
+
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PendingSacrificeStage {
+    /// Sacrifice, discard or neither. Unused unless the instruction offers a discard.
+    #[default]
+    ChoosingAction,
+    ChoosingPermanent,
+    ChoosingDiscard,
 }
 
 /// Original player-set subject and the selected live player who answers any remaining choices.

@@ -1,5 +1,6 @@
 //! CR 404.3: arrange actual simultaneous graveyard arrivals before resuming resolution.
 use super::*;
+use crate::state::PendingSacrificeStage;
 use tricerules_card_model::primitives::SacrificeRestriction;
 
 #[derive(serde::Serialize, Debug, Clone)]
@@ -9,11 +10,70 @@ pub(super) struct SacrificeDeparture {
     pub died: bool,
 }
 
+/// What one simultaneous sacrifice needs from the moment before its event.
+pub(super) struct PreparedSacrifice {
+    snapshot: zone_events::ZoneEventSnapshot,
+    members: Vec<(
+        ObjectId,
+        TriggerSourceSnapshot,
+        String,
+        super::characteristics::Characteristics,
+    )>,
+}
+
+/// A discarded card's arrival, which only the graveyard ordering reads: who owns it and which
+/// object it became.
+fn discard_arrival(card: &crate::state::DiscardReceipt) -> zone_events::ZoneChangeReceipt {
+    zone_events::ZoneChangeReceipt {
+        origin: Zone::Hand,
+        destination: card.destination,
+        before: TurnObjectFact {
+            object_id: card.object_id,
+            zone_change_generation: card.before_generation,
+            controller: card.player,
+            owner: card.player,
+            is_token: false,
+            types: Vec::new(),
+            supertypes: Vec::new(),
+            all_creature_types: false,
+            colors: Vec::new(),
+            keywords: Vec::new(),
+            power: None,
+            counters: Default::default(),
+            designations: Vec::new(),
+        },
+        destination_generation: card.after_generation,
+    }
+}
+
+impl crate::state::PendingPlayerSetSacrifice {
+    /// What each asked player did, once every accepted choice still stands.
+    pub(super) fn outcomes(&self) -> Vec<crate::state::PlayerOutcome> {
+        self.choices
+            .iter()
+            .map(|choice| crate::state::PlayerOutcome {
+                player: choice.player,
+                acted: self
+                    .accepted
+                    .iter()
+                    .any(|selection| selection.player == choice.player)
+                    || self
+                        .discards
+                        .iter()
+                        .any(|(player, ..)| *player == choice.player),
+                able: !self.unable.contains(&choice.player),
+            })
+            .collect()
+    }
+}
+
 /// The committed sacrifice event survives its owners' sequential ordering choices.
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct PendingMassSacrifice {
     pub(super) zone: zone_events::ZoneEventBatch,
     pub(super) departures: Vec<SacrificeDeparture>,
+    /// Discards made in the same event by players who chose that instead of sacrificing.
+    pub(super) discards: Vec<crate::state::DiscardBatch>,
     /// Validation is reduced by player departure; the committed rules event is immutable.
     pub(super) live_validation: Vec<zone_events::ZoneChangeReceipt>,
     pub(super) remaining: VecDeque<(PlayerId, Vec<ObjectId>)>,
@@ -31,6 +91,7 @@ impl GameEngine {
             ParkedStackResolution::dedicated(item),
             zone,
             departures,
+            Vec::new(),
             events,
         )
     }
@@ -40,15 +101,25 @@ impl GameEngine {
         stack: ParkedStackResolution,
         zone: zone_events::ZoneEventBatch,
         departures: Vec<SacrificeDeparture>,
+        discards: Vec<crate::state::DiscardBatch>,
         events: &mut Vec<rv1::RuledEvent>,
     ) -> bool {
+        // CR 404.3 orders everything the event puts into one graveyard. A discard's hand origin is
+        // private, so its arrival is added here rather than to the zone observers' batch.
+        let mut live_validation = zone.moves.clone();
+        live_validation.extend(
+            discards
+                .iter()
+                .flat_map(|batch| &batch.cards)
+                .filter(|card| card.destination == Zone::Graveyard)
+                .map(discard_arrival),
+        );
         let mut groups = self
             .state
             .players
             .iter()
             .map(|player| {
-                let arrivals = zone
-                    .moves
+                let arrivals = live_validation
                     .iter()
                     .filter(|receipt| {
                         receipt.destination == Zone::Graveyard
@@ -65,9 +136,10 @@ impl GameEngine {
         self.advance_mass_sacrifice_order(
             Some(stack),
             PendingMassSacrifice {
-                live_validation: zone.moves.clone(),
+                live_validation,
                 zone,
                 departures,
+                discards,
                 remaining: groups.into(),
             },
             events,
@@ -103,7 +175,7 @@ impl GameEngine {
     /// receipt across the graveyard-order continuation.
     pub(super) fn commit_player_set_sacrifice(
         &mut self,
-        mut stack: ParkedStackResolution,
+        stack: ParkedStackResolution,
         cohort: &[ObjectId],
         effect_result: &mut OperationResults,
         events: &mut Vec<rv1::RuledEvent>,
@@ -111,8 +183,17 @@ impl GameEngine {
         if cohort.is_empty() {
             return Ok(false);
         }
+        let prepared = self.prepare_sacrifice(cohort)?;
+        self.commit_prepared_sacrifice(stack, prepared, Vec::new(), effect_result, events)
+    }
+
+    /// Read the sacrificed permanents and the event's observers before anything moves.
+    pub(super) fn prepare_sacrifice(
+        &self,
+        cohort: &[ObjectId],
+    ) -> Result<PreparedSacrifice, EngineError> {
         let snapshot = self.snapshot_zone_event();
-        let before = cohort
+        let members = cohort
             .iter()
             .map(|&oid| {
                 let source = snapshot
@@ -125,9 +206,24 @@ impl GameEngine {
                 Ok((oid, source, name, characteristics))
             })
             .collect::<Result<Vec<_>, EngineError>>()?;
-        let died = resolution::sacrifice_permanents(&mut self.state, self.registry, cohort)?;
+        Ok(PreparedSacrifice { snapshot, members })
+    }
+
+    /// Move the prepared permanents, then report them and `discards`, which their players already
+    /// committed, as one event.
+    pub(super) fn commit_prepared_sacrifice(
+        &mut self,
+        mut stack: ParkedStackResolution,
+        prepared: PreparedSacrifice,
+        discards: Vec<(PlayerId, Vec<crate::state::DiscardReceipt>)>,
+        effect_result: &mut OperationResults,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<bool, EngineError> {
+        let PreparedSacrifice { snapshot, members } = prepared;
+        let cohort = members.iter().map(|member| member.0).collect::<Vec<_>>();
+        let died = resolution::sacrifice_permanents(&mut self.state, self.registry, &cohort)?;
         let mut departures = Vec::new();
-        for ((oid, source, name, characteristics), died) in before.into_iter().zip(died) {
+        for ((oid, source, name, characteristics), died) in members.into_iter().zip(died) {
             events.push(super::events::ev_log(format!(
                 "P{} sacrifices {name}.",
                 source.controller
@@ -149,8 +245,9 @@ impl GameEngine {
         let GameEvent::ZoneChanges(zone) = self.finish_zone_event(snapshot) else {
             unreachable!()
         };
+        let discards = self.discard_batches(discards);
         stack.record_operation_completion(effect_result.clone());
-        Ok(self.begin_mass_sacrifice_order_with_stack(stack, zone, departures, events))
+        Ok(self.begin_mass_sacrifice_order_with_stack(stack, zone, departures, discards, events))
     }
 
     pub(super) fn current_player_sacrifice_candidates(
@@ -223,31 +320,7 @@ impl GameEngine {
             .collect();
         // Accepted choices were legal when announced (CR 101.4 / 608.2d-e). Retire vanished or
         // no-longer-sacrificable identities, but do not reopen their relative power ranking.
-        sacrifice.accepted.retain(|selection| {
-            live_players.contains(&selection.player)
-                && self
-                    .state
-                    .zone_change_generation
-                    .get(&selection.object_id)
-                    .copied()
-                    .unwrap_or(0)
-                    == selection.zone_change_generation
-                && self
-                    .state
-                    .objects
-                    .get(&selection.object_id)
-                    .is_some_and(|object| object.zone == Zone::Battlefield)
-                && self
-                    .characteristics(selection.object_id)
-                    .is_some_and(|characteristics| {
-                        characteristics.controller == selection.player
-                            && super::targeting::object_matches_mass_filter(
-                                self,
-                                selection.object_id,
-                                &sacrifice.filter,
-                            )
-                    })
-        });
+        self.retire_stale_sacrifice_choices(sacrifice);
         let mut excluded: HashSet<_> = sacrifice
             .accepted
             .iter()
@@ -257,6 +330,7 @@ impl GameEngine {
             let choice = &mut sacrifice.choices[sacrifice.current];
             if !live_players.contains(&choice.player) {
                 sacrifice.current += 1;
+                sacrifice.stage = PendingSacrificeStage::ChoosingAction;
                 continue;
             }
             choice.candidate_generations = self.current_player_sacrifice_candidates(
@@ -266,6 +340,55 @@ impl GameEngine {
                 &excluded,
                 sacrifice.restriction,
             );
+            if sacrifice.or_discard {
+                let hand = self.hand_card_generations(choice.player);
+                let permanents = std::mem::take(&mut choice.candidate_generations);
+                if permanents.is_empty() && hand.is_empty() {
+                    sacrifice.unable.push(choice.player);
+                    sacrifice.current += 1;
+                    sacrifice.stage = PendingSacrificeStage::ChoosingAction;
+                    continue;
+                }
+                choice.min = 1;
+                choice.max = 1;
+                let options = match sacrifice.stage {
+                    PendingSacrificeStage::ChoosingAction => return true,
+                    PendingSacrificeStage::ChoosingPermanent => permanents,
+                    PendingSacrificeStage::ChoosingDiscard => hand,
+                };
+                match options.as_slice() {
+                    // The chosen action became impossible, but the other one is not.
+                    [] => {
+                        sacrifice.stage = PendingSacrificeStage::ChoosingAction;
+                        return true;
+                    }
+                    &[(object_id, zone_change_generation)] => {
+                        if sacrifice.stage == PendingSacrificeStage::ChoosingDiscard {
+                            sacrifice.discards.push((
+                                choice.player,
+                                object_id,
+                                zone_change_generation,
+                            ));
+                        } else {
+                            sacrifice
+                                .accepted
+                                .push(crate::state::AcceptedPermanentSelection {
+                                    player: choice.player,
+                                    object_id,
+                                    zone_change_generation,
+                                });
+                            excluded.insert(object_id);
+                        }
+                        sacrifice.current += 1;
+                        sacrifice.stage = PendingSacrificeStage::ChoosingAction;
+                        continue;
+                    }
+                    _ => {
+                        choice.candidate_generations = options;
+                        return true;
+                    }
+                }
+            }
             let available = choice.candidate_generations.len() as u32;
             choice.max = sacrifice.count.min(available);
             choice.min = if sacrifice.optional { 0 } else { choice.max };
@@ -275,8 +398,12 @@ impl GameEngine {
                 return true;
             }
             if sacrifice.optional {
+                sacrifice.unable.push(choice.player);
                 sacrifice.current += 1;
                 continue;
+            }
+            if available < sacrifice.count {
+                sacrifice.unable.push(choice.player);
             }
             for (object_id, zone_change_generation) in &choice.candidate_generations {
                 sacrifice
@@ -293,12 +420,70 @@ impl GameEngine {
         false
     }
 
+    fn hand_card_generations(&self, player: PlayerId) -> Vec<(ObjectId, u64)> {
+        self.state
+            .player_idx(player)
+            .map(|index| {
+                self.state.players[index]
+                    .hand
+                    .iter()
+                    .map(|&object_id| (object_id, self.zone_generation(object_id)))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Drop accepted choices that can no longer be carried out, such as a permanent whose owner
+    /// left. Their players then count as not having acted.
+    pub(super) fn retire_stale_sacrifice_choices(
+        &self,
+        sacrifice: &mut crate::state::PendingPlayerSetSacrifice,
+    ) {
+        let live = |player: PlayerId| {
+            self.state
+                .player_idx(player)
+                .is_some_and(|index| !self.state.players[index].has_lost)
+        };
+        let filter = &sacrifice.filter;
+        sacrifice.accepted.retain(|selection| {
+            live(selection.player)
+                && self.zone_generation(selection.object_id) == selection.zone_change_generation
+                && self
+                    .state
+                    .objects
+                    .get(&selection.object_id)
+                    .is_some_and(|object| object.zone == Zone::Battlefield)
+                && self
+                    .characteristics(selection.object_id)
+                    .is_some_and(|characteristics| {
+                        characteristics.controller == selection.player
+                            && super::targeting::object_matches_mass_filter(
+                                self,
+                                selection.object_id,
+                                filter,
+                            )
+                    })
+        });
+        sacrifice
+            .discards
+            .retain(|&(player, object_id, generation)| {
+                live(player)
+                    && self
+                        .hand_card_generations(player)
+                        .contains(&(object_id, generation))
+            });
+    }
+
     pub(super) fn park_player_set_sacrifice_choice(
         &mut self,
         stack: ParkedStackResolution,
         sacrifice: crate::state::PendingPlayerSetSacrifice,
         events: &mut Vec<rv1::RuledEvent>,
     ) {
+        let asks_action =
+            sacrifice.or_discard && sacrifice.stage == PendingSacrificeStage::ChoosingAction;
+        let asks_discard =
+            sacrifice.or_discard && sacrifice.stage == PendingSacrificeStage::ChoosingDiscard;
         let choice = &sacrifice.choices[sacrifice.current];
         let candidates = choice
             .candidate_generations
@@ -331,7 +516,49 @@ impl GameEngine {
             .collect::<Vec<_>>();
         let selection_prompt =
             resolution::permanent_choice_prompt(&sacrifice.filter, choice.min, choice.max);
-        let prompt = if sacrifice.restriction == SacrificeRestriction::GreatestPower {
+        let choice_kind = if asks_action {
+            rv1::ChoiceKind::ResolutionBranch
+        } else if asks_discard {
+            rv1::ChoiceKind::HandCards
+        } else {
+            rv1::ChoiceKind::PermanentObjects
+        };
+        let resolution_branches = if asks_action {
+            let can_sacrifice = !self
+                .current_player_sacrifice_candidates(
+                    choice.player,
+                    &sacrifice.filter,
+                    sacrifice.eligible.as_deref(),
+                    &HashSet::new(),
+                    sacrifice.restriction,
+                )
+                .is_empty();
+            let can_discard = !self.hand_card_generations(choice.player).is_empty();
+            [
+                ("Sacrifice a permanent", can_sacrifice),
+                ("Discard a card", can_discard),
+                ("Do neither", true),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(index, (label, selectable))| rv1::ResolutionBranchOption {
+                branch_index: index as u32,
+                label: label.into(),
+                selectable,
+                ..Default::default()
+            })
+            .collect()
+        } else {
+            Vec::new()
+        };
+        let prompt = if asks_action {
+            format!(
+                "P{}: Sacrifice a permanent, discard a card, or do neither.",
+                choice.player
+            )
+        } else if asks_discard {
+            format!("P{}: Choose a card to discard.", choice.player)
+        } else if sacrifice.restriction == SacrificeRestriction::GreatestPower {
             format!(
                 "P{}: Choose a creature with greatest power to sacrifice.",
                 choice.player
@@ -359,7 +586,7 @@ impl GameEngine {
                     deciding_player_id: choice.player,
                     source_object_id: stack.item.id,
                     prompt_text: prompt.clone(),
-                    choice_kind: rv1::ChoiceKind::PermanentObjects as i32,
+                    choice_kind: choice_kind as i32,
                     candidate_object_ids: candidates.clone(),
                     candidate_card_ids,
                     candidate_names,
@@ -367,6 +594,7 @@ impl GameEngine {
                     max: choice.max,
                     candidate_selectable: vec![true; candidates.len()],
                     accepted_permanent_selections,
+                    resolution_branches,
                     ..Default::default()
                 },
             )),
@@ -381,7 +609,7 @@ impl GameEngine {
                 max: choice.max,
                 ordered: false,
                 prompt,
-                choice_kind: rv1::ChoiceKind::PermanentObjects,
+                choice_kind,
                 unique_names: false,
             },
             ResolutionContinuation::PlayerSetSacrifice { stack, sacrifice },
@@ -407,6 +635,9 @@ impl GameEngine {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal("player-set sacrifice chooser missing"));
         };
+        let asks_discard =
+            sacrifice.or_discard && sacrifice.stage == PendingSacrificeStage::ChoosingDiscard;
+        let current_hand = asks_discard.then(|| self.hand_card_generations(choice.player));
         let current_greatest =
             (sacrifice.restriction == SacrificeRestriction::GreatestPower).then(|| {
                 self.current_player_sacrifice_candidates(
@@ -437,6 +668,9 @@ impl GameEngine {
                 else {
                     return false;
                 };
+                if let Some(hand) = &current_hand {
+                    return hand.contains(&(*object_id, generation));
+                }
                 self.state
                     .zone_change_generation
                     .get(object_id)
@@ -460,7 +694,7 @@ impl GameEngine {
         if !legal || chosen.iter().copied().collect::<HashSet<_>>().len() != chosen.len() {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal(
-                "chosen sacrifice permanent is stale or illegal",
+                "chosen sacrifice or discard is stale or illegal",
             ));
         }
         for object_id in chosen {
@@ -469,6 +703,12 @@ impl GameEngine {
                 .iter()
                 .find_map(|(candidate, generation)| (candidate == object_id).then_some(*generation))
                 .expect("validated player-set sacrifice candidate");
+            if asks_discard {
+                sacrifice
+                    .discards
+                    .push((choice.player, *object_id, generation));
+                continue;
+            }
             sacrifice
                 .accepted
                 .push(crate::state::AcceptedPermanentSelection {
@@ -478,8 +718,84 @@ impl GameEngine {
                 });
         }
         sacrifice.current += 1;
+        sacrifice.stage = PendingSacrificeStage::ChoosingAction;
         self.state.pending_resolution = None;
-        let mut events = Vec::new();
+        self.continue_player_set_sacrifice(stack, sacrifice, Vec::new())
+    }
+
+    /// Answer "sacrifice, discard, or neither". Which action was chosen is public; the card to be
+    /// discarded is not known until everyone has chosen (Osseous Sticktwister ruling 2024-09-20).
+    pub(super) fn finish_player_set_sacrifice_action(
+        &mut self,
+        pending: PendingResolution,
+        answer: &rv1::SubmitResolutionChoice,
+        decision: rv1::ResolutionChoiceDecision,
+    ) -> Result<RuledEventBatch, EngineError> {
+        let ResolutionContinuation::PlayerSetSacrifice { stack, sacrifice } = &pending.continuation
+        else {
+            unreachable!("the caller matched this continuation")
+        };
+        let (stack, mut sacrifice) = (stack.clone(), sacrifice.clone());
+        let player = pending.deciding_player;
+        let clean = answer.chosen_object_ids.is_empty()
+            && answer.chosen_player_ids.is_empty()
+            && answer.cast_spell.is_none()
+            && answer.spell_cast_announcement.is_none()
+            && answer.chosen_combat_defender.is_none()
+            && answer.payment.is_none()
+            && answer.restricted_mana.is_empty()
+            && decision == rv1::ResolutionChoiceDecision::SelectBranch
+            && sacrifice
+                .choices
+                .get(sacrifice.current)
+                .is_some_and(|choice| choice.player == player);
+        let accepted = sacrifice
+            .accepted
+            .iter()
+            .map(|selection| selection.object_id)
+            .collect();
+        let action = match answer.selected_branch_index {
+            0 if clean
+                && !self
+                    .current_player_sacrifice_candidates(
+                        player,
+                        &sacrifice.filter,
+                        sacrifice.eligible.as_deref(),
+                        &accepted,
+                        sacrifice.restriction,
+                    )
+                    .is_empty() =>
+            {
+                sacrifice.stage = PendingSacrificeStage::ChoosingPermanent;
+                "chooses to sacrifice a permanent"
+            }
+            1 if clean && !self.hand_card_generations(player).is_empty() => {
+                sacrifice.stage = PendingSacrificeStage::ChoosingDiscard;
+                "chooses to discard a card"
+            }
+            2 if clean => {
+                sacrifice.current += 1;
+                "chooses neither to sacrifice nor to discard"
+            }
+            _ => {
+                self.state.pending_resolution = Some(pending);
+                return Err(EngineError::Illegal(
+                    "sacrifice or discard answer is stale or unavailable",
+                ));
+            }
+        };
+        self.state.pending_resolution = None;
+        let events = vec![super::events::ev_log(format!("P{player} {action}."))];
+        self.continue_player_set_sacrifice(stack, sacrifice, events)
+    }
+
+    /// Ask the next player, or carry out every accepted choice at once (CR 101.4).
+    fn continue_player_set_sacrifice(
+        &mut self,
+        stack: ParkedStackResolution,
+        mut sacrifice: crate::state::PendingPlayerSetSacrifice,
+        mut events: Vec<rv1::RuledEvent>,
+    ) -> Result<RuledEventBatch, EngineError> {
         if self.advance_player_set_sacrifice_choices(&mut sacrifice) {
             self.park_player_set_sacrifice_choice(stack, sacrifice, &mut events);
             return Ok(events::finish_with_events(self, events));
@@ -497,7 +813,27 @@ impl GameEngine {
             .iter()
             .map(|selection| selection.object_id)
             .collect::<Vec<_>>();
-        let mut effect_result = OperationResults::default();
+        if !sacrifice.discards.is_empty() {
+            let selected = sacrifice
+                .discards
+                .iter()
+                .map(|&(player, object_id, _)| {
+                    (player, object_id, crate::state::DiscardCause::Effect)
+                })
+                .collect();
+            let mut completed = self.start_discard_replacements_with_completion(
+                stack,
+                selected,
+                false,
+                crate::state::DiscardCompletion::WithSacrifice(Box::new(sacrifice)),
+            )?;
+            events.append(&mut completed.events);
+            completed.events = events;
+            return Ok(completed);
+        }
+        let mut effect_result = OperationResults::from_value(
+            crate::state::ProgramValue::PlayerOutcomes(sacrifice.outcomes()),
+        );
         if self.commit_player_set_sacrifice(
             stack.clone(),
             &cohort,
@@ -518,38 +854,14 @@ impl GameEngine {
         let Some(pending) = self.state.pending_resolution.clone() else {
             return Ok(());
         };
-        let ResolutionContinuation::PlayerSetSacrifice {
-            stack,
-            mut sacrifice,
-        } = pending.continuation
+        let ResolutionContinuation::PlayerSetSacrifice { stack, sacrifice } = pending.continuation
         else {
             return Ok(());
         };
         self.state.pending_resolution = None;
-        if self.advance_player_set_sacrifice_choices(&mut sacrifice) {
-            self.park_player_set_sacrifice_choice(stack, sacrifice, events);
-            return Ok(());
-        }
-        events.push(rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::ResolutionChoiceProgress(
-                rv1::ResolutionChoiceProgress {
-                    source_object_id: stack.item.id,
-                    accepted_permanent_selections: Vec::new(),
-                },
-            )),
-        });
-        let cohort = sacrifice
-            .accepted
-            .iter()
-            .map(|selection| selection.object_id)
-            .collect::<Vec<_>>();
-        let mut effect_result = OperationResults::default();
-        if self.commit_player_set_sacrifice(stack.clone(), &cohort, &mut effect_result, events)? {
-            return Ok(());
-        }
-        let completed =
-            self.resume_parked_stack_with_completion(stack, effect_result, std::mem::take(events))?;
-        events.extend(completed.events);
+        let continued =
+            self.continue_player_set_sacrifice(stack, sacrifice, std::mem::take(events))?;
+        events.extend(continued.events);
         Ok(())
     }
 
@@ -1348,18 +1660,19 @@ impl GameEngine {
         out: &mut Vec<rv1::RuledEvent>,
     ) {
         let mut triggers = sacrifice
-            .departures
+            .discards
             .into_iter()
-            .flat_map(|departure| {
-                let player = departure.source.controller;
-                sacrifice_events(
-                    departure.source,
-                    departure.was_creature,
-                    player,
-                    departure.died,
-                )
-            })
+            .map(GameEvent::Discarded)
             .collect::<Vec<_>>();
+        triggers.extend(sacrifice.departures.into_iter().flat_map(|departure| {
+            let player = departure.source.controller;
+            sacrifice_events(
+                departure.source,
+                departure.was_creature,
+                player,
+                departure.died,
+            )
+        }));
         triggers.push(GameEvent::ZoneChanges(sacrifice.zone));
         self.fire_triggers(&triggers, out);
     }

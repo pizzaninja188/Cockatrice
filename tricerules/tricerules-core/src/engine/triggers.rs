@@ -1081,6 +1081,7 @@ impl GameEngine {
         if !tap_events_only {
             sources.extend(self.graveyard_trigger_sources_apnap());
         }
+        let present_after_event = sources.len();
         // Zone-leaving sources are no longer in the battlefield index. Their event-local snapshot
         // supplies the identity/controller needed for LKI trigger matching (CR 603.6/603.10).
         for source in events.iter().filter_map(|event| match event {
@@ -1110,6 +1111,9 @@ impl GameEngine {
                 GameEvent::EntersBattlefield { .. } | GameEvent::AbilityActivated { .. } => {
                     &post_event_sources
                 }
+                // Discarding is not a look-back event (CR 603.10a), so a permanent sacrificed in the
+                // same event does not see it.
+                GameEvent::Discarded(_) => &sources[..present_after_event],
                 GameEvent::BecameTapped { action, .. } => &action.sources,
                 GameEvent::LeavesBattlefield { source }
                 | GameEvent::Dies { source, .. }

@@ -10,7 +10,7 @@
     (id: "shuffle", bind: ["shufflers"],
       kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),
     (id: "draw", input: Some("shufflers"),
-      kind: Perform(Draw(who: ProgramInputPlayers, count: 7))),
+      kind: Perform(Draw(who: ProgramInputPlayers(Did), count: 7))),
     (id: "exile", kind: Perform(ExileResolvingSpell)),
   ]))),
 )

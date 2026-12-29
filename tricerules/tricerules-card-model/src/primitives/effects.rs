@@ -3577,8 +3577,8 @@ pub enum SpellEffectKind {
     },
     /// CR 101.4, 701.24: each of `who` shuffles their hand and graveyard into their library as one
     /// simultaneous move. `optional` is "may": each player answers in APNAP order before any card
-    /// moves, and a player with no cards there may still do it. The bound player cohort holds the
-    /// players who did, for `Draw(who: ProgramInputPlayers)`. Step Between Worlds is optional;
+    /// moves, and a player with no cards there may still do it. The bound player outcomes name the
+    /// players who did, for `Draw(who: ProgramInputPlayers(Did))`. Step Between Worlds is optional;
     /// Timetwister and Midnight Clock (`Controller`) are not.
     /// "Shuffle your graveyard into your library" (Spirit Water Revival).
     ShuffleGraveyardIntoLibrary,
@@ -3640,6 +3640,11 @@ pub enum SpellEffectKind {
     /// Bontu. A `TargetedPlayer` recipient is a player target of this instruction, and `count` may
     /// read that player's permanents: Rush of Dread and Lord Xander, the Collector
     /// sacrifice half of them.
+    ///
+    /// `or_discard` adds "or discard a card" to an optional sacrifice of one permanent: each
+    /// recipient in turn sacrifices, discards or does neither, and all the chosen actions then
+    /// happen at once. A later player knows which action an earlier one chose, but not which
+    /// card. Osseous Sticktwister; Torment of Hailfire and Tergrid's Lantern print the same choice.
     ChooseAndSacrifice {
         players: PlayerRecipient,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3650,6 +3655,8 @@ pub enum SpellEffectKind {
         restriction: SacrificeRestriction,
         #[serde(default, skip_serializing_if = "is_false")]
         optional: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        or_discard: bool,
     },
     /// Each affected player chooses one permanent for each listed type, then the unchosen
     /// in-scope permanents are sacrificed simultaneously. Liliana, Dreadhorde General uses
@@ -4605,9 +4612,12 @@ pub enum PlayerRecipient {
     /// The player stored in an explicit `TargetedSpellController` Program input. Supported only
     /// for token creation and the affected-player context of an authored delayed trigger.
     ProgramInputPlayer,
-    /// Every surviving player in an explicitly bound player cohort ("each player who does"), in
-    /// the order the producing instruction asked them. Supported only for Program `Draw`.
-    ProgramInputPlayers,
+    /// Every surviving player whose outcome in an explicitly bound per-player instruction matches,
+    /// in the order that instruction asked them: "each player who does draws" (Step Between
+    /// Worlds), "each opponent who didn't" (Osseous Sticktwister), "each opponent who can't"
+    /// (Entropic Battlecruiser). Supported only in a Program, by `Draw`, `DamagePlayer`,
+    /// `LoseLife` and `Discard`.
+    ProgramInputPlayers(PlayerOutcomeFilter),
     /// The event-time defending player of the attack that caused this trigger. Scorch Spitter and
     /// similar attack triggers keep that player even if the source leaves before resolution.
     DefendingPlayer,
@@ -4634,6 +4644,19 @@ pub enum PlayerRecipient {
         players: RelativePlayerSet,
         predicate: super::PlayerPredicate,
     },
+}
+
+/// Which players of one bound per-player instruction a later instruction affects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerOutcomeFilter {
+    /// "each player who does": the player took the action, in whole or in part.
+    Did,
+    /// "each opponent who didn't": the player took no part of the action, whether they declined or
+    /// were unable to.
+    DidNot,
+    /// "each opponent who can't": the player lacked the cards or permanents to follow the whole
+    /// instruction (CR 609.3). A player who could but declined is not included.
+    CouldNot,
 }
 
 impl PlayerRecipient {
@@ -6897,7 +6920,8 @@ impl SpellEffectKind {
         if effects.iter().any(|effect| {
             effect.contains_legacy_flat_signature(|leaf| {
                 leaf.player_recipients()
-                    .contains(&PlayerRecipient::ProgramInputPlayers)
+                    .iter()
+                    .any(|who| matches!(who, PlayerRecipient::ProgramInputPlayers(_)))
             })
         }) {
             return Err("ProgramInputPlayers requires an explicit typed Program input".into());
@@ -9392,7 +9416,19 @@ impl SpellEffectKind {
                 filter,
                 restriction,
                 optional,
+                or_discard,
             } => {
+                if *or_discard
+                    && (!optional
+                        || *count != Some(Amount::Fixed(1))
+                        || *restriction != SacrificeRestriction::None
+                        || filter.tapped_for_source_keyword.is_some())
+                {
+                    return Err(
+                        "ChooseAndSacrifice.or_discard requires an optional, unrestricted sacrifice of one permanent"
+                            .into(),
+                    );
+                }
                 // "Sacrifice a creature that saddled it" reads the resolving ability's own source,
                 // so only its controller can be asked.
                 let mut characteristics = filter.clone();

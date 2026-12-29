@@ -1243,6 +1243,14 @@ impl GameEngine {
         }
         if matches!(
             &pending.continuation,
+            ResolutionContinuation::PlayerSetSacrifice { sacrifice, .. }
+                if sacrifice.or_discard
+                    && sacrifice.stage == crate::state::PendingSacrificeStage::ChoosingAction
+        ) {
+            return self.finish_player_set_sacrifice_action(pending, answer, decision);
+        }
+        if matches!(
+            &pending.continuation,
             ResolutionContinuation::ProgramCohortPartition {
                 stage: crate::state::PendingProgramCohortPartitionStage::ChoosingDelegate { .. },
                 ..

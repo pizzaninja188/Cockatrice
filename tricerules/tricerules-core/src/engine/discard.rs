@@ -104,6 +104,21 @@ impl GameEngine {
         Ok(true)
     }
 
+    /// Whether every player of a multi-player discard has already chosen, or is choosing, inside an
+    /// instruction that finishes for the others when a player leaves (CR 608.2m).
+    pub(super) fn begun_player_set_discard_round(
+        &self,
+        pending: &PendingResolution,
+        replacement: Option<&PendingReplacementEvent>,
+    ) -> bool {
+        self.begun_opponent_discard_round(pending, replacement)
+            || (matches!(
+                pending.continuation,
+                ResolutionContinuation::DiscardReplacement { .. }
+            ) && matches!(replacement, Some(PendingReplacementEvent::Discard(batch))
+                if matches!(batch.completion, crate::state::DiscardCompletion::WithSacrifice(_))))
+    }
+
     /// Preserve committed destination choices while removing departed rows from the begun
     /// Memory Jar or opponent discard round. Retain the same parent cursor and completion.
     pub(super) fn reconcile_begun_discard_departure(
@@ -117,7 +132,7 @@ impl GameEngine {
             return Ok(false);
         };
         if !is_memory_jar_discard_replacement(stack)
-            && !self.begun_opponent_discard_round(
+            && !self.begun_player_set_discard_round(
                 pending,
                 self.state.pending_replacement_event.as_ref(),
             )
@@ -158,6 +173,9 @@ impl GameEngine {
             round
                 .public_reveals
                 .retain(|reveal| live_players.contains(&reveal.zone_owner_player_id));
+        }
+        if let crate::state::DiscardCompletion::WithSacrifice(sacrifice) = &mut batch.completion {
+            self.retire_stale_sacrifice_choices(sacrifice);
         }
         self.state.pending_resolution = None;
         let resumed = self.continue_discard_batch(stack, *batch)?;
@@ -298,8 +316,27 @@ impl GameEngine {
     /// destination zone's contents.
     pub(super) fn fire_discard_batches(
         &mut self,
-        mut receipts: Vec<(PlayerId, Vec<DiscardReceipt>)>,
+        receipts: Vec<(PlayerId, Vec<DiscardReceipt>)>,
         out: &mut Vec<rv1::RuledEvent>,
+    ) -> Vec<DiscardBatch> {
+        let batches = self.discard_batches(receipts);
+        if !batches.is_empty() {
+            self.fire_triggers(
+                &batches
+                    .iter()
+                    .cloned()
+                    .map(GameEvent::Discarded)
+                    .collect::<Vec<_>>(),
+                out,
+            );
+        }
+        batches
+    }
+
+    /// One batch per discarding player, with what observers may know about each card.
+    pub(super) fn discard_batches(
+        &self,
+        mut receipts: Vec<(PlayerId, Vec<DiscardReceipt>)>,
     ) -> Vec<DiscardBatch> {
         // CR 603.10: capture the destination object's color after the whole discard event and
         // before dispatch. An unrevealed hidden destination has undefined characteristics
@@ -333,23 +370,12 @@ impl GameEngine {
                     .flatten();
             }
         }
-        let batches = receipts
+        receipts
             .into_iter()
             .filter_map(|(player, cards)| {
                 (!cards.is_empty()).then_some(DiscardBatch { player, cards })
             })
-            .collect::<Vec<_>>();
-        if !batches.is_empty() {
-            self.fire_triggers(
-                &batches
-                    .iter()
-                    .cloned()
-                    .map(GameEvent::Discarded)
-                    .collect::<Vec<_>>(),
-                out,
-            );
-        }
-        batches
+            .collect()
     }
 }
 
@@ -661,6 +687,19 @@ impl GameEngine {
             return Err(EngineError::Illegal("discard batch became stale"));
         }
         let mut events = Vec::new();
+        // The sacrificed permanents leave in the same event, so read them and the observers first.
+        let simultaneous_sacrifice = match &mut batch.completion {
+            crate::state::DiscardCompletion::WithSacrifice(sacrifice) => {
+                self.retire_stale_sacrifice_choices(sacrifice);
+                let cohort = sacrifice
+                    .accepted
+                    .iter()
+                    .map(|selection| selection.object_id)
+                    .collect::<Vec<_>>();
+                Some((self.prepare_sacrifice(&cohort)?, sacrifice.outcomes()))
+            }
+            _ => None,
+        };
         let mut result = CardResultCohort::default();
         let mut discard_receipts: Vec<(PlayerId, Vec<DiscardReceipt>)> = Vec::new();
         let mut typed_cards = Vec::new();
@@ -718,6 +757,21 @@ impl GameEngine {
                 library.retain(|other| other != oid);
                 library.push_front(*oid);
             }
+        }
+        if let Some((prepared, outcomes)) = simultaneous_sacrifice {
+            // The bound card cohort holds the sacrificed permanents; the outcomes cover both.
+            let mut results =
+                OperationResults::from_value(crate::state::ProgramValue::PlayerOutcomes(outcomes));
+            if self.commit_prepared_sacrifice(
+                stack.clone(),
+                prepared,
+                discard_receipts,
+                &mut results,
+                &mut events,
+            )? {
+                return Ok(finish_with_events(self, events));
+            }
+            return self.resume_parked_stack_with_completion(stack, results, events);
         }
         // Keep the per-player semantic discard batches in commit order, and publish them only
         // after every replacement destination and any chosen library order are committed.

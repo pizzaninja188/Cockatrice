@@ -131,7 +131,7 @@ impl GameEngine {
         }
     }
 
-    fn zone_generation(&self, object_id: ObjectId) -> u64 {
+    pub(in crate::engine) fn zone_generation(&self, object_id: ObjectId) -> u64 {
         self.state
             .zone_change_generation
             .get(&object_id)

@@ -27223,6 +27223,17 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             "ChooseAndSacrifice(players: Controller, filter: (kind: AnyPermanent){rest})"
         ))
     };
+    let either = |rest: &str| {
+        sorcery(&format!(
+            "ChooseAndSacrifice(players: EachOpponent, filter: (kind: AnyPermanent), or_discard: true, {rest})"
+        ))
+    };
+    let outcomes = |producer: &str, consumer: &str| {
+        program(&format!(
+            r#"(id: "ask", bind: ["cards", "outcomes"], kind: Perform({producer})),
+            (id: "then", input: Some("outcomes"), kind: Perform({consumer}))"#
+        ))
+    };
     let counters = |also: &str| {
         fixed(&format!(
             "EntersWithCounters(counter: PlusOnePlusOne, amount: 1, also: [{also}])"
@@ -27231,7 +27242,7 @@ fn plot_cohort_shapes_reject_their_near_misses() {
     let shuffle = r#"(id: "shuffle", bind: ["shufflers"], kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),"#;
     let draw = |input: &str, count: &str| {
         program(&format!(
-            r#"{shuffle} (id: "draw", {input} kind: Perform(Draw(who: ProgramInputPlayers, count: {count})))"#
+            r#"{shuffle} (id: "draw", {input} kind: Perform(Draw(who: ProgramInputPlayers(Did), count: {count})))"#
         ))
     };
     let token = |bind: &str, input: &str| {
@@ -27259,6 +27270,23 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             "divisor",
         ),
         (sacrifice(", optional: true"), sacrifice(""), "any number must be optional"),
+        (
+            either("count: 1, optional: true"), either("count: 1"), "or_discard requires an optional"),
+        (
+            either("count: 1, optional: true"), either("count: 2, optional: true"), "or_discard requires an optional"),
+        (
+            outcomes("Discard(who: Controller, quantity: Exact(1))", "LoseLife(amount: Fixed(3), who: ProgramInputPlayers(CouldNot))"),
+            outcomes("Discard(who: Controller, quantity: OptionalExact(1))", "LoseLife(amount: Fixed(3), who: ProgramInputPlayers(CouldNot))"),
+            "only for an exact quantity"),
+        (
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "Discard(who: ProgramInputPlayers(CouldNot), quantity: Exact(1))"),
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "Discard(who: ProgramInputPlayers(CouldNot), quantity: All)"),
+            "does not accept an input result"),
+        (
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "DamagePlayer(amount: 2, who: ProgramInputPlayers(DidNot))"),
+            // A spell has no power of its own.
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "DamagePlayer(amount: Count(SourcePower), who: ProgramInputPlayers(DidNot))"),
+            "source"),
         (
             counters("(counter: Keyword(Lifelink), amount: 1)"),
             counters("(counter: PlusOnePlusOne, amount: 1)"), "names each counter kind once"),
@@ -27291,7 +27319,7 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             draw("", "7"), "explicitly bound input result"),
         (
             sorcery("Draw(who: Controller, count: 7)"),
-            sorcery("Draw(who: ProgramInputPlayers, count: 7)"), "ProgramInputPlayers requires an explicit typed Program input"),
+            sorcery("Draw(who: ProgramInputPlayers(Did), count: 7)"), "ProgramInputPlayers requires an explicit typed Program input"),
         (
             token(r#"bind: ["made"],"#, r#"input: Some("made"),"#),
             token(r#"bind: ["made"],"#, ""), "explicitly bound input result"),

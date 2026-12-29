@@ -1353,6 +1353,13 @@ declines. Omit `count` for "sacrifice any number", which requires `optional: tru
 receipt. The flag defaults to `false` and is serialized only when set, so existing mandatory
 definitions keep their shape.
 
+`or_discard: true` makes that "may sacrifice a permanent of their choice or discard a card" (Osseous
+Sticktwister). It requires `optional: true`, `count: 1` and no `restriction`. Each recipient in turn
+order chooses to sacrifice, to discard or neither, sees only what they can do, and is skipped when
+they can do nothing. The action is public and the card stays hidden until all chosen sacrifices and
+discards happen as one event. The first binding holds only the sacrificed permanents, so read who
+acted from the `PlayerOutcomes` second binding.
+
 "Target opponent sacrifices ... of their choice" is `players: TargetedPlayer(group_index: 0, kind:
 OpponentPlayer)`, bound to that effect's own target group. `count` is any `Amount` and may read that
 player's permanents, so "half the creatures they control, rounded up" is `DivideRoundedDown` over an
@@ -2335,14 +2342,39 @@ seven cards" is one instruction and its draw (Step Between Worlds):
 ```ron
 (id: "shuffle", bind: ["shufflers"],
   kind: Perform(ShuffleHandAndGraveyardIntoLibrary(who: EachPlayer, optional: true))),
-(id: "draw", input: Some("shufflers"), kind: Perform(Draw(who: ProgramInputPlayers, count: 7))),
+(id: "draw", input: Some("shufflers"), kind: Perform(Draw(who: ProgramInputPlayers(Did), count: 7))),
 (id: "exile", kind: Perform(ExileResolvingSpell)),
 ```
 
 Players answer in turn order before any card moves (CR 101.4), then all chosen cards move together.
 A player with an empty hand and graveyard may still shuffle, and so draws. Hand cards stay hidden.
-`who` is `Controller` or `EachPlayer`; `ProgramInputPlayers` works only on such a draw.
+`who` is `Controller` or `EachPlayer`. The binding is a `PlayerOutcomes` receipt (next section).
 `ExileResolvingSpell` must be a top-level instruction of the program.
+
+### Players who did, didn't or can't
+
+`PlayerOutcomes` records, for each player one instruction asked, whether they acted and whether they
+could follow all of it. `ShuffleHandAndGraveyardIntoLibrary` publishes it as its only result;
+`ChooseAndSacrifice` and `Discard(quantity: Exact(..))` publish it as an optional second result.
+`ProgramInputPlayers(..)` then picks the players for a `Draw` with a fixed count, a `LoseLife` with a
+fixed amount, a `Discard` with an exact quantity, or a `DamagePlayer`:
+
+- `Did`: "each player who does". They took at least part of the action.
+- `DidNot`: "each opponent who didn't". They declined or were unable to.
+- `CouldNot`: "each opponent who can't". They lacked the cards or permanents for the whole
+  instruction (CR 609.3); a player who could but declined is not included.
+
+Entropic Battlecruiser, "each opponent discards a card. Each opponent who can't loses 3 life":
+
+```ron
+(id: "discard", bind: ["discarded", "outcomes"],
+  kind: Perform(Discard(who: EachOpponent, quantity: Exact(1)))),
+(id: "lose", input: Some("outcomes"),
+  kind: Perform(LoseLife(amount: Fixed(3), who: ProgramInputPlayers(CouldNot)))),
+```
+
+A discard moved to the library or to exile by a replacement still counts as discarding. In an
+ability, the `DamagePlayer` amount may also be `Count(SourcePower)` (Osseous Sticktwister).
 
 ### Entering as a copy
 

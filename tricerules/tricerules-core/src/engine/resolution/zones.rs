@@ -495,6 +495,24 @@ pub(super) fn discard(
         tricerules_card_model::primitives::DiscardQuantity::OptionalExact(_)
     );
     let recipients = player_recipients(cx, who);
+    // CR 609.3: hand sizes settle the outcome of a mandatory discard before anyone chooses. The
+    // replacement of a discard's destination does not undo it (CR 701.9c).
+    if let tricerules_card_model::primitives::DiscardQuantity::Exact(count) = &quantity {
+        let outcomes = recipients
+            .iter()
+            .filter_map(|&player| {
+                let index = cx.engine.state.player_idx(player)?;
+                let hand = cx.engine.state.players[index].hand.len();
+                Some(crate::state::PlayerOutcome {
+                    player,
+                    acted: hand > 0,
+                    able: hand >= *count as usize,
+                })
+            })
+            .collect();
+        cx.effect_result
+            .set(crate::state::ProgramValue::PlayerOutcomes(outcomes));
+    }
     let mut choices = Vec::new();
     for player in recipients {
         let Some(player_index) = cx.engine.state.player_idx(player) else {
@@ -589,20 +607,21 @@ pub(super) fn discard(
     }
     if choices.is_empty() {
         if cx.program_state.is_some() && cx.effect_result.discard_result().is_none() {
-            *cx.effect_result = crate::state::OperationResults::from_value(
-                crate::state::ProgramValue::DiscardResult(crate::state::ProgramDiscardResult {
-                    outcome: if optional_exact {
-                        // No eligible recipient means the optional payment cannot be made. Keep
-                        // it distinct from a completed mandatory discard, and never substitute a
-                        // controller or another player for an empty rules-defined player set.
-                        tricerules_card_model::DiscardResultOutcome::Unpayable
-                    } else {
-                        tricerules_card_model::DiscardResultOutcome::Performed
+            cx.effect_result
+                .set(crate::state::ProgramValue::DiscardResult(
+                    crate::state::ProgramDiscardResult {
+                        outcome: if optional_exact {
+                            // No eligible recipient means the optional payment cannot be made. Keep
+                            // it distinct from a completed mandatory discard, and never substitute a
+                            // controller or another player for an empty rules-defined player set.
+                            tricerules_card_model::DiscardResultOutcome::Unpayable
+                        } else {
+                            tricerules_card_model::DiscardResultOutcome::Performed
+                        },
+                        batches: Vec::new(),
+                        cards: Vec::new(),
                     },
-                    batches: Vec::new(),
-                    cards: Vec::new(),
-                }),
-            );
+                ));
         }
         return Ok(EffectOutcome::Continue);
     }

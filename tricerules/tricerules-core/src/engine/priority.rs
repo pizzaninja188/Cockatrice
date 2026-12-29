@@ -143,7 +143,7 @@ impl GameEngine {
                 {
                     is_departed(stack).then(|| stack.clone())
                 }
-                _ if self.begun_opponent_discard_round(
+                _ if self.begun_player_set_discard_round(
                     pending,
                     self.state.pending_replacement_event.as_ref(),
                 ) =>
@@ -281,7 +281,13 @@ impl GameEngine {
             .and_then(|batch| batch.suspended_resolution.as_ref().map(|pending|
                 (pending, batch.suspended_replacement_event.as_ref())))
             .and_then(|(pending, replacement)| {
-                if self.begun_opponent_discard_round(pending, replacement) {
+                if self.begun_player_set_discard_round(pending, replacement)
+                    || matches!(
+                        pending.continuation,
+                        ResolutionContinuation::PlayerSetSacrifice { .. }
+                    )
+                {
+                    // Restoring the saved choice retires departed players and asks the rest.
                     return None;
                 }
                 if is_begun_proliferate_observer_continuation(pending, replacement) {

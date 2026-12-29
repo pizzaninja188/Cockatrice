@@ -536,8 +536,9 @@ pub enum ResultType {
     /// nonzero damage to, after replacement and prevention (CR 120.3, 615). Players dealt damage
     /// are not members. A completed empty receipt is distinct from an unwritten slot.
     DamagedPermanents,
-    /// The players who performed one "each player may" instruction ("each player who does").
-    PlayerCohort,
+    /// What each player asked by one per-player instruction did, for a following "each player who
+    /// does", "who didn't" or "who can't".
+    PlayerOutcomes,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -3465,6 +3466,13 @@ fn validate_performed_discard(producer: &CompiledInstruction) -> Result<(), Stri
         return Ok(());
     };
     match effect.as_ref() {
+        // The sacrifice cohort says nothing about a player who discarded instead.
+        SpellEffectKind::ChooseAndSacrifice {
+            or_discard: true, ..
+        } => Err(
+            "CreateReflexiveTrigger(when: Performed) cannot read a sacrifice that offers a discard instead"
+                .into(),
+        ),
         SpellEffectKind::Discard { quantity, .. }
             if !matches!(
                 quantity,
@@ -4554,7 +4562,7 @@ fn join_result_types(left: &ResultType, right: &ResultType) -> Option<ResultType
         (ResultType::Count(a), ResultType::Count(b)) if a == b => ResultType::Count(*a),
         (ResultType::CardPartition, ResultType::CardPartition) => ResultType::CardPartition,
         (ResultType::TokenCopyBatch, ResultType::TokenCopyBatch) => ResultType::TokenCopyBatch,
-        (ResultType::PlayerCohort, ResultType::PlayerCohort) => ResultType::PlayerCohort,
+        (ResultType::PlayerOutcomes, ResultType::PlayerOutcomes) => ResultType::PlayerOutcomes,
         (ResultType::DamagedPermanents, ResultType::DamagedPermanents) => {
             ResultType::DamagedPermanents
         }
@@ -5091,8 +5099,8 @@ fn compile_operation(
                 }])
             }
             SpellEffectKind::Draw { who, count } => {
-                if *who == PlayerRecipient::ProgramInputPlayers {
-                    dependency.require(&|actual| matches!(actual, ResultType::PlayerCohort))?;
+                if matches!(who, PlayerRecipient::ProgramInputPlayers(_)) {
+                    dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
                     if !matches!(count, Amount::Fixed(_)) {
                         return Err("a ProgramInputPlayers Draw requires a fixed count".into());
                     }
@@ -5326,6 +5334,15 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
+            // "Each opponent who can't loses 3 life" (Entropic Battlecruiser).
+            SpellEffectKind::LoseLife {
+                amount: LifeAmount::Fixed(_),
+                who: PlayerRecipient::ProgramInputPlayers(_),
+            } => {
+                dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::LoseLife { amount, who }
                 if matches!(amount, LifeAmount::Fixed(_))
                     && (*who == PlayerRecipient::EachOpponent
@@ -5545,25 +5562,44 @@ fn compile_operation(
                         "Discard by a targeted player",
                     )?;
                 }
-                if !player_set_discard && !spell_each_player_discard && !targeted_discard {
+                // "Each opponent who can't discards a card" (Momentum Breaker).
+                let outcome_discard = matches!(who, PlayerRecipient::ProgramInputPlayers(_))
+                    && matches!(quantity, super::DiscardQuantity::Exact(_));
+                if outcome_discard {
+                    dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                }
+                if !player_set_discard
+                    && !spell_each_player_discard
+                    && !targeted_discard
+                    && !outcome_discard
+                {
                     validate_program_recipient(*who, context, "Discard recipient")?;
                 }
                 let optional_payment = matches!(quantity, super::DiscardQuantity::OptionalExact(_));
-                Ok(vec![ResultType::DiscardResult {
+                let mut results = vec![ResultType::DiscardResult {
                     who: *who,
                     cardinality: Cardinality {
                         min: 0,
                         // Player-set recipients contribute one choice per applicable player to a
                         // combined typed cohort, so the per-player Exact(1) count is not an
                         // aggregate upper bound.
-                        max: if player_set_discard {
+                        max: if player_set_discard || outcome_discard {
                             None
                         } else {
                             discard_upper_bound(quantity)
                         },
                     },
                     optional_payment,
-                }])
+                }];
+                if result_bind_count >= 2 {
+                    if !matches!(quantity, super::DiscardQuantity::Exact(_)) {
+                        return Err(
+                            "Discard publishes player outcomes only for an exact quantity".into(),
+                        );
+                    }
+                    results.push(ResultType::PlayerOutcomes);
+                }
+                Ok(results)
             }
             SpellEffectKind::ChoosePermanents {
                 chooser,
@@ -5838,7 +5874,7 @@ fn compile_operation(
             }
             SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. } => {
                 effect.validate(context)?;
-                Ok(vec![ResultType::PlayerCohort])
+                Ok(vec![ResultType::PlayerOutcomes])
             }
             SpellEffectKind::ExileResolvingSpell if context == EffectContext::Spell => {
                 effect.validate(context)?;
@@ -6032,6 +6068,27 @@ fn compile_operation(
             } => {
                 dependency.require(&|actual| matches!(actual, ResultType::DamagedPermanents))?;
                 super::ExileInsteadSubject::validate_receipt_filter(filter)?;
+                Ok(Vec::new())
+            }
+            // "This creature deals damage equal to its power to each opponent who didn't"
+            // (Osseous Sticktwister). The input slot holds the players, so the amount is live.
+            SpellEffectKind::DamagePlayer {
+                amount,
+                who: PlayerRecipient::ProgramInputPlayers(_),
+            } => {
+                dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                effect.validate(context)?;
+                // An ability always has a source, read live or as it last existed (CR 608.2h).
+                let source_characteristic = matches!(
+                    amount,
+                    Amount::Count(CountExpression::ObjectCharacteristic {
+                        object: ConditionObjectRef::Source,
+                        ..
+                    })
+                );
+                if context != EffectContext::Ability || !source_characteristic {
+                    validate_program_live_amount("DamagePlayer amount", amount)?;
+                }
                 Ok(Vec::new())
             }
             SpellEffectKind::DamagePlayer {
@@ -6729,11 +6786,15 @@ fn compile_operation(
             // this way" reflexive consumers require.
             SpellEffectKind::ChooseAndSacrifice { players, .. } => {
                 effect.validate(context)?;
-                Ok(vec![ResultType::CardResultCohort {
+                let mut results = vec![ResultType::CardResultCohort {
                     action: CardResultAction::Sacrifice,
                     who: *players,
                     cardinality: Cardinality { min: 0, max: None },
-                }])
+                }];
+                if result_bind_count >= 2 {
+                    results.push(ResultType::PlayerOutcomes);
+                }
+                Ok(results)
             }
             SpellEffectKind::ApplyCombatRestriction {
                 scope: super::CombatRestrictionScope::CreatedTokens,
@@ -7389,7 +7450,7 @@ fn validate_program_draw_recipient(
     }
     if matches!(
         recipient,
-        PlayerRecipient::ProgramInputPlayers | PlayerRecipient::TargetedPlayer { .. }
+        PlayerRecipient::ProgramInputPlayers(_) | PlayerRecipient::TargetedPlayer { .. }
     ) {
         return Ok(());
     }

@@ -1080,7 +1080,7 @@ fn simple_player_recipients(
         PlayerRecipient::ControllerOfTargetGroup { .. }
         | PlayerRecipient::TargetedPlayer { .. }
         | PlayerRecipient::ProgramInputPlayer
-        | PlayerRecipient::ProgramInputPlayers
+        | PlayerRecipient::ProgramInputPlayers(_)
         | PlayerRecipient::DefendingPlayer
         | PlayerRecipient::EachOtherPlayerThanAffectedPlayer
         | PlayerRecipient::AttackingOpponentsOfDefendingPlayer => Vec::new(),
@@ -1245,13 +1245,14 @@ fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
             players.sort_by_key(|player| cx.engine.state.apnap_rank(*player));
             players
         }
-        PlayerRecipient::ProgramInputPlayers => match cx
+        PlayerRecipient::ProgramInputPlayers(filter) => match cx
             .previous_effect_result
-            .value(|value| matches!(value, crate::state::ProgramValue::PlayerCohort(_)))
+            .value(|value| matches!(value, crate::state::ProgramValue::PlayerOutcomes(_)))
         {
-            Some(crate::state::ProgramValue::PlayerCohort(players)) => players
+            Some(crate::state::ProgramValue::PlayerOutcomes(outcomes)) => outcomes
                 .iter()
-                .copied()
+                .filter(|outcome| outcome.matches(filter))
+                .map(|outcome| outcome.player)
                 .filter(|player| {
                     cx.engine
                         .state
