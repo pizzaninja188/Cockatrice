@@ -1,0 +1,107 @@
+// Trystan, Callous Cultivator // Trystan, Penitent Culler. Both faces are 3/4, so the abilities
+// tell them apart. A copied token and an already transformed Trystan are in tests/scenario/issue_407_transforms_into.rs.
+[
+  (
+    name: "Trystan enters, mills three and gains life for an Elf card",
+    setup: [
+      Hand(card: "trystan,_callous_cultivator_trystan,_penitent_culler", name: "trystan"),
+      LibraryTop(card: "llanowar_elves"), LibraryTop(card: "shock"), LibraryTop(card: "opt"),
+    ],
+    play: [
+      Cast(card: "trystan"),
+      ResolveAll,
+      Expect([InZone("llanowar_elves", "Graveyard"), LibraryLost(0, 3), LibraryLost(1, 0), Life(0, 22), Life(1, 20), PowerToughness("trystan", 3, 4), Has("trystan", Deathtouch)]),
+    ],
+  ),
+  (
+    name: "no Elf card in your own graveyard gains no life",
+    setup: [
+      Hand(card: "trystan,_callous_cultivator_trystan,_penitent_culler", name: "trystan"),
+      Graveyard(card: "grizzly_bears"), Graveyard(card: "llanowar_elves", player: 1),
+    ],
+    play: [
+      Cast(card: "trystan"),
+      ResolveAll,
+      Expect([LibraryLost(0, 3), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "Trystan transforms back and forth in your first main phases",
+    setup: [
+      Battlefield(card: "trystan,_callous_cultivator_trystan,_penitent_culler", name: "trystan"),
+      Graveyard(card: "llanowar_elves"), Graveyard(card: "elvish_mystic"), Graveyard(card: "grizzly_bears"),
+    ],
+    play: [
+      AdvanceTo(1, "Main1"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Main1"),
+      Expect([StackSize(1), LibraryLost(0, 1)]),
+      Pass,
+      ChooseBranch(0),
+      Pay("{B}"),
+      // Only the back face's ability triggers.
+      Expect([StackSize(1)]),
+      Pass,
+      Expect([LibraryLost(0, 4)]),
+      ChooseBranch(0),
+      Rejected(Choose(["grizzly_bears"])),
+      Choose(["llanowar_elves"]),
+      Expect([InZone("llanowar_elves", "Exile"), Life(0, 20), Life(1, 18), StackSize(0), Has("trystan", Deathtouch)]),
+      AdvanceTo(0, "Main2"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Main1"),
+      Pass,
+      ChooseBranch(0),
+      Pay("{G}"),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      // Only the front face's ability triggers, and it finds the other Elf card.
+      Expect([LibraryLost(0, 8), Life(0, 22), Life(1, 18), InZone("elvish_mystic", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "paying and exiling are both optional",
+    setup: [
+      Battlefield(card: "trystan,_callous_cultivator_trystan,_penitent_culler", name: "trystan"),
+      Graveyard(card: "llanowar_elves"),
+    ],
+    play: [
+      AdvanceTo(0, "Main1"),
+      Pass,
+      Decline,
+      Expect([StackSize(0), LibraryLost(0, 1)]),
+      // Still the front face, so the next payment is {B}.
+      AdvanceTo(0, "Main2"),
+      AdvanceTo(0, "Main1"),
+      Pass,
+      ChooseBranch(0),
+      Pay("{B}"),
+      Pass,
+      Decline,
+      Expect([InZone("llanowar_elves", "Graveyard"), Life(1, 20), LibraryLost(0, 5)]),
+    ],
+  ),
+  (
+    name: "a transformed Trystan that is cast again enters with its front face up",
+    setup: [
+      Battlefield(card: "trystan,_callous_cultivator_trystan,_penitent_culler", name: "trystan"),
+      Hand(card: "unsummon"), Graveyard(card: "llanowar_elves"),
+    ],
+    play: [
+      AdvanceTo(0, "Main1"),
+      Pass,
+      ChooseBranch(0),
+      Pay("{B}"),
+      Pass,
+      Decline,
+      Cast(card: "unsummon", targets: [Object("trystan")]),
+      ResolveAll,
+      Cast(card: "trystan"),
+      Pass,
+      // One ability triggers, not one for each event it names.
+      Expect([StackSize(1), LibraryLost(0, 4)]),
+      ResolveAll,
+      Expect([LibraryLost(0, 7), Life(0, 22), Life(1, 20)]),
+    ],
+  ),
+]

@@ -466,13 +466,3 @@ fn issue_374_walltop_sentries_dies_with_a_lesson_card_gains_two() {
         "the opponent's Lesson card does not satisfy the controller's graveyard gate"
     );
 }
-
-#[test]
-fn issue_374_blocked_identities_are_not_registered() {
-    let registry = tricerules_cards::registry::global();
-    let name = "Trystan, Callous Cultivator // Trystan, Penitent Culler";
-    assert!(
-        registry.id_for_name(name).is_none(),
-        "{name} must stay fail-closed until its narrower blocker lands"
-    );
-}

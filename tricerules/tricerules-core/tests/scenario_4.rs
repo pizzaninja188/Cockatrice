@@ -1018,3 +1018,6 @@ mod issue_403_noncombat_damage;
 
 #[path = "scenario/issue_406_surveil_kept_count.rs"]
 mod issue_406_surveil_kept_count;
+
+#[path = "scenario/issue_407_transforms_into.rs"]
+mod issue_407_transforms_into;

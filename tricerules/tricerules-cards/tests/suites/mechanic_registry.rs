@@ -107,8 +107,6 @@ mod issue_370_graveyard_count_cost_reduction;
 mod issue_371_graveyard_count_tokens;
 #[path = "../issue_373_graveyard_count_resolution.rs"]
 mod issue_373_graveyard_count_resolution;
-#[path = "../issue_374_graveyard_condition_triggers.rs"]
-mod issue_374_graveyard_condition_triggers;
 #[path = "../issue_375_graveyard_return.rs"]
 mod issue_375_graveyard_return;
 #[path = "../issue_377_graveyard_static_conditions.rs"]
