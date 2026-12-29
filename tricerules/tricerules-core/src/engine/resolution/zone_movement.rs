@@ -118,19 +118,12 @@ pub(crate) fn move_object_to_zone(
     z: Zone,
     controller: Option<PlayerId>,
 ) -> Result<(), EngineError> {
-    if let Some(fact) = move_object_to_zone_with_entry_receipt(state, registry, oid, z, controller)?
-    {
-        state
-            .turn_history
-            .current
-            .permanent_cards_entered_graveyard
-            .push(fact);
+    if let Some(prepared) = prepare_zone_move(state, registry, oid, z, controller)? {
+        commit_zone_move(state, registry, prepared)?;
     }
     Ok(())
 }
 
-/// Ordinary moves commit the returned history receipt immediately. The sole exception is
-/// early custom-resolution bookkeeping, whose receipt belongs to the resolution completion.
 /// Record source qualities without inventing a zone change (also used by CR 800.4a removal).
 pub(in crate::engine) fn record_last_known_characteristics(
     state: &mut GameState,
@@ -586,24 +579,13 @@ pub(in crate::engine) fn prepare_zone_move(
     }))
 }
 
-fn move_object_to_zone_with_entry_receipt(
-    state: &mut GameState,
-    registry: &'static CardRegistry,
-    oid: ObjectId,
-    z: Zone,
-    controller: Option<PlayerId>,
-) -> Result<Option<crate::state::PermanentHistoryFact>, EngineError> {
-    let Some(prepared) = prepare_zone_move(state, registry, oid, z, controller)? else {
-        return Ok(None);
-    };
-    commit_zone_move(state, registry, prepared)
-}
-
+/// The single commit point of every zone move, so it also records graveyard entries: no caller can
+/// forget to.
 pub(in crate::engine) fn commit_zone_move(
     state: &mut GameState,
     registry: &'static CardRegistry,
     prepared: PreparedZoneMove,
-) -> Result<Option<crate::state::PermanentHistoryFact>, EngineError> {
+) -> Result<(), EngineError> {
     let PreparedZoneMove {
         oid,
         owner,
@@ -911,27 +893,30 @@ pub(in crate::engine) fn commit_zone_move(
     if z == Zone::Graveyard {
         super::super::continuous::emit_graveyard_static_abilities(state, registry, oid);
     }
-    Ok((old_zone != Some(Zone::Graveyard))
-        .then(|| super::super::history::graveyard_entry_fact(state, registry, oid))
-        .flatten())
+    if let Some(origin) = old_zone.filter(|origin| *origin != Zone::Graveyard) {
+        if let Some(entry) =
+            super::super::history::graveyard_entry_fact(state, registry, oid, origin)
+        {
+            state
+                .turn_history
+                .current
+                .cards_entered_graveyard
+                .push(entry);
+        }
+    }
+    Ok(())
 }
 
-/// Commit one move prepared toward a graveyard, recording its graveyard-entry history. Returns
-/// whether the object actually reached a graveyard, which is false when a replacement exiled it
-/// (CR 614.6) and so it did not die (CR 700.4).
+/// Commit one move prepared toward a graveyard. Returns whether the object actually
+/// reached a graveyard, which is false when a replacement exiled it (CR 614.6) and so it did not
+/// die (CR 700.4).
 pub(in crate::engine) fn commit_prepared_graveyard_move(
     state: &mut GameState,
     registry: &'static CardRegistry,
     movement: PreparedZoneMove,
 ) -> Result<bool, EngineError> {
     let object_id = movement.object_id();
-    if let Some(fact) = commit_zone_move(state, registry, movement)? {
-        state
-            .turn_history
-            .current
-            .permanent_cards_entered_graveyard
-            .push(fact);
-    }
+    commit_zone_move(state, registry, movement)?;
     Ok(state
         .objects
         .get(&object_id)

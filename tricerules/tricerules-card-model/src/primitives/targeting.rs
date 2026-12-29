@@ -2379,6 +2379,12 @@ pub struct GraveyardFilter {
     /// Only supported by `WhenSelfDies` and per-object battlefield departure triggers.
     #[serde(default, skip_serializing_if = "is_false")]
     pub mana_value_less_than_trigger_object: bool,
+    /// The card was put into the graveyard this turn from one of these zones. Night Nurse asks for
+    /// `Any` ("from anywhere"); Samwise the Stouthearted for `OneOf([Battlefield])`. It reads the
+    /// exact object the move made (CR 400.7), so a card that left and came back answers for its
+    /// latest entry only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entered_this_turn_from: Option<super::EventZoneSet>,
 }
 
 impl GraveyardFilter {
@@ -2390,6 +2396,9 @@ impl GraveyardFilter {
                 .any(|excluded| *excluded != TargetObjectExclusion::Source)
         {
             return Err("graveyard filter requires unique Source exclusions".into());
+        }
+        if let Some(origins) = &self.entered_this_turn_from {
+            origins.validate()?;
         }
         self.card.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
     }

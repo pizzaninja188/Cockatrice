@@ -15,10 +15,10 @@ use crate::common;
 use common::FaceExpectation;
 use tricerules_cards::primitives::{
     Amount, CardTypeFilter, CombatRole, DiscardQuantity, EffectSubject, EntersTappedAffected,
-    EventZone, LibraryPartitionKind, ObjectFilter, PermanentEventFilter, PermanentTypeFilter,
-    PlayerRecipient, ResolutionCost, SpellCastFilter, SpellCostModifier, SpellEffectKind,
-    StaticAbilityDef, TargetKind, TargetMatchFilter, TargetingSourceFilter, TriggerCondition,
-    ZoneEventCardinality, ZoneEventDestination,
+    EventZone, EventZoneSet, LibraryPartitionKind, ObjectFilter, PermanentEventFilter,
+    PermanentTypeFilter, PlayerRecipient, ResolutionCost, SpellCastFilter, SpellCostModifier,
+    SpellEffectKind, StaticAbilityDef, TargetKind, TargetMatchFilter, TargetingSourceFilter,
+    TriggerCondition, ZoneEventCardinality,
 };
 use tricerules_cards::{
     AbilityCost, AbilityPresentation, CastTriggerPlayer, Keyword, Layout, ManaAmount, ManaCost,
@@ -634,7 +634,7 @@ fn issue_453_etb_triggers_keep_exact_shapes() {
                 ]),
                 ..PermanentEventFilter::default()
             },
-            destination: ZoneEventDestination::OneOf(vec![EventZone::Graveyard]),
+            destination: EventZoneSet::OneOf(vec![EventZone::Graveyard]),
             cardinality: ZoneEventCardinality::EachObject,
         }
     );

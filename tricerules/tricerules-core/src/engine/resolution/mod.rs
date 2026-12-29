@@ -10109,7 +10109,7 @@ mod attached_subject_tests {
                     .state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard
+                    .cards_entered_graveyard
                     .is_empty(),
                 "an unfinished resolution has no graveyard entry"
             );
@@ -10152,8 +10152,8 @@ mod attached_subject_tests {
                     .state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard
-                    .len(),
+                    .permanent_cards_entered_graveyard()
+                    .count(),
                 1
             );
             assert!(engine.apply_scenario_command(0, &command).is_err());
@@ -10162,8 +10162,8 @@ mod attached_subject_tests {
                     .state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard
-                    .len(),
+                    .permanent_cards_entered_graveyard()
+                    .count(),
                 1
             );
         }
@@ -10231,8 +10231,8 @@ mod attached_subject_tests {
                 .state
                 .turn_history
                 .current
-                .permanent_cards_entered_graveyard
-                .len(),
+                .permanent_cards_entered_graveyard()
+                .count(),
             2
         );
         let discard = engine.state.players[0].hand[0];
@@ -10249,8 +10249,8 @@ mod attached_subject_tests {
                 .state
                 .turn_history
                 .current
-                .permanent_cards_entered_graveyard
-                .len(),
+                .permanent_cards_entered_graveyard()
+                .count(),
             3
         );
         let history = engine.state.turn_history.clone();
@@ -10286,8 +10286,8 @@ mod attached_subject_tests {
                     .state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard
-                    .len(),
+                    .permanent_cards_entered_graveyard()
+                    .count(),
                 count,
                 "{card}: {method:?}"
             );
@@ -10351,14 +10351,13 @@ mod attached_subject_tests {
             facts[1].types.iter().any(|kind| kind == "Artifact"),
             "the granting source left in the same instruction"
         );
-        assert!(!engine
-            .state
-            .turn_history
-            .current
-            .permanent_cards_entered_graveyard[1]
-            .types
-            .iter()
-            .any(|kind| kind == "Artifact"));
+        assert!(
+            !engine.state.turn_history.current.cards_entered_graveyard[1]
+                .card
+                .types
+                .iter()
+                .any(|kind| kind == "Artifact")
+        );
     }
 
     #[test]

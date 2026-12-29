@@ -233,8 +233,8 @@ fn issue_166_cast_history_replays_accepted_commands_and_rolls_at_turn_boundary()
         e.state
             .turn_history
             .current
-            .permanent_cards_entered_graveyard
-            .len(),
+            .permanent_cards_entered_graveyard()
+            .count(),
         1
     );
     let index = hand_index_for_card(&e, 0, "thunder_salvo");
@@ -288,7 +288,7 @@ fn issue_166_cast_history_replays_accepted_commands_and_rolls_at_turn_boundary()
         .state
         .turn_history
         .current
-        .permanent_cards_entered_graveyard
+        .cards_entered_graveyard
         .is_empty());
     assert_eq!(
         e.state.turn_history.previous.permanents_sacrificed,
@@ -299,8 +299,8 @@ fn issue_166_cast_history_replays_accepted_commands_and_rolls_at_turn_boundary()
         .state
         .turn_history
         .previous
-        .permanent_cards_entered_graveyard
-        .starts_with(&finished.permanent_cards_entered_graveyard));
+        .cards_entered_graveyard
+        .starts_with(&finished.cards_entered_graveyard));
     assert_eq!(
         e.state.turn_history.previous.spell_casts,
         finished.spell_casts

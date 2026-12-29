@@ -162,7 +162,7 @@ fn preparation_x_cast_consumes_designation_and_resolves_without_moving_source() 
             .state
             .turn_history
             .current
-            .permanent_cards_entered_graveyard
+            .cards_entered_graveyard
             .is_empty(),
         "a spell copy is not a permanent card entering a graveyard"
     );

@@ -3,9 +3,10 @@
 
 use super::presentation::card_type_label;
 use super::{
-    Color, CombatRole, GraveyardFilter, GraveyardOwner, ObjectFilter, PowerComparison,
-    StackSpellFilter, TargetBinding, TargetChooser, TargetController, TargetGroupDef, TargetKind,
-    TargetObjectExclusion, TargetOwner, TargetRole, UnpaidTargets, ZoneCardFilter,
+    Color, CombatRole, EventZone, EventZoneSet, GraveyardFilter, GraveyardOwner, ObjectFilter,
+    PowerComparison, StackSpellFilter, TargetBinding, TargetChooser, TargetController,
+    TargetGroupDef, TargetKind, TargetObjectExclusion, TargetOwner, TargetRole, UnpaidTargets,
+    ZoneCardFilter,
 };
 use std::borrow::Cow;
 
@@ -592,6 +593,7 @@ fn graveyard(filter: &GraveyardFilter, plural: bool, same_graveyard: bool) -> Op
         owner,
         card,
         mana_value_less_than_trigger_object,
+        entered_this_turn_from,
     } = filter;
     let location = match (owner, same_graveyard, plural) {
         (GraveyardOwner::Controller, _, _) => "from your graveyard",
@@ -613,8 +615,32 @@ fn graveyard(filter: &GraveyardFilter, plural: bool, same_graveyard: bool) -> Op
     if *mana_value_less_than_trigger_object {
         phrase.add("with mana value lower than the permanent that left the battlefield");
     }
+    if let Some(origins) = entered_this_turn_from {
+        phrase.add(format!(
+            "that {} put there from {} this turn",
+            if plural { "were" } else { "was" },
+            entry_origin(origins)?
+        ));
+    }
     phrase.excludes_source = excluded_objects.contains(&TargetObjectExclusion::Source);
     Some(phrase)
+}
+
+/// Lists of several zones have no reviewed wording, so their card authors its own prompt.
+fn entry_origin(origins: &EventZoneSet) -> Option<String> {
+    let zone = |zones: &[EventZone]| match zones {
+        [EventZone::Battlefield] => Some("the battlefield"),
+        [EventZone::Library] => Some("a library"),
+        [EventZone::Hand] => Some("a hand"),
+        _ => None,
+    };
+    match origins {
+        EventZoneSet::Any => Some("anywhere".into()),
+        EventZoneSet::OneOf(zones) => zone(zones).map(Into::into),
+        EventZoneSet::Except(zones) => {
+            zone(zones).map(|zone| format!("anywhere other than {zone}"))
+        }
+    }
 }
 
 fn constrained_prompt(

@@ -101,19 +101,21 @@ pub enum EventZone {
     Command,
 }
 
+/// Which zones satisfy one end of a zone change: a departure trigger's destination, or the origin a
+/// [`GraveyardFilter`](super::GraveyardFilter) asks of a card that reached a graveyard this turn.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum ZoneEventDestination {
+pub enum EventZoneSet {
     #[default]
     Any,
     OneOf(Vec<EventZone>),
     Except(Vec<EventZone>),
 }
 
-impl ZoneEventDestination {
-    fn validate(&self) -> Result<(), String> {
+impl EventZoneSet {
+    pub(crate) fn validate(&self) -> Result<(), String> {
         match self {
             Self::OneOf(zones) | Self::Except(zones) if zones.is_empty() => {
-                Err("zone event destination list cannot be empty".into())
+                Err("event zone list cannot be empty".into())
             }
             _ => Ok(()),
         }
@@ -1727,7 +1729,7 @@ pub enum TriggerCondition {
         #[serde(default)]
         filter: super::PermanentEventFilter,
         #[serde(default)]
-        destination: ZoneEventDestination,
+        destination: EventZoneSet,
         #[serde(default)]
         cardinality: ZoneEventCardinality,
     },

@@ -1069,11 +1069,10 @@ impl CharacteristicsEvaluator<'_> {
                 permanent_type,
             } => Some(i64::from(super::history::permanent_history_count(
                 self.state,
-                &self
-                    .state
+                self.state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard,
+                    .permanent_cards_entered_graveyard(),
                 *players,
                 *permanent_type,
                 controller,

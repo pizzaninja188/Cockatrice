@@ -610,3 +610,41 @@ fn issue_524_color_leaves_match_current_graveyard_colors() {
         );
     }
 }
+
+/// CR 400.7: the entry belongs to the exact object the move made, whatever kind of card it is.
+#[test]
+fn issue_397_graveyard_entry_origin_follows_the_latest_entry_this_turn() {
+    let mut engine = fixture();
+    let card = object(&engine, "grizzly_bears");
+    let legal = |engine: &GameEngine| {
+        ["Any", "OneOf([Battlefield])", "Except([Battlefield])"].map(|origins| {
+            graveyard_target_legal(
+                engine,
+                &graveyard_filter(&format!("(entered_this_turn_from: Some({origins}))")),
+                card,
+                0,
+                &TargetSourceIdentity::current(engine, u32::MAX),
+                TriggerContext::default(),
+            )
+        })
+    };
+    let put = |engine: &mut GameEngine, zone| {
+        move_object_to_zone(&mut engine.state, engine.registry, card, zone, None).unwrap();
+    };
+    put(&mut engine, Zone::Battlefield);
+    put(&mut engine, Zone::Graveyard);
+    assert_eq!(legal(&engine), [true, true, false]);
+    put(&mut engine, Zone::Library);
+    put(&mut engine, Zone::Graveyard);
+    assert_eq!(legal(&engine), [true, false, true]);
+    engine.state.turn_history.finish_turn();
+    assert_eq!(legal(&engine), [false; 3]);
+
+    // An instant card counts too, though it is not a permanent card and nobody descended.
+    put(&mut engine, Zone::Hand);
+    engine.state.objects.get_mut(&card).unwrap().card_id = "lightning_bolt".into();
+    put(&mut engine, Zone::Graveyard);
+    assert_eq!(legal(&engine), [true, false, true]);
+    let history = &engine.state.turn_history.current;
+    assert_eq!(history.permanent_cards_entered_graveyard().count(), 0);
+}

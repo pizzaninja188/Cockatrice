@@ -4755,6 +4755,38 @@ fn trigger_object_copy_is_trigger_context_scoped() {
 }
 
 #[test]
+fn graveyard_entry_origins_are_validated_and_named_in_the_prompt() {
+    let prompt = |origins: &str, max: u32| {
+        let effects: Vec<super::SpellEffectKind> = ron::from_str(&format!(
+            "[MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature))), \
+             entered_this_turn_from: Some({origins})), destination: Hand)]"
+        ))
+        .unwrap();
+        effects[0].validate(super::EffectContext::Spell)?;
+        let targeting: super::TargetingDef = ron::from_str(&format!(
+            "(groups: [(min: 1, max: {max}, prompt: \"\", effect_indices: [0])])"
+        ))
+        .unwrap();
+        super::TargetSchema::compile(&effects, Some(&targeting))
+            .map(|schema| schema.groups[0].prompt.to_string())
+    };
+    assert_eq!(
+        prompt("Any", 1).unwrap(),
+        "Choose target creature card from your graveyard that was put there from anywhere this turn"
+    );
+    assert!(prompt("OneOf([Battlefield])", 2)
+        .unwrap()
+        .ends_with("that were put there from the battlefield this turn"));
+    assert!(prompt("Except([Battlefield])", 1)
+        .unwrap()
+        .ends_with("that was put there from anywhere other than the battlefield this turn"));
+    assert!(prompt("OneOf([Hand, Library])", 1)
+        .unwrap_err()
+        .contains("explicit prompt"));
+    assert!(prompt("OneOf([])", 1).unwrap_err().contains("empty"));
+}
+
+#[test]
 fn graveyard_trigger_object_mana_value_predicate_is_context_scoped() {
     let default_filter = ron::to_string(&super::GraveyardFilter::default()).unwrap();
     assert!(

@@ -628,6 +628,23 @@ pub(super) fn graveyard_target_legal(
     ) {
         return false;
     }
+    if let Some(origins) = &filter.entered_this_turn_from {
+        let generation = engine
+            .state
+            .zone_change_generation
+            .get(&oid)
+            .copied()
+            .unwrap_or(0);
+        if !engine
+            .state
+            .turn_history
+            .current
+            .graveyard_entry_origin((oid, generation))
+            .is_some_and(|origin| super::zone_events::event_zone_set_contains(origins, origin))
+        {
+            return false;
+        }
+    }
     if filter.mana_value_less_than_trigger_object {
         let Some(event_mana_value) = trigger_object_mana_value(engine, trigger_context) else {
             return false;

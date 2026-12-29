@@ -6812,7 +6812,7 @@ mod cast_snapshot_tests {
                     .state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard
+                    .cards_entered_graveyard
                     .is_empty());
                 assert!(e
                     .state

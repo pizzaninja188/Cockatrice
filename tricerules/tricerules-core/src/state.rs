@@ -5426,8 +5426,10 @@ pub struct TurnRecord {
     pub spells_cast: u32,
     pub spell_casts: Vec<SpellCastFact>,
     pub creatures_died: u32,
-    pub permanent_cards_entered_graveyard: Vec<PermanentHistoryFact>,
-    pub permanents_sacrificed: Vec<PermanentHistoryFact>,
+    /// Every card put into a graveyard this turn, in order. A token is never a card (CR 111.6),
+    /// and a card a replacement effect sent elsewhere never arrived (CR 614.6).
+    pub cards_entered_graveyard: Vec<GraveyardEntryFact>,
+    pub permanents_sacrificed: Vec<ObjectHistoryFact>,
     pub by_player: BTreeMap<PlayerId, PlayerTurnRecord>,
     pub declared_attackers: Vec<TurnObjectFact>,
     pub permanents_entered: Vec<TurnObjectFact>,
@@ -5477,11 +5479,18 @@ pub struct KeywordCostTapFact {
     pub tapped: TurnObjectFact,
 }
 
+/// One card put into a graveyard, as the object the move made of it.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub struct GraveyardEntryFact {
+    pub card: ObjectHistoryFact,
+    pub origin: Zone,
+}
+
 /// One committed occurrence, retained independently of the object's subsequent zone or types.
 /// `player` is the graveyard owner for an entry and the acting controller for a sacrifice.
 /// Entry types describe the destination card; sacrifice types describe the pre-move permanent.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub struct PermanentHistoryFact {
+pub struct ObjectHistoryFact {
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
     pub player: PlayerId,
@@ -5536,6 +5545,35 @@ impl TurnRecord {
                 ) == permanent
                 && (fact.tapped.object_id, fact.tapped.zone_change_generation) == tapped
         })
+    }
+
+    /// The entries among [`Self::cards_entered_graveyard`] of permanent cards (CR 110.4a), which
+    /// is what "descended" counts (CR 700.11).
+    pub fn permanent_cards_entered_graveyard(&self) -> impl Iterator<Item = &ObjectHistoryFact> {
+        self.cards_entered_graveyard
+            .iter()
+            .map(|entry| &entry.card)
+            .filter(|card| {
+                card.types.iter().any(|kind| {
+                    matches!(
+                        kind.as_str(),
+                        "Artifact"
+                            | "Battle"
+                            | "Creature"
+                            | "Enchantment"
+                            | "Land"
+                            | "Planeswalker"
+                    )
+                })
+            })
+    }
+
+    /// The zone from which this exact graveyard card was put there this turn, if it was.
+    pub fn graveyard_entry_origin(&self, card: (ObjectId, u64)) -> Option<Zone> {
+        self.cards_entered_graveyard
+            .iter()
+            .find(|entry| (entry.card.object_id, entry.card.zone_change_generation) == card)
+            .map(|entry| entry.origin)
     }
 
     pub fn void_holds(&self) -> bool {

@@ -293,16 +293,16 @@ pub(super) fn clamp_public_count(count: usize) -> u32 {
 }
 
 /// Shared by live conditions and static characteristics; never re-query the departed object.
-pub(super) fn permanent_history_count(
+pub(super) fn permanent_history_count<'a>(
     state: &GameState,
-    facts: &[crate::state::PermanentHistoryFact],
+    facts: impl IntoIterator<Item = &'a crate::state::ObjectHistoryFact>,
     players: RelativePlayerSet,
     permanent_type: Option<PermanentTypeFilter>,
     controller: PlayerId,
 ) -> u32 {
     clamp_public_count(
         facts
-            .iter()
+            .into_iter()
             .filter(|fact| {
                 relative_player_set_contains(state, players, controller, fact.player)
                     && permanent_type
@@ -318,30 +318,25 @@ pub(super) fn graveyard_entry_fact(
     state: &GameState,
     registry: &'static CardRegistry,
     oid: ObjectId,
-) -> Option<crate::state::PermanentHistoryFact> {
+    origin: Zone,
+) -> Option<crate::state::GraveyardEntryFact> {
     let object = state.objects.get(&oid)?;
     if object.zone != Zone::Graveyard || !state.is_card_object(oid) {
         return None;
     }
-    let types: Vec<String> = registry
-        .get(&object.card_id)?
-        .card_types_outside_stack()
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    if !types.iter().any(|t| {
-        matches!(
-            t.as_str(),
-            "Artifact" | "Battle" | "Creature" | "Enchantment" | "Land" | "Planeswalker"
-        )
-    }) {
-        return None;
-    }
-    Some(crate::state::PermanentHistoryFact {
-        object_id: oid,
-        zone_change_generation: state.zone_change_generation.get(&oid).copied().unwrap_or(0),
-        player: object.owner,
-        types,
+    Some(crate::state::GraveyardEntryFact {
+        card: crate::state::ObjectHistoryFact {
+            object_id: oid,
+            zone_change_generation: state.zone_change_generation.get(&oid).copied().unwrap_or(0),
+            player: object.owner,
+            types: registry
+                .get(&object.card_id)?
+                .card_types_outside_stack()
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+        },
+        origin,
     })
 }
 
@@ -1184,7 +1179,7 @@ impl GameEngine {
             match event {
                 GameEvent::Sacrificed { source, player } => {
                     self.state.turn_history.current.permanents_sacrificed.push(
-                        crate::state::PermanentHistoryFact {
+                        crate::state::ObjectHistoryFact {
                             object_id: source.object_id,
                             zone_change_generation: source.zone_change_generation,
                             player: *player,
@@ -2655,11 +2650,10 @@ impl GameEngine {
                 permanent_type,
             } => i64::from(permanent_history_count(
                 &self.state,
-                &self
-                    .state
+                self.state
                     .turn_history
                     .current
-                    .permanent_cards_entered_graveyard,
+                    .permanent_cards_entered_graveyard(),
                 *players,
                 *permanent_type,
                 context.controller,

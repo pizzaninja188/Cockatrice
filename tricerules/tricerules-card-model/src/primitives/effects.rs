@@ -7737,7 +7737,7 @@ impl SpellEffectKind {
                     owner: Some(super::CastTriggerPlayer::Controller),
                     ..Default::default()
                 },
-                destination: super::ZoneEventDestination::OneOf(vec![EventZone::Graveyard]),
+                destination: super::EventZoneSet::OneOf(vec![EventZone::Graveyard]),
                 cardinality: super::ZoneEventCardinality::EachObject,
             };
             let child_is_valid = match ability.effect.as_slice() {

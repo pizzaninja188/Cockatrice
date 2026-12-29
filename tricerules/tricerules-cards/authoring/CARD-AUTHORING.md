@@ -2031,6 +2031,10 @@ battlefield modifiers.
 `GraveyardFilter` adds target context around an optional `card` predicate. Its `owner` and
 generation-aware `excluded_objects` apply to every branch. Omit `card` for any card in the allowed
 graveyards; `card: Some(())` is invalid. Do not use battlefield `ObjectFilter` for these predicates.
+`entered_this_turn_from` limits it to cards put there this turn: `Some(Any)` is "from anywhere",
+`Some(OneOf([Battlefield]))` "from the battlefield", and `Some(Except([Battlefield]))` "from
+anywhere other than the battlefield". It asks about the card object now in the graveyard, so a card
+that left and came back answers for its latest entry.
 
 ```ron
 // A land card with the Cave subtype in your graveyard.

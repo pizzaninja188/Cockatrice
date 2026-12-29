@@ -2,8 +2,7 @@
 //! trigger-flush boundaries. Three Tree Scribe counts departures; Mortipede counts batches.
 use super::*;
 use tricerules_card_model::primitives::{
-    EventZone, ExileDeparture, LibraryLookRemainderPolicy, ZoneEventCardinality,
-    ZoneEventDestination,
+    EventZone, EventZoneSet, ExileDeparture, LibraryLookRemainderPolicy, ZoneEventCardinality,
 };
 
 pub(super) struct CompletedZoneEntryBatch {
@@ -1270,7 +1269,7 @@ impl GameEngine {
                                     fact.controller,
                                     source.controller,
                                 )
-                                && destination_matches(destination, movement.destination)
+                                && event_zone_set_contains(destination, movement.destination)
                                 && self.event_filter_matches(filter, fact, source)
                         }
                         TriggerCondition::WheneverCardsLeaveGraveyard { owner, filter, .. } => {
@@ -1345,7 +1344,7 @@ impl GameEngine {
                         fact.controller,
                         emblem.controller,
                     )
-                    || !destination_matches(destination, movement.destination)
+                    || !event_zone_set_contains(destination, movement.destination)
                     || !super::history::permanent_event_fact_matches(
                         &self.state,
                         filter,
@@ -1386,7 +1385,8 @@ impl GameEngine {
     }
 }
 
-fn destination_matches(filter: &ZoneEventDestination, zone: Zone) -> bool {
+/// Whether `zone` is one of the zones in `filter`.
+pub(super) fn event_zone_set_contains(filter: &EventZoneSet, zone: Zone) -> bool {
     let zone = match zone {
         Zone::Battlefield => EventZone::Battlefield,
         Zone::Graveyard => EventZone::Graveyard,
@@ -1397,9 +1397,9 @@ fn destination_matches(filter: &ZoneEventDestination, zone: Zone) -> bool {
         Zone::Command => EventZone::Command,
     };
     match filter {
-        ZoneEventDestination::Any => true,
-        ZoneEventDestination::OneOf(zones) => zones.contains(&zone),
-        ZoneEventDestination::Except(zones) => !zones.contains(&zone),
+        EventZoneSet::Any => true,
+        EventZoneSet::OneOf(zones) => zones.contains(&zone),
+        EventZoneSet::Except(zones) => !zones.contains(&zone),
     }
 }
 
@@ -1503,6 +1503,19 @@ mod timestamp_order_tests {
                 &mut events,
             )
             .unwrap();
+        // Every member is remembered with its origin, whichever path committed the move.
+        let entries = &engine.state.turn_history.current.cards_entered_graveyard;
+        assert_eq!(
+            entries
+                .iter()
+                .map(|entry| (entry.card.object_id, entry.origin))
+                .collect::<Vec<_>>(),
+            [
+                (first, Zone::Hand),
+                (second, Zone::Hand),
+                (library_card, Zone::Library)
+            ]
+        );
 
         assert_eq!(receipts.len(), 3);
         for (oid, destination) in [

@@ -7270,7 +7270,7 @@ mod tests {
 
     #[test]
     fn issue_168_slagstone_filter_keeps_self_token_exception_and_old_generation() {
-        use tricerules_card_model::primitives::{EventZone, ZoneEventDestination};
+        use tricerules_card_model::primitives::{EventZone, EventZoneSet};
         let (mut engine, source) = trigger_limit_source();
         engine.state.objects.get_mut(&source).unwrap().card_id = "bonesplitter".into();
         let copy = engine.copiable_values_for(source).unwrap();
@@ -7295,10 +7295,7 @@ mod tests {
                     ]),
                     ..Default::default()
                 },
-                destination: ZoneEventDestination::OneOf(vec![
-                    EventZone::Graveyard,
-                    EventZone::Exile,
-                ]),
+                destination: EventZoneSet::OneOf(vec![EventZone::Graveyard, EventZone::Exile]),
                 cardinality: Default::default(),
             },
         );
@@ -7416,7 +7413,7 @@ mod tests {
 
     #[test]
     fn issue_168_departure_controller_and_owner_are_distinct_snapshots() {
-        use tricerules_card_model::primitives::{EventZone, ZoneEventDestination};
+        use tricerules_card_model::primitives::{EventZone, EventZoneSet};
         let (mut engine, source) = trigger_limit_source();
         add_limited_grant(
             &mut engine,
@@ -7427,7 +7424,7 @@ mod tests {
                     owner: Some(CastTriggerPlayer::Opponent),
                     ..Default::default()
                 },
-                destination: ZoneEventDestination::Except(vec![EventZone::Graveyard]),
+                destination: EventZoneSet::Except(vec![EventZone::Graveyard]),
                 cardinality: Default::default(),
             },
         );

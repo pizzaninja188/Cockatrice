@@ -118,8 +118,8 @@ fn issue_167_canonized_targeting_and_sacrifice_activation_are_authoritative() {
             .state
             .turn_history
             .current
-            .permanent_cards_entered_graveyard
-            .len(),
+            .permanent_cards_entered_graveyard()
+            .count(),
         2
     );
     resolve_stack_collecting_batches(&mut engine);
@@ -146,8 +146,8 @@ fn issue_167_descending_during_the_end_step_does_not_create_a_retroactive_trigge
             .state
             .turn_history
             .current
-            .permanent_cards_entered_graveyard
-            .len(),
+            .permanent_cards_entered_graveyard()
+            .count(),
         1
     );
     assert_eq!(
@@ -162,7 +162,7 @@ fn issue_167_descending_during_the_end_step_does_not_create_a_retroactive_trigge
         .state
         .turn_history
         .current
-        .permanent_cards_entered_graveyard
+        .cards_entered_graveyard
         .is_empty());
 }
 
