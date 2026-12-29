@@ -1,0 +1,17 @@
+// 4/4 red Dragon with flying and firebending 4 (Avatar Roku). CR 702.189.
+(
+  id: "dragon_r_4_4_flying_firebending_4",
+  name: "Dragon",
+  face_id: "dragon",
+  types: ["Creature", "Dragon"],
+  colors: [Red],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Firebending(amount: 4)],
+  )],
+)

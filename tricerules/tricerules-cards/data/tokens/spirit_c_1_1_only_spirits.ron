@@ -1,0 +1,17 @@
+// 1/1 colorless Spirit that blocks and is blocked only by Spirits (Avatar Kuruk). CR 509.1b.
+(
+  id: "spirit_c_1_1_only_spirits",
+  name: "Spirit",
+  face_id: "spirit",
+  types: ["Creature", "Spirit"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (
+      cant_be_blocked_by: [(kind: Creature, excluded_subtypes: ["Spirit"])],
+      cant_block_creatures_matching: [(kind: Creature, excluded_subtypes: ["Spirit"])],
+    )),
+  )],
+)

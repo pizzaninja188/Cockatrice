@@ -1,0 +1,92 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle e41e8754-028c-4399-b530-de9e134d04b0; the 2025-10-02 rulings checked 2026-12-29. Chapter I and
+// Avatar Kyoshi's mana ability (CR 605.1a) use 0 for a negative greatest power (CR 107.1b). CR 701.66 and
+// 608.2h (earthbend; X is counted as chapter II resolves), 205.1b and 305.6 (the land keeps its types and
+// mana abilities and taps for {U}, with no duration), 714.4, 400.7 and 712.14a (chapter III).
+(
+  id: "the_legend_of_kyoshi_avatar_kyoshi",
+  name: "The Legend of Kyoshi // Avatar Kyoshi",
+  layout: Transform,
+  faces: [
+    (
+      name: "The Legend of Kyoshi",
+      face_id: "the_legend_of_kyoshi",
+      mana_cost: "{4}{G}{G}",
+      types: ["Enchantment", "Saga"],
+      triggered_abilities: [
+        (
+          ability_id: "chapter_i",
+          presentation: OracleLines([2]),
+          trigger: SagaChapter(chapters: [1]),
+          effect: [Draw(count: Count(BattlefieldMaximum(
+            filter: (controllers: Controller, matching: (kind: Creature)),
+            characteristic: Power,
+          )))],
+        ),
+        (
+          ability_id: "chapter_ii",
+          presentation: OracleLines([3]),
+          trigger: SagaChapter(chapters: [2]),
+          effect: [
+            Earthbend(count: Count(CardsInHand(players: Relative(Controller)))),
+            ApplyPermanentModifier(
+              subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Land])),
+              modifier: AddTypes((card_types: [Land], land_types: [Island])),
+              duration: Indefinite,
+            ),
+          ],
+          targeting: Some((groups: [(
+            min: 1,
+            max: 1,
+            effect_indices: [0, 1],
+          )])),
+        ),
+        (
+          ability_id: "chapter_iii",
+          presentation: OracleLines([4]),
+          trigger: SagaChapter(chapters: [3]),
+          effect: [ExileSourceThenReturnTransformed(controller: AbilityController)],
+        ),
+      ],
+    ),
+    (
+      name: "Avatar Kyoshi",
+      face_id: "avatar_kyoshi",
+      mana_cost: "",
+      types: ["Creature", "Avatar"],
+      supertypes: ["Legendary"],
+      power: 5,
+      toughness: 4,
+      static_abilities: [
+        (
+          ability_id: "static_01",
+          presentation: OracleLines([1]),
+          definition: GrantKeywordToPermanents(
+            filter: (kind: AnyPermanent, controller: You, permanent_types: [Land]),
+            keyword: Trample,
+          ),
+        ),
+        (
+          ability_id: "static_02",
+          presentation: OracleLines([1]),
+          definition: GrantKeywordToPermanents(
+            filter: (kind: AnyPermanent, controller: You, permanent_types: [Land]),
+            keyword: Hexproof,
+          ),
+        ),
+      ],
+      activated_abilities: [(
+        ability_id: "activated_01",
+        presentation: OracleLines([2]),
+        costs: [Tap],
+        effect: [ProduceManaForEach(
+          count: BattlefieldMaximum(
+            filter: (controllers: Controller, matching: (kind: Creature)),
+            characteristic: Power,
+          ),
+          options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        )],
+      )],
+    ),
+  ],
+)

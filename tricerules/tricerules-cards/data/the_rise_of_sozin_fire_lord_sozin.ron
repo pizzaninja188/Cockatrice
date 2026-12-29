@@ -1,0 +1,88 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 9b0b217d-cc9d-4187-89cb-f13160ed2983; the 2025-10-02 rulings checked 2026-12-29. CR 201.4 (choosing
+// a card name as chapter II resolves), 701.23 (search), 603.12 (the targets are chosen after {X} is paid, and
+// X may be 0), 202.3 (mana value), 702.189 (firebending), 714.4, 400.7 and 712.14a (chapter III).
+(
+  id: "the_rise_of_sozin_fire_lord_sozin",
+  name: "The Rise of Sozin // Fire Lord Sozin",
+  layout: Transform,
+  faces: [
+    (
+      name: "The Rise of Sozin",
+      face_id: "the_rise_of_sozin",
+      mana_cost: "{4}{B}{B}",
+      types: ["Enchantment", "Saga"],
+      triggered_abilities: [
+        (
+          ability_id: "chapter_i",
+          presentation: OracleLines([2]),
+          trigger: SagaChapter(chapters: [1]),
+          effect: [DestroyAll(kind: (kind: Creature))],
+        ),
+        (
+          ability_id: "chapter_ii",
+          presentation: OracleLines([3]),
+          trigger: SagaChapter(chapters: [2]),
+          effect: [ExileCardsWithChosenName(target: (kind: OpponentPlayer), max: 4)],
+        ),
+        (
+          ability_id: "chapter_iii",
+          presentation: OracleLines([4]),
+          trigger: SagaChapter(chapters: [3]),
+          effect: [ExileSourceThenReturnTransformed(controller: AbilityController)],
+        ),
+      ],
+    ),
+    (
+      name: "Fire Lord Sozin",
+      face_id: "fire_lord_sozin",
+      mana_cost: "",
+      types: ["Creature", "Human", "Noble"],
+      supertypes: ["Legendary"],
+      power: 5,
+      toughness: 5,
+      color_indicator: Some([Black]),
+      keywords: [Menace],
+      triggered_abilities: [
+        (
+          ability_id: "triggered_01",
+          presentation: OracleFragment(line: 1, part: Keyword(2)),
+          trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+          effect: [Firebending(amount: 3)],
+        ),
+        (
+          ability_id: "triggered_02",
+          presentation: OracleLines([2]),
+          trigger: WheneverSelfDealsCombatDamageToPlayer,
+          program: Some((body: (steps: [
+            (id: "may_pay", kind: Choose(
+              choice: "pay_x", chooser: Controller, optional: true,
+              branches: [(
+                branch_id: "pay",
+                cost: Mana("{X}"),
+                body: (steps: [
+                  (id: "when_you_do", kind: Perform(CreateReflexiveTrigger(ability: (
+                    ability_id: "reflexive_01",
+                    presentation: OracleFragment(line: 2, part: Sentence(2)),
+                    effect: [MoveGraveyardCards(
+                      filter: (owner: AffectedPlayer, card: Some((card_type: Some(Creature)))),
+                      destination: Battlefield(tapped: false),
+                    )],
+                    targeting: Some((groups: [(
+                      min: 0,
+                      max: 4294967295,
+                      total_mana_value_at_most: Some(X),
+                      prompt: "Choose any number of target creature cards with total mana value X or less from that player's graveyard",
+                      effect_indices: [0],
+                    )])),
+                  )))),
+                ]),
+              )],
+              otherwise: (),
+            )),
+          ]))),
+        ),
+      ],
+    ),
+  ],
+)

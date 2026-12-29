@@ -913,5 +913,8 @@ mod issue_305_mayhem;
 #[path = "../issue_293_mill_choice.rs"]
 mod issue_293_mill_choice;
 
+#[path = "../issue_419_authoring.rs"]
+mod issue_419_authoring;
+
 #[path = "../q105_batch.rs"]
 mod q105_batch;

@@ -1,0 +1,75 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 521a63cf-5e83-4649-9800-c62b2fc474d6; the 2025-10-02 rulings checked 2026-12-29. CR 101.4 and 608.2d
+// (players choose in turn, nothing is targeted, and the permanents are exiled together), 701.65 (airbend),
+// 714.4, 400.7 and 712.14a (chapter III).
+(
+  id: "the_legend_of_yangchen_avatar_yangchen",
+  name: "The Legend of Yangchen // Avatar Yangchen",
+  layout: Transform,
+  faces: [
+    (
+      name: "The Legend of Yangchen",
+      face_id: "the_legend_of_yangchen",
+      mana_cost: "{3}{W}{W}",
+      types: ["Enchantment", "Saga"],
+      triggered_abilities: [
+        (
+          ability_id: "chapter_i",
+          presentation: OracleLines([2]),
+          trigger: SagaChapter(chapters: [1]),
+          program: Some((body: (steps: [
+            (id: "each_player_chooses", bind: ["chosen"], kind: Perform(ChoosePermanents(
+              chooser: EachPlayer,
+              filter: (kind: AnyPermanent, controller: Opponent, min_mana_value: Some(3)),
+              min: 0,
+              max: 1,
+            ))),
+            (id: "exile_chosen", input: Some("chosen"), kind: Perform(
+              ExilePermanents(subjects: [PreviousEffectObjects]))),
+          ]))),
+        ),
+        (
+          ability_id: "chapter_ii",
+          presentation: OracleLines([3]),
+          trigger: SagaChapter(chapters: [2]),
+          may: true,
+          effect: [
+            TargetPlayerDraws(count: 3, target: (kind: OpponentPlayer)),
+            Draw(count: 3),
+          ],
+        ),
+        (
+          ability_id: "chapter_iii",
+          presentation: OracleLines([4]),
+          trigger: SagaChapter(chapters: [3]),
+          effect: [ExileSourceThenReturnTransformed(controller: AbilityController)],
+        ),
+      ],
+    ),
+    (
+      name: "Avatar Yangchen",
+      face_id: "avatar_yangchen",
+      mana_cost: "",
+      types: ["Creature", "Avatar"],
+      supertypes: ["Legendary"],
+      power: 4,
+      toughness: 5,
+      keywords: [Flying],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([2]),
+        trigger: WheneverPlayerCastsSpell(ordinal: Some(2)),
+        effect: [ExileWithOwnerCastPermission(
+          subject: Chosen((
+            kind: AnyPermanent,
+            excluded_permanent_types: [Land],
+            excluded_objects: [Source],
+          )),
+          alternative_cost: "{2}",
+          airbend: true,
+        )],
+        targeting: Some((groups: [(min: 0, max: 1, effect_indices: [0])])),
+      )],
+    ),
+  ],
+)

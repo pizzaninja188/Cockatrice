@@ -1027,3 +1027,6 @@ mod issue_410_cast_target_graveyard_card;
 
 #[path = "scenario/issue_411_targeted_discards.rs"]
 mod issue_411_targeted_discards;
+
+#[path = "scenario/issue_419_saga_transforms.rs"]
+mod issue_419_saga_transforms;
