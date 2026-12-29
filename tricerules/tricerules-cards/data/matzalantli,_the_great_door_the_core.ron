@@ -1,0 +1,53 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 16182e01-22ff-4786-985d-919b47c4aa4d; the 2023-11-10 rulings checked 2026-12-28: transforming
+// does not untap it, and The Core's ability is a mana ability. CR 110.4 (the six permanent types, so
+// Kindred is not one), 110.4a (permanent card), 605.1a, 701.27. Fathomless descent is an ability word
+// (207.2c).
+(
+  id: "matzalantli,_the_great_door_the_core",
+  name: "Matzalantli, the Great Door // The Core",
+  layout: Transform,
+  faces: [
+    (
+      name: "Matzalantli, the Great Door",
+      face_id: "matzalantli_the_great_door",
+      mana_cost: "{3}",
+      types: ["Artifact"],
+      supertypes: ["Legendary"],
+      activated_abilities: [
+        (
+          ability_id: "loot",
+          presentation: OracleLines([1]),
+          costs: [Tap],
+          effect: [Draw(count: 1), Discard(quantity: Exact(1))],
+        ),
+        (
+          ability_id: "transform",
+          presentation: OracleLines([2]),
+          costs: [Mana("{4}"), Tap],
+          conditions: [Quantity(
+            count: GraveyardCards(owners: Controller, aggregate: DistinctPermanentTypes),
+            min: Some(4),
+          )],
+          effect: [ChangeSourceFace(action: Transform)],
+        ),
+      ],
+    ),
+    (
+      name: "The Core",
+      face_id: "the_core",
+      mana_cost: "",
+      types: ["Land"],
+      supertypes: ["Legendary"],
+      activated_abilities: [(
+        ability_id: "mana",
+        presentation: OracleLines([2]),
+        costs: [Tap],
+        effect: [ProduceManaForEach(
+          count: GraveyardCards(owners: Controller, filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))])))),
+          options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)],
+        )],
+      )],
+    ),
+  ],
+)

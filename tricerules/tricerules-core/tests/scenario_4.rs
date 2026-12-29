@@ -1000,3 +1000,6 @@ mod issue_393_becoming_a_copy;
 
 #[path = "scenario/issue_394_myriad_pools.rs"]
 mod issue_394_myriad_pools;
+
+#[path = "scenario/issue_395_counted_mana.rs"]
+mod issue_395_counted_mana;

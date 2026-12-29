@@ -1,0 +1,133 @@
+// Mana abilities whose output is counted (#395). The scenario module issue_395_counted_mana.rs covers the
+// choice of color, what the client is offered and Exotic Orchard.
+[
+  (
+    name: "matzalantli draws, then discards",
+    setup: [
+      Battlefield(card: "matzalantli,_the_great_door_the_core"),
+      LibraryTop(card: "shock"),
+    ],
+    play: [
+      Activate(source: "matzalantli,_the_great_door_the_core", ability: 0),
+      Expect([StackSize(1), InZone("shock", "Library")]),
+      Pass,
+      Expect([InZone("shock", "Hand")]),
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard"), LibraryLost(0, 1), HandChange(0, 0)]),
+    ],
+  ),
+  (
+    name: "matzalantli transforms with four permanent types on three cards, and stays tapped",
+    setup: [
+      Battlefield(card: "matzalantli,_the_great_door_the_core"),
+      Graveyard(card: "ornithopter"),
+      Graveyard(card: "bound_in_silence"),
+      Graveyard(card: "island"),
+    ],
+    play: [
+      Rejected(Activate(source: "matzalantli,_the_great_door_the_core", ability: 1, mana: "{3}")),
+      Activate(source: "matzalantli,_the_great_door_the_core", ability: 1, mana: "{4}"),
+      ResolveAll,
+      Expect([Tapped("matzalantli,_the_great_door_the_core")]),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "matzalantli,_the_great_door_the_core", ability: 3),
+      Expect([Mana(0, "{W}{W}{W}"), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "kindred, instant and an opponent's cards are not permanent types in your graveyard",
+    setup: [
+      Battlefield(card: "matzalantli,_the_great_door_the_core"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "bound_in_silence"),
+      Graveyard(card: "island"),
+      Graveyard(card: "tarfire"),
+      Graveyard(card: "sol_ring", player: 1),
+    ],
+    play: [
+      Rejected(Activate(source: "matzalantli,_the_great_door_the_core", ability: 1, mana: "{4}")),
+      Expect([Untapped("matzalantli,_the_great_door_the_core")]),
+    ],
+  ),
+  (
+    name: "evendo enters tapped, and later taps for green mana",
+    setup: [Hand(card: "evendo,_waking_haven")],
+    play: [
+      PlayLand("evendo,_waking_haven"),
+      Expect([Tapped("evendo,_waking_haven")]),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "evendo,_waking_haven", ability: 0),
+      Expect([Mana(0, "{G}")]),
+    ],
+  ),
+  (
+    name: "evendo at twelve counters turns green mana into one for each creature you control",
+    setup: [
+      Hand(card: "evendo,_waking_haven"),
+      Battlefield(card: "colossal_dreadmaw", name: "first"),
+      Battlefield(card: "colossal_dreadmaw", name: "second"),
+      Battlefield(card: "ornithopter"),
+      Battlefield(card: "sol_ring"),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      PlayLand("evendo,_waking_haven"),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "evendo,_waking_haven", ability: 1, tap: ["first"]),
+      ResolveAll,
+      Expect([Counters("evendo,_waking_haven", Charge, 6)]),
+      Rejected(Activate(source: "evendo,_waking_haven", ability: 3, mana: "{G}")),
+      Activate(source: "evendo,_waking_haven", ability: 1, tap: ["second"]),
+      ResolveAll,
+      Rejected(Activate(source: "evendo,_waking_haven", ability: 3, mana: "{U}")),
+      Activate(source: "evendo,_waking_haven", ability: 3, mana: "{G}"),
+      Expect([Mana(0, "{G}{G}{G}"), StackSize(0), Tapped("evendo,_waking_haven")]),
+    ],
+  ),
+  (
+    name: "uthros enters tapped, and later taps for blue mana",
+    setup: [Hand(card: "uthros,_titanic_godcore")],
+    play: [
+      PlayLand("uthros,_titanic_godcore"),
+      Expect([Tapped("uthros,_titanic_godcore")]),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "uthros,_titanic_godcore", ability: 0),
+      Expect([Mana(0, "{U}")]),
+    ],
+  ),
+  (
+    name: "uthros at twelve counters turns blue mana into one for each artifact you control",
+    setup: [
+      Hand(card: "uthros,_titanic_godcore"),
+      Battlefield(card: "colossal_dreadmaw", name: "first"),
+      Battlefield(card: "colossal_dreadmaw", name: "second"),
+      Battlefield(card: "ornithopter"),
+      Battlefield(card: "sol_ring"),
+      Battlefield(card: "sol_ring", name: "theirs", player: 1),
+    ],
+    play: [
+      PlayLand("uthros,_titanic_godcore"),
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "uthros,_titanic_godcore", ability: 1, tap: ["first"]),
+      ResolveAll,
+      Rejected(Activate(source: "uthros,_titanic_godcore", ability: 3, mana: "{U}")),
+      Activate(source: "uthros,_titanic_godcore", ability: 1, tap: ["second"]),
+      ResolveAll,
+      Activate(source: "uthros,_titanic_godcore", ability: 3, mana: "{U}"),
+      Expect([Mana(0, "{U}{U}"), StackSize(0), Tapped("uthros,_titanic_godcore")]),
+    ],
+  ),
+  (
+    name: "the eternity elevator taps for three colorless mana",
+    setup: [Battlefield(card: "the_eternity_elevator")],
+    play: [
+      Activate(source: "the_eternity_elevator", ability: 0),
+      Expect([Mana(0, "{3}")]),
+    ],
+  ),
+]

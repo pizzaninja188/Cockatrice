@@ -16,12 +16,12 @@ use tricerules_cards::{Amount, SpellEffectKind, TriggerCondition};
 #[test]
 fn issue_375_excludes_the_blocked_identities() {
     // Persistent Marshstalker was unblocked by #396 and now ships. Kaya, Likeness Looter, and Ran and
-    // Shaw shipped with #393, The Everflowing Well with #394.
+    // Shaw shipped with #393, The Everflowing Well with #394,
+    // and Matzalantli with #395.
     let registry = tricerules_cards::registry::global();
     for name in [
         "Brilliance Unleashed",
         "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
-        "Matzalantli, the Great Door // The Core",
         "Night Nurse, Healer of Heroes",
         "Squirming Emergence",
         "Too Evil to Stay Dead",

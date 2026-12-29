@@ -1,0 +1,63 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 83161d59-2520-4741-9328-e2a4a8b5d5bc; no Scryfall rulings (checked 2026-12-28). CR 702.184
+// (station), 722.2 (the striation works at 12 or more charge counters), 605.1a (both are mana abilities).
+(
+  id: "evendo,_waking_haven",
+  name: "Evendo, Waking Haven",
+  face_id: "evendo_waking_haven",
+  mana_cost: "",
+  types: ["Land", "Planet"],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: EntersTapped(affected: Self_),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([4]),
+      definition: ConditionalSelfModifier(
+        condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(12)),
+        activated_abilities: [
+          (
+            ability_id: "activated_03",
+            presentation: OracleLines([4]),
+            costs: [Mana("{G}"), Tap],
+            effect: [ProduceManaForEach(
+              count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: Creature))),
+              options: [(g: 1)],
+            )],
+          ),
+        ],
+      ),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([2]),
+      costs: [Tap],
+      effect: [ProduceMana(options: [(g: 1)])],
+    ),
+    (
+      ability_id: "activated_02",
+      presentation: OracleLines([3]),
+      costs: [
+        TapPermanents(constraint: ExactCount(1), filter: (kind: Creature, controller: You), exclude_source: true),
+      ],
+      effect: [
+        PutCounters(
+          counter: Charge,
+          count: Count(
+            CardResultCharacteristicSum(
+              filter: (source: Payment, action: Tap, players: Controller, card_type: Some(Creature)),
+              characteristic: Power,
+            ),
+          ),
+          subject: Source,
+        ),
+      ],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

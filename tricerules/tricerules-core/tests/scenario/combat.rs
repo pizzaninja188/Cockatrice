@@ -2441,6 +2441,62 @@ fn propaganda_reapply_does_not_collect_a_newly_restored_death_observer() {
     );
 }
 
+/// The Core counted the sacrificed Lotus Petal, so the Petal can't come back while that mana stays.
+#[test]
+fn propaganda_keeps_a_sacrifice_that_a_later_mana_ability_counted() {
+    let mut e = engine_at_attack(4027, None);
+    let attacker = e.state.players[0].battlefield[0];
+    let petal = inject_permanent_on_battlefield(&mut e, 0, "lotus_petal");
+    let core = inject_permanent_on_battlefield(&mut e, 0, "matzalantli,_the_great_door_the_core");
+    e.state.objects.get_mut(&core).unwrap().face_up_index = 1;
+    inject_graveyard_card(&mut e, 0, "hill_giant");
+    inject_permanent_on_battlefield(&mut e, 1, "propaganda");
+    e.initial_response_batch();
+
+    e.apply_scenario_command(0, &declare_attackers(vec![attacker]))
+        .expect("begin declaration payment");
+    e.apply_scenario_command(0, &activate_ability_for(&e, petal, 0, vec![]))
+        .expect("sacrifice Lotus Petal");
+    let batch = e
+        .apply_scenario_command(0, &activate_ability_for(&e, core, 3, vec![]))
+        .expect("tap The Core");
+    assert_eq!(player_mana(&e, 0).0, 3, "one from the Petal, two counted");
+
+    let undo = |batch: &RuledEventBatch, source: u32| {
+        let pending = batch.legal_by_player[&0]
+            .pending_attack_declaration
+            .as_ref()
+            .expect("the attack payment is pending");
+        let option = pending
+            .mana_ability_undo_options
+            .iter()
+            .find(|option| option.source_object_id == source)
+            .expect("a receipt for the source");
+        let command = tricerules_proto::ruled::v1::UndoManaAbility {
+            attack_transaction_id: pending.transaction_id,
+            activation_command_index: option.activation_command_index,
+        };
+        let cmd = Some(Cmd::UndoManaAbility(command));
+        (option.reversible, RuledCommand { cmd })
+    };
+    let (reversible, undo_petal) = undo(&batch, petal);
+    assert!(!reversible);
+    assert!(e.apply_scenario_command(0, &undo_petal).is_err());
+    assert_eq!(player_mana(&e, 0).0, 3);
+
+    let (reversible, undo_core) = undo(&batch, core);
+    assert!(reversible);
+    let batch = e.apply_scenario_command(0, &undo_core).unwrap();
+    let (reversible, undo_petal) = undo(&batch, petal);
+    assert!(reversible, "nothing counts the Petal any more");
+    e.apply_scenario_command(0, &undo_petal).unwrap();
+    assert_eq!(player_mana(&e, 0).0, 0);
+    assert_eq!(
+        e.state.objects[&petal].zone,
+        tricerules_core::Zone::Battlefield
+    );
+}
+
 #[test]
 fn propaganda_reapply_preserves_event_time_lifelink_triggers() {
     let mut e = engine_at_attack(4028, None);
