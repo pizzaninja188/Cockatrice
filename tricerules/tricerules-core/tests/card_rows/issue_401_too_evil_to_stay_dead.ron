@@ -1,0 +1,52 @@
+// A graveyard target whose limit an additional cost lifts (#401). scenario/issue_182_teamwork.rs
+// covers the published offer.
+[
+  (
+    name: "too evil to stay dead without teamwork needs mana value 4 or less",
+    setup: [
+      Hand(card: "too_evil_to_stay_dead"),
+      Graveyard(card: "colossal_dreadmaw"),
+      Graveyard(card: "sol_ring"),
+      // Mana value 4 is the limit.
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "grizzly_bears", player: 1),
+      Battlefield(card: "serra_angel"),
+    ],
+    play: [
+      Rejected(Cast(card: "too_evil_to_stay_dead", targets: [Object("colossal_dreadmaw")])),
+      Rejected(Cast(card: "too_evil_to_stay_dead", targets: [Object("sol_ring")])),
+      Rejected(Cast(card: "too_evil_to_stay_dead", targets: [Object("grizzly_bears")])),
+      Cast(card: "too_evil_to_stay_dead", targets: [Object("hill_giant")]),
+      ResolveAll,
+      Expect([InZone("hill_giant", "Battlefield"), Controller("hill_giant", 0), Untapped("hill_giant"), Untapped("serra_angel")]),
+    ],
+  ),
+  (
+    name: "too evil to stay dead with teamwork returns any creature card",
+    setup: [
+      Hand(card: "too_evil_to_stay_dead"),
+      Hand(card: "too_evil_to_stay_dead", name: "second"),
+      Graveyard(card: "colossal_dreadmaw"),
+      Graveyard(card: "sol_ring"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "craw_wurm", player: 1),
+      Battlefield(card: "serra_angel"),
+      Battlefield(card: "grizzly_bears", name: "a"),
+      Battlefield(card: "grizzly_bears", name: "b"),
+    ],
+    play: [
+      // Total power 2 is not teamwork 4.
+      Rejected(Cast(card: "too_evil_to_stay_dead", costs: [(0, 0, ["a"])], targets: [Object("colossal_dreadmaw")])),
+      Rejected(Cast(card: "too_evil_to_stay_dead", costs: [(0, 0, ["serra_angel"])], targets: [Object("sol_ring")])),
+      Rejected(Cast(card: "too_evil_to_stay_dead", costs: [(0, 0, ["serra_angel"])], targets: [Object("craw_wurm")])),
+      Cast(card: "too_evil_to_stay_dead", costs: [(0, 0, ["a", "b"])], targets: [Object("colossal_dreadmaw")]),
+      Expect([Tapped("a"), Tapped("b")]),
+      ResolveAll,
+      Expect([InZone("colossal_dreadmaw", "Battlefield"), Controller("colossal_dreadmaw", 0), Untapped("colossal_dreadmaw")]),
+      // Teamwork also returns a card the spell could have chosen without it.
+      Cast(card: "second", costs: [(0, 0, ["serra_angel"])], targets: [Object("hill_giant")]),
+      ResolveAll,
+      Expect([InZone("hill_giant", "Battlefield"), Untapped("hill_giant"), Tapped("serra_angel")]),
+    ],
+  ),
+]

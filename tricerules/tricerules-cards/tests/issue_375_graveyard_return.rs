@@ -4,29 +4,13 @@
 //! public graveyard gates use `GameCondition::Quantity` over `GraveyardCards` (CR 404.2, 603.4), graveyard
 //! recursion uses `MoveGraveyardCards`/`ReturnToOwnersHand` (CR 400.7 new-object identity), and
 //! mobilize reuses `CreateAttackingTokens` scaled by `CountExpression::GraveyardCards`
-//! (CR 404.2, 508.4, 702.181). The identities whose printed clauses need absent engine
-//! behavior stay unretained and are asserted absent.
+//! (CR 404.2, 508.4, 702.181).
 
 use tricerules_cards::primitives::{
     CardTypeFilter, Cohort, CohortAggregate, CountExpression, DelayedTokenSacrificeTiming,
     RelativePlayerSet, ZoneCardFilter,
 };
 use tricerules_cards::{Amount, SpellEffectKind, TriggerCondition};
-
-#[test]
-fn issue_375_excludes_the_blocked_identities() {
-    // Persistent Marshstalker was unblocked by #396 and now ships. Kaya, Likeness Looter, and Ran and
-    // Shaw shipped with #393, The Everflowing Well with #394,
-    // Matzalantli with #395, Night Nurse with #397, Squirming Emergence with #398,
-    // Brilliance Unleashed with #399, and Emet-Selch with #400.
-    let registry = tricerules_cards::registry::global();
-    let name = "Too Evil to Stay Dead";
-    assert_eq!(
-        registry.id_for_name(name),
-        None,
-        "{name} has a blocked clause and must stay unretained"
-    );
-}
 
 #[test]
 fn issue_375_avenger_mobilize_payload_and_token_are_exact() {

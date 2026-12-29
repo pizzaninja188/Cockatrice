@@ -3,6 +3,7 @@ use crate::helpers::*;
 use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     CastCostGroupSelection, CastMethod, CastSpell, CostObjectRefs, RuledCommand, SelectedSpellMode,
+    TargetCandidateRef, TargetRefKind,
 };
 
 fn object_ref(engine: &GameEngine, object_id: u32) -> tricerules_proto::ruled::v1::CostObjectRef {
@@ -225,4 +226,84 @@ fn issue_182_object_kicker_and_required_sacrifice_or_mana_group_are_atomic() {
             ),
         )
         .expect("required group accepts the pay-four option");
+}
+
+/// CR 601.2c: teamwork decides which graveyard cards are legal targets, and the offer says so.
+#[test]
+fn issue_401_teamwork_links_the_graveyard_cards_that_need_it() {
+    let mut engine = engine_at_main1(401_101, None);
+    let costly = inject_graveyard_card(&mut engine, 0, "colossal_dreadmaw");
+    inject_card_into_hand(&mut engine, 0, "too_evil_to_stay_dead");
+    give_mana(&mut engine, 0, gift_for("{2}{B}"));
+    let slot = hand_index_for_card(&engine, 0, "too_evil_to_stay_dead");
+    let offer = |engine: &mut GameEngine| {
+        let legal = engine.initial_response_batch().legal_by_player[&0].clone();
+        legal
+            .valid_targets_by_hand_slot
+            .get(&((slot as u32) << 8))
+            .cloned()
+            .unwrap_or_default()
+    };
+    let candidates = |engine: &mut GameEngine| {
+        offer(engine)
+            .groups
+            .first()
+            .map(|group| group.valid_graveyard_ids.clone())
+            .unwrap_or_default()
+    };
+    assert!(candidates(&mut engine).is_empty());
+
+    let cheap = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
+    assert_eq!(candidates(&mut engine), [cheap]);
+    assert!(offer(&mut engine).cast_cost_requirements.is_empty());
+
+    inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    assert_eq!(candidates(&mut engine), [cheap], "power 2 is not enough");
+    inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+    let mut offered = candidates(&mut engine);
+    offered.sort_unstable();
+    assert_eq!(offered, [costly, cheap]);
+    let targets = offer(&mut engine);
+    let [linked] = targets.cast_cost_requirements.as_slice() else {
+        panic!("{targets:?}");
+    };
+    assert_eq!(
+        linked.affected_targets,
+        [TargetCandidateRef {
+            kind: TargetRefKind::Graveyard as i32,
+            object_id: costly,
+        }]
+    );
+    assert!(linked.excluded_targets.is_empty());
+}
+
+/// CR 707.10c: a copy of a spell cast without teamwork keeps the mana value limit.
+#[test]
+fn issue_401_a_copy_keeps_the_graveyard_limit() {
+    let mut engine = engine_at_main1(401_102, None);
+    let costly = inject_graveyard_card(&mut engine, 0, "colossal_dreadmaw");
+    let first = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
+    let other = inject_graveyard_card(&mut engine, 0, "hill_giant");
+    for (card, cost) in [("too_evil_to_stay_dead", "{2}{B}"), ("twincast", "{U}{U}")] {
+        inject_card_into_hand(&mut engine, 0, card);
+        give_mana(&mut engine, 0, gift_for(cost));
+    }
+    let slot = hand_index_for_card(&engine, 0, "too_evil_to_stay_dead");
+    engine
+        .apply_scenario_command(0, &cast_spell(slot, target_object(first)))
+        .expect("a cheap creature card needs no teamwork");
+    let original = engine.state.stack.last().unwrap().id;
+    let slot = hand_index_for_card(&engine, 0, "twincast");
+    engine
+        .apply_scenario_command(0, &cast_spell(slot, target_object(original)))
+        .expect("Twincast");
+    pass_both_players(&mut engine);
+    reject_unchanged(&mut engine, 0, &submit_resolution_choice(vec![costly]));
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(vec![other]))
+        .expect("another cheap creature card");
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(engine.state.objects[&other].zone, Zone::Battlefield);
+    assert_eq!(engine.state.objects[&first].zone, Zone::Battlefield);
+    assert_eq!(engine.state.objects[&costly].zone, Zone::Graveyard);
 }
