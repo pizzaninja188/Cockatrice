@@ -471,7 +471,6 @@ fn issue_374_walltop_sentries_dies_with_a_lesson_card_gains_two() {
 fn issue_374_blocked_identities_are_not_registered() {
     let registry = tricerules_cards::registry::global();
     for name in [
-        "Fear of Burning Alive",
         "Osseous Sticktwister",
         "Starving Revenant",
         "Trystan, Callous Cultivator // Trystan, Penitent Culler",

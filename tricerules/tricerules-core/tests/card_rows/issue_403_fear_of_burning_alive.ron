@@ -1,0 +1,102 @@
+// Noncombat damage dealt to an opponent by any source a player controls (#403).
+// scenario/issue_403_noncombat_damage.rs covers three players and the checks on resolution.
+[
+  (
+    name: "fear of burning alive's own enters damage counts for delirium",
+    setup: [
+      Hand(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Graveyard(card: "divination"),
+      Battlefield(card: "hill_giant"), Battlefield(card: "colossal_dreadmaw", player: 1), Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Cast(card: "fear_of_burning_alive"),
+      Pass,
+      Pass,
+      Expect([Life(1, 16), Life(0, 20)]),
+      Rejected(TriggerTargets([Object("hill_giant")])),
+      Rejected(TriggerTargets([Player(1)])),
+      TriggerTargets([Object("serra_angel")]),
+      ResolveAll,
+      Expect([InZone("serra_angel", "Graveyard"), InZone("colossal_dreadmaw", "Battlefield"), Life(1, 16)]),
+    ],
+  ),
+  (
+    name: "fear of burning alive deals nothing extra without four card types",
+    // Shock would be the fourth card type, but it is still on the stack when it deals its damage (CR 603.4).
+    setup: [
+      Battlefield(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Hand(card: "shock"),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "shock", targets: [Player(1)]),
+      ResolveAll,
+      Expect([InZone("shock", "Graveyard"), InZone("grizzly_bears", "Battlefield"), Life(1, 18), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "fear of burning alive sees spells and other permanents but only damage to an opponent",
+    setup: [
+      Battlefield(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Graveyard(card: "divination"),
+      Hand(card: "shock"), Hand(card: "shock", name: "own face"), Battlefield(card: "prodigal_pyromancer"),
+      Battlefield(card: "grizzly_bears", player: 1), Battlefield(card: "hill_giant", player: 1), Battlefield(card: "llanowar_elves", player: 1),
+    ],
+    play: [
+      Cast(card: "own face", targets: [Player(0)]),
+      ResolveAll,
+      Expect([Life(0, 18), StackSize(0)]),
+      Cast(card: "shock", targets: [Player(1)]),
+      Pass,
+      TriggerTargets([Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), Life(1, 18)]),
+      Activate(source: "prodigal_pyromancer", targets: [Player(1)]),
+      Pass,
+      TriggerTargets([Object("llanowar_elves")]),
+      ResolveAll,
+      Expect([InZone("llanowar_elves", "Graveyard"), InZone("hill_giant", "Battlefield"), Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "fear of burning alive ignores an opponent's source",
+    setup: [
+      Battlefield(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Graveyard(card: "divination"),
+      Hand(card: "shock", player: 1), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      Cast(card: "shock", player: 1, targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), InZone("grizzly_bears", "Battlefield"), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "fear of burning alive ignores combat damage",
+    setup: [
+      Battlefield(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Graveyard(card: "divination"), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Attack(["fear_of_burning_alive"]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 16), InZone("grizzly_bears", "Battlefield"), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "fear of burning alive deals only the damage left after prevention",
+    setup: [
+      Battlefield(card: "fear_of_burning_alive"), Graveyard(card: "ornithopter"), Graveyard(card: "forest"), Graveyard(card: "divination"), Hand(card: "fiery_temper"), Hand(card: "shock"), Hand(card: "healing_salve"),
+      Battlefield(card: "hill_giant", player: 1), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "healing_salve", modes: [(1, [Player(1)])]),
+      ResolveAll,
+      // All of Shock is prevented, so nothing triggers; one point of the shield is left.
+      Cast(card: "shock", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 20), StackSize(0)]),
+      Cast(card: "fiery_temper", targets: [Player(1)]),
+      Pass,
+      TriggerTargets([Object("hill_giant")]),
+      ResolveAll,
+      Expect([Life(1, 18), InZone("hill_giant", "Battlefield"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+]

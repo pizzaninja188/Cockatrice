@@ -1,0 +1,38 @@
+// Oracle 0ae74149-60fc-407a-8782-8865458606b5; Oracle text and rulings (2024-09-20) checked 2026-12-29:
+// the damage is the amount dealt to that opponent, combat damage never counts, and damage to
+// several opponents at once triggers once for each.
+// CR 120.2 (combat and noncombat damage), 603.2c, 603.4 (Delirium intervening-if), 608.2b.
+(
+  id: "fear_of_burning_alive",
+  name: "Fear of Burning Alive",
+  face_id: "fear_of_burning_alive",
+  mana_cost: "{4}{R}{R}",
+  types: ["Enchantment", "Creature", "Nightmare"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [DamagePlayer(amount: 4, who: EachOpponent)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSourceDealsDamageToPlayer(
+        source_controller: Controller,
+        damaged_player: Opponent,
+        damage: Noncombat,
+      ),
+      effect: [DamageTarget(amount: EventCount, target: (kind: Creature, controller: AffectedPlayer))],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target creature that player controls",
+        effect_indices: [0],
+      )])),
+      intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    ),
+  ],
+)

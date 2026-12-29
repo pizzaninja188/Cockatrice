@@ -1012,3 +1012,6 @@ mod issue_398_counted_graveyard_targets;
 
 #[path = "scenario/issue_399_modified_returns.rs"]
 mod issue_399_modified_returns;
+
+#[path = "scenario/issue_403_noncombat_damage.rs"]
+mod issue_403_noncombat_damage;
