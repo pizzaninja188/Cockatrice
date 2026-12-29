@@ -42,6 +42,7 @@ fn outcomes(asked: &[PlayerId], accepted: &[PlayerId]) -> crate::state::ProgramV
                 player,
                 acted: accepted.contains(&player),
                 able: true,
+                discarded: Vec::new(),
             })
             .collect(),
     )

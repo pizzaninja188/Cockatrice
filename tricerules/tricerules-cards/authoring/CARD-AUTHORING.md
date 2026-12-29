@@ -2403,6 +2403,19 @@ Entropic Battlecruiser, "each opponent discards a card. Each opponent who can't 
   kind: Perform(LoseLife(amount: Fixed(3), who: ProgramInputPlayers(CouldNot)))),
 ```
 
+- `DidNotDiscard(ManaValueAtLeast(4))`: "each of those opponents who didn't discard a card with mana
+  value 4 or greater". No card they discarded matches, including when they discarded nothing. A card
+  put into the library unrevealed matches nothing (CR 701.9c). Only a `Discard` can be the input.
+
+To count the players instead, "for each opponent who didn't, draw a card" is `Draw(who: Controller,
+count: Count(ProgramInputPlayerCount(outcome: ..)))` with the same input. A player who has left the
+game is still counted (CR 800.4i), although `ProgramInputPlayers` no longer affects them.
+
+"Any number of target opponents each discard a card" is `Discard(who: TargetedPlayer(group_index: 0,
+kind: OpponentPlayer), quantity: Exact(1))` whose target group has `min: 0, max: 4294967295` (Hollow
+Marauder). Each legal target chooses in turn order, then all the cards are discarded at once. Any
+other quantity takes exactly one target.
+
 A discard moved to the library or to exile by a replacement still counts as discarding. In an
 ability, the `DamagePlayer` amount may also be `Count(SourcePower)` (Osseous Sticktwister).
 

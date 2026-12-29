@@ -116,11 +116,17 @@ impl GameEngine {
                 pending.continuation,
                 ResolutionContinuation::DiscardReplacement { .. }
             ) && matches!(replacement, Some(PendingReplacementEvent::Discard(batch))
-                if matches!(batch.completion, crate::state::DiscardCompletion::WithSacrifice(_))))
+            if matches!(
+                batch.completion,
+                crate::state::DiscardCompletion::WithSacrifice(_)
+                    | crate::state::DiscardCompletion::PlayerSet {
+                        outlives_controller: true
+                    }
+            )))
     }
 
     /// Preserve committed destination choices while removing departed rows from the begun
-    /// Memory Jar or opponent discard round. Retain the same parent cursor and completion.
+    /// Memory Jar, player-set or opponent discard round. Retain the same parent cursor and completion.
     pub(super) fn reconcile_begun_discard_departure(
         &mut self,
         events: &mut Vec<rv1::RuledEvent>,
@@ -131,7 +137,18 @@ impl GameEngine {
         let ResolutionContinuation::DiscardReplacement { stack } = &pending.continuation else {
             return Ok(false);
         };
+        // A resolution its controller's departure cancels is already gone here, so any player-set
+        // batch still parked loses only its departed players' cards.
+        let player_set = matches!(
+            self.state.pending_replacement_event.as_ref(),
+            Some(PendingReplacementEvent::Discard(batch))
+                if matches!(
+                    batch.completion,
+                    crate::state::DiscardCompletion::PlayerSet { .. }
+                )
+        );
         if !is_memory_jar_discard_replacement(stack)
+            && !player_set
             && !self.begun_player_set_discard_round(
                 pending,
                 self.state.pending_replacement_event.as_ref(),

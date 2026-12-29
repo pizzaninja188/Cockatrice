@@ -1562,7 +1562,7 @@ crate::state::ResolutionContinuation::EquipmentReceiptAttach {
                         }
                         if outputs.iter().any(|slot_id| {
                             compiled.slot(*slot_id).is_some_and(|slot| {
-                                matches!(slot.result_type, ResultType::PlayerOutcomes)
+                                matches!(slot.result_type, ResultType::PlayerOutcomes { .. })
                             })
                         }) {
                             result.set(ProgramValue::PlayerOutcomes(Vec::new()));
@@ -2489,10 +2489,33 @@ fn capture_program_outputs_inner(
                 |value| matches!(value, ProgramValue::TokenCopyBatch(_)),
                 "token-copy instruction did not publish its exact token batch",
             )?,
-            ResultType::PlayerOutcomes => required(
-                |value| matches!(value, ProgramValue::PlayerOutcomes(_)),
-                "per-player instruction did not publish its players' outcomes",
-            )?,
+            ResultType::PlayerOutcomes { discarded_cards } => {
+                let mut value = required(
+                    |value| matches!(value, ProgramValue::PlayerOutcomes(_)),
+                    "per-player instruction did not publish its players' outcomes",
+                )?;
+                if *discarded_cards {
+                    let ProgramValue::PlayerOutcomes(outcomes) = &mut value else {
+                        unreachable!()
+                    };
+                    let cards = &result
+                        .discard_result()
+                        .ok_or(EngineError::ProgramInvariant(
+                            "discard outcomes lack the typed discard result",
+                        ))?
+                        .cards;
+                    for outcome in outcomes {
+                        outcome.discarded = cards
+                            .iter()
+                            .filter(|card| card.affected_player == outcome.player)
+                            .map(|card| card.knowledge.clone())
+                            .collect();
+                        // A player who left before the discard took no part in it.
+                        outcome.acted = !outcome.discarded.is_empty();
+                    }
+                }
+                value
+            }
             ResultType::DamagedPermanents => required(
                 |value| matches!(value, ProgramValue::DamagedPermanents(_)),
                 "damage instruction did not publish its damaged-permanent receipt",

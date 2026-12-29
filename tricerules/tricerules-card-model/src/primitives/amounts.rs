@@ -202,6 +202,11 @@ pub enum CountExpression {
     PermanentsGainedThisWay,
     /// A direct, explicitly bound scalar input to one finite resolution Program instruction.
     ProgramInputCount,
+    /// "For each of those opponents who didn't ..." (Hollow Marauder), "for each opponent who
+    /// doesn't" (Braids, Arisen Nightmare): the players of the explicitly bound per-player
+    /// instruction whose outcome matches. A player who has since left the game still counts (CR
+    /// 800.4i). Supported only by a Program's controller `Draw`.
+    ProgramInputPlayerCount { outcome: super::PlayerOutcomeFilter },
     /// Authoring-only count marker. The Program compiler projects source, action, and player scope
     /// from the instruction's explicitly bound typed result slot before storing the effect.
     BoundCardResultCount {
@@ -584,6 +589,7 @@ impl CountExpression {
             | Self::PermanentsGainedThisWay
             | Self::DamagePreventedThisWay
             | Self::ProgramInputCount
+            | Self::ProgramInputPlayerCount { .. }
             | Self::BoundCardResultCount { .. } => true,
             _ => self.sub_quantities().any(Self::reads_resolution_only_input),
         }
@@ -774,6 +780,7 @@ impl CountExpression {
                                 | Self::PermanentsGainedThisWay
                                 | Self::DamagePreventedThisWay
                                 | Self::ProgramInputCount
+                                | Self::ProgramInputPlayerCount { .. }
                                 | Self::BoundCardResultCount { .. }
                         )
                     {
@@ -810,7 +817,8 @@ impl CountExpression {
             | CountExpression::PlayerLifeAggregate { .. }
             | CountExpression::PermanentsGainedThisWay
             | CountExpression::DamagePreventedThisWay
-            | CountExpression::ProgramInputCount => Ok(()),
+            | CountExpression::ProgramInputCount
+            | CountExpression::ProgramInputPlayerCount { .. } => Ok(()),
             CountExpression::CardResultCharacteristicSum {
                 filter,
                 characteristic: ObjectCharacteristic::ManaValue,
@@ -838,7 +846,7 @@ impl CountExpression {
 
     fn uses_program_input_count(&self) -> bool {
         match self {
-            Self::ProgramInputCount => true,
+            Self::ProgramInputCount | Self::ProgramInputPlayerCount { .. } => true,
             _ => self.sub_quantities().any(Self::uses_program_input_count),
         }
     }

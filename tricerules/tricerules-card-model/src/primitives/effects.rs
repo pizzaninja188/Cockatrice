@@ -4612,7 +4612,9 @@ pub enum PlayerRecipient {
     /// Outrage and Searing Blaze-style effects evaluate this relationship at resolution rather
     /// than snapshotting the target's controller when the spell was cast.
     ControllerOfTargetGroup { group_index: u32 },
-    /// The live player named by an authored player target group. Teferi, Temporal Pilgrim and
+    /// The live player named by an authored player target group, or every one of them in APNAP
+    /// order where the instruction admits several ("any number of target opponents each discard a
+    /// card", Hollow Marauder). Teferi, Temporal Pilgrim and
     /// targeted-opponent permanent-choice cards such as Imperial Edict and Wei Assassins use this
     /// as the chooser for a resolution-time permanent choice.
     TargetedPlayer { group_index: u32, kind: TargetKind },
@@ -4664,6 +4666,25 @@ pub enum PlayerOutcomeFilter {
     /// "each opponent who can't": the player lacked the cards or permanents to follow the whole
     /// instruction (CR 609.3). A player who could but declined is not included.
     CouldNot,
+    /// "each of those opponents who didn't discard a card with mana value 4 or greater" (Hollow
+    /// Marauder): no card the player discarded for a bound `Discard` matches, whether they
+    /// discarded others or none. A card put into the library unrevealed matches nothing (CR
+    /// 701.9c).
+    DidNotDiscard(DiscardedCardFilter),
+}
+
+impl PlayerOutcomeFilter {
+    /// Whether this reads which cards were discarded, which only a `Discard` records.
+    pub(super) fn reads_discarded_cards(self) -> bool {
+        matches!(self, Self::DidNotDiscard(_))
+    }
+}
+
+/// The discarded cards a [`PlayerOutcomeFilter::DidNotDiscard`] looks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DiscardedCardFilter {
+    /// Inclusive, with X as 0 (CR 202.3e).
+    ManaValueAtLeast(u32),
 }
 
 impl PlayerRecipient {
@@ -5031,10 +5052,17 @@ impl SpellEffectKind {
     }
 
     /// Whether every player chosen for [`Self::targeted_mass_scope`]'s group contributes. An
-    /// instruction that sums over its targets may have any number of them; any other targeted
-    /// scope names exactly one player.
+    /// instruction that sums over its targets, or tells each of them to discard, may have any
+    /// number of them; any other targeted scope names exactly one player.
     pub(crate) fn targeted_scope_is_plural(&self) -> bool {
         matches!(self, Self::Investigate { count, .. } if count.references_targeted_player())
+            || matches!(
+                self,
+                Self::Discard {
+                    who: PlayerRecipient::TargetedPlayer { .. },
+                    quantity: DiscardQuantity::Exact(_),
+                }
+            )
     }
 
     /// A quantity over "that player" needs this instruction's own single player target.

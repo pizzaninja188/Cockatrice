@@ -540,8 +540,11 @@ pub enum ResultType {
     /// are not members. A completed empty receipt is distinct from an unwritten slot.
     DamagedPermanents,
     /// What each player asked by one per-player instruction did, for a following "each player who
-    /// does", "who didn't" or "who can't".
-    PlayerOutcomes,
+    /// does", "who didn't" or "who can't". `discarded_cards` marks a `Discard`, whose outcomes also
+    /// tell which cards each player discarded.
+    PlayerOutcomes {
+        discarded_cards: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -4241,6 +4244,18 @@ impl<'a> OperationDependency<'a> {
         Ok(())
     }
 
+    /// The input must be the outcomes of a per-player instruction, and of a `Discard` when
+    /// `filter` asks which cards were discarded.
+    fn require_player_outcomes(
+        &mut self,
+        filter: super::PlayerOutcomeFilter,
+    ) -> Result<(), String> {
+        self.require(&|actual| {
+            matches!(actual, ResultType::PlayerOutcomes { discarded_cards }
+                if *discarded_cards || !filter.reads_discarded_cards())
+        })
+    }
+
     fn finish(&self) -> Result<(), String> {
         if self.slot.is_some() && !self.checked {
             Err("instruction does not accept an input result".into())
@@ -4565,7 +4580,12 @@ fn join_result_types(left: &ResultType, right: &ResultType) -> Option<ResultType
         (ResultType::Count(a), ResultType::Count(b)) if a == b => ResultType::Count(*a),
         (ResultType::CardPartition, ResultType::CardPartition) => ResultType::CardPartition,
         (ResultType::TokenCopyBatch, ResultType::TokenCopyBatch) => ResultType::TokenCopyBatch,
-        (ResultType::PlayerOutcomes, ResultType::PlayerOutcomes) => ResultType::PlayerOutcomes,
+        (
+            ResultType::PlayerOutcomes { discarded_cards: a },
+            ResultType::PlayerOutcomes { discarded_cards: b },
+        ) if a == b => ResultType::PlayerOutcomes {
+            discarded_cards: *a,
+        },
         (ResultType::DamagedPermanents, ResultType::DamagedPermanents) => {
             ResultType::DamagedPermanents
         }
@@ -5101,9 +5121,23 @@ fn compile_operation(
                     cardinality: Cardinality { min: 0, max: None },
                 }])
             }
+            // "For each of those opponents who didn't discard a card with mana value 4 or greater,
+            // draw a card" (Hollow Marauder).
+            SpellEffectKind::Draw {
+                who: PlayerRecipient::Controller,
+                count: Amount::Count(CountExpression::ProgramInputPlayerCount { outcome: filter }),
+            } => {
+                admitted_program_input_count = true;
+                dependency.require_player_outcomes(*filter)?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::DrawReceipt {
+                    who: PlayerRecipient::Controller,
+                    cardinality: Cardinality { min: 0, max: None },
+                }])
+            }
             SpellEffectKind::Draw { who, count } => {
-                if matches!(who, PlayerRecipient::ProgramInputPlayers(_)) {
-                    dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                if let PlayerRecipient::ProgramInputPlayers(filter) = who {
+                    dependency.require_player_outcomes(*filter)?;
                     if !matches!(count, Amount::Fixed(_)) {
                         return Err("a ProgramInputPlayers Draw requires a fixed count".into());
                     }
@@ -5340,9 +5374,9 @@ fn compile_operation(
             // "Each opponent who can't loses 3 life" (Entropic Battlecruiser).
             SpellEffectKind::LoseLife {
                 amount: LifeAmount::Fixed(_),
-                who: PlayerRecipient::ProgramInputPlayers(_),
+                who: PlayerRecipient::ProgramInputPlayers(filter),
             } => {
-                dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                dependency.require_player_outcomes(*filter)?;
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -5555,8 +5589,23 @@ fn compile_operation(
                         super::DiscardQuantity::AnyNumber | super::DiscardQuantity::All
                     );
                 let targeted_discard = matches!(who, PlayerRecipient::TargetedPlayer { .. });
-                if targeted_discard {
-                    // Resolution reads one player from the group.
+                // "Any number of target opponents each discard a card" (Hollow Marauder) asks every
+                // target; any other quantity reads one player from the group.
+                let mut plural_discard = false;
+                if targeted_discard && effect.targeted_scope_is_plural() {
+                    let reference = single_instruction_target_binding(
+                        &instruction.id,
+                        &compiler.target_references,
+                        ProgramTargetRole::Target,
+                        "Discard by targeted players",
+                    )?;
+                    plural_discard = compiler
+                        .targeting
+                        .and_then(|targeting| {
+                            targeting.groups.get(reference.target_group_index as usize)
+                        })
+                        .is_some_and(|group| group.max != 1);
+                } else if targeted_discard {
                     chosen_single_target_group(
                         &instruction.id,
                         &compiler.target_references,
@@ -5566,10 +5615,16 @@ fn compile_operation(
                     )?;
                 }
                 // "Each opponent who can't discards a card" (Momentum Breaker).
-                let outcome_discard = matches!(who, PlayerRecipient::ProgramInputPlayers(_))
-                    && matches!(quantity, super::DiscardQuantity::Exact(_));
-                if outcome_discard {
-                    dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                let outcome_filter = match (who, quantity) {
+                    (
+                        PlayerRecipient::ProgramInputPlayers(filter),
+                        super::DiscardQuantity::Exact(_),
+                    ) => Some(*filter),
+                    _ => None,
+                };
+                let outcome_discard = outcome_filter.is_some();
+                if let Some(filter) = outcome_filter {
+                    dependency.require_player_outcomes(filter)?;
                 }
                 if !player_set_discard
                     && !spell_each_player_discard
@@ -5586,7 +5641,7 @@ fn compile_operation(
                         // Player-set recipients contribute one choice per applicable player to a
                         // combined typed cohort, so the per-player Exact(1) count is not an
                         // aggregate upper bound.
-                        max: if player_set_discard || outcome_discard {
+                        max: if player_set_discard || outcome_discard || plural_discard {
                             None
                         } else {
                             discard_upper_bound(quantity)
@@ -5600,7 +5655,9 @@ fn compile_operation(
                             "Discard publishes player outcomes only for an exact quantity".into(),
                         );
                     }
-                    results.push(ResultType::PlayerOutcomes);
+                    results.push(ResultType::PlayerOutcomes {
+                        discarded_cards: true,
+                    });
                 }
                 Ok(results)
             }
@@ -5879,7 +5936,9 @@ fn compile_operation(
             }
             SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. } => {
                 effect.validate(context)?;
-                Ok(vec![ResultType::PlayerOutcomes])
+                Ok(vec![ResultType::PlayerOutcomes {
+                    discarded_cards: false,
+                }])
             }
             SpellEffectKind::ExileResolvingSpell if context == EffectContext::Spell => {
                 effect.validate(context)?;
@@ -6079,9 +6138,9 @@ fn compile_operation(
             // (Osseous Sticktwister). The input slot holds the players, so the amount is live.
             SpellEffectKind::DamagePlayer {
                 amount,
-                who: PlayerRecipient::ProgramInputPlayers(_),
+                who: PlayerRecipient::ProgramInputPlayers(filter),
             } => {
-                dependency.require(&|actual| matches!(actual, ResultType::PlayerOutcomes))?;
+                dependency.require_player_outcomes(*filter)?;
                 effect.validate(context)?;
                 // An ability always has a source, read live or as it last existed (CR 608.2h).
                 let source_characteristic = matches!(
@@ -6797,7 +6856,9 @@ fn compile_operation(
                     cardinality: Cardinality { min: 0, max: None },
                 }];
                 if result_bind_count >= 2 {
-                    results.push(ResultType::PlayerOutcomes);
+                    results.push(ResultType::PlayerOutcomes {
+                        discarded_cards: false,
+                    });
                 }
                 Ok(results)
             }

@@ -1226,9 +1226,16 @@ fn player_recipients(cx: &EffectCx<'_>, who: PlayerRecipient) -> Vec<PlayerId> {
             recipients
         }
         PlayerRecipient::TargetedPlayer { group_index, .. } => {
-            target_player_from_group(cx.target_receipts, group_index)
-                .into_iter()
-                .collect()
+            // A target who left is still named: a later instruction may read their last known
+            // information (CR 800.4i).
+            let mut players = cx
+                .target_receipts
+                .iter()
+                .filter(|target| target.group_index == group_index)
+                .map(|target| target.object_id as PlayerId)
+                .collect::<Vec<_>>();
+            players.sort_by_key(|player| cx.engine.state.apnap_rank(*player));
+            players
         }
         PlayerRecipient::EachOtherPlayerThanAffectedPlayer => {
             let Some(caster) = cx.top.trigger_context.affected_player else {

@@ -627,7 +627,13 @@ impl GameEngine {
                     })
                 })
                 .collect();
-            let batch = self.start_discard_replacements(stack, selected, false)?;
+            let completion = crate::state::DiscardCompletion::PlayerSet {
+                outlives_controller: can_preserve_player_set_discard_after_controller_departure(
+                    &stack, discard,
+                ),
+            };
+            let batch = self
+                .start_discard_replacements_with_completion(stack, selected, false, completion)?;
             events.extend(batch.events);
             return Ok(None);
         }

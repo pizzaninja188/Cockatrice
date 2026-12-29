@@ -62,6 +62,7 @@ impl crate::state::PendingPlayerSetSacrifice {
                         .iter()
                         .any(|(player, ..)| *player == choice.player),
                 able: !self.unable.contains(&choice.player),
+                discarded: Vec::new(),
             })
             .collect()
     }

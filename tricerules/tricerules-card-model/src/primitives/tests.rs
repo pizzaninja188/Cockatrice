@@ -27326,6 +27326,18 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "DamagePlayer(amount: Count(SourcePower), who: ProgramInputPlayers(DidNot))"),
             "source"),
         (
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "Draw(who: Controller, count: Count(ProgramInputPlayerCount(outcome: DidNot)))"),
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "Draw(who: Controller, count: Count(ProgramInputPlayerCount(outcome: DidNotDiscard(ManaValueAtLeast(4)))))"),
+            "wrong type"),
+        (
+            outcomes("Discard(who: Controller, quantity: Exact(1))", "LoseLife(amount: Fixed(3), who: ProgramInputPlayers(DidNotDiscard(ManaValueAtLeast(4))))"),
+            outcomes("ChooseAndSacrifice(players: EachOpponent, count: 1, filter: (kind: Creature))", "LoseLife(amount: Fixed(3), who: ProgramInputPlayers(DidNotDiscard(ManaValueAtLeast(4))))"),
+            "wrong type"),
+        (
+            outcomes("Discard(who: Controller, quantity: Exact(1))", "Draw(who: Controller, count: Count(ProgramInputPlayerCount(outcome: DidNotDiscard(ManaValueAtLeast(4)))))"),
+            outcomes("Discard(who: Controller, quantity: Exact(1))", "Draw(who: EachPlayer, count: Count(ProgramInputPlayerCount(outcome: DidNotDiscard(ManaValueAtLeast(4)))))"),
+            "Program"),
+        (
             counters("(counter: Keyword(Lifelink), amount: 1)"),
             counters("(counter: PlusOnePlusOne, amount: 1)"), "names each counter kind once"),
         (
@@ -27358,6 +27370,9 @@ fn plot_cohort_shapes_reject_their_near_misses() {
         (
             sorcery("Draw(who: Controller, count: 7)"),
             sorcery("Draw(who: ProgramInputPlayers(Did), count: 7)"), "ProgramInputPlayers requires an explicit typed Program input"),
+        (
+            sorcery("Draw(who: Controller, count: 7)"),
+            sorcery("Draw(who: Controller, count: Count(ProgramInputPlayerCount(outcome: Did)))"), "requires a direct typed Program input"),
         (
             token(r#"bind: ["made"],"#, r#"input: Some("made"),"#),
             token(r#"bind: ["made"],"#, ""), "explicitly bound input result"),

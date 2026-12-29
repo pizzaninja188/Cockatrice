@@ -507,6 +507,7 @@ pub(super) fn discard(
                     player,
                     acted: hand > 0,
                     able: hand >= *count as usize,
+                    discarded: Vec::new(),
                 })
             })
             .collect();

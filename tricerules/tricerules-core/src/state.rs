@@ -172,6 +172,12 @@ pub(crate) enum DiscardCompletion {
     #[default]
     Ordinary,
     OpponentRound(PendingOpponentDiscardRound),
+    /// Players who each chose their own cards. A player who leaves takes only their own cards out
+    /// of the batch. `outlives_controller` when the rest is still carried out after the ability's
+    /// controller leaves (CR 608.2m).
+    PlayerSet {
+        outlives_controller: bool,
+    },
     /// "Sacrifice a permanent or discard a card": other players' accepted sacrifices, which
     /// happen in the same event as this batch's discards.
     WithSacrifice(Box<PendingPlayerSetSacrifice>),
@@ -282,7 +288,7 @@ pub(crate) struct CardResultCohort {
 /// Characteristics captured for one committed card in a typed discard result. A hidden Library of
 /// Leng destination records `UnknownHidden` (CR 701.9c); an empty known type list or a zero mana
 /// value is never used as a proxy for hidden information.
-#[derive(serde::Serialize, Debug, Clone)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DiscardCardKnowledge {
     Known {
         types: Vec<CardTypeFilter>,
@@ -293,6 +299,19 @@ pub(crate) enum DiscardCardKnowledge {
 }
 
 impl DiscardCardKnowledge {
+    /// Undefined characteristics match nothing (CR 701.9c).
+    pub(crate) fn matches(
+        &self,
+        filter: tricerules_card_model::primitives::DiscardedCardFilter,
+    ) -> bool {
+        use tricerules_card_model::primitives::DiscardedCardFilter;
+        match filter {
+            DiscardedCardFilter::ManaValueAtLeast(minimum) => {
+                matches!(self, Self::Known { mana_value, .. } if *mana_value >= minimum)
+            }
+        }
+    }
+
     pub(crate) fn matches_type(&self, card_type: CardTypeFilter) -> bool {
         matches!(self, Self::Known { types, .. } if types.contains(&card_type))
     }
@@ -2174,13 +2193,16 @@ pub(crate) enum ProgramValue {
 
 /// How one player followed one per-player instruction. The two facts are independent: a player
 /// told to discard two cards with one in hand acted but was not able to follow all of it.
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PlayerOutcome {
     pub player: PlayerId,
     /// The player took at least part of the action.
     pub acted: bool,
     /// The player had the cards or permanents to follow the whole instruction (CR 609.3).
     pub able: bool,
+    /// The cards the player discarded for a `Discard`, joined from its typed result when the
+    /// instruction completes. Empty for every other instruction.
+    pub discarded: Vec<DiscardCardKnowledge>,
 }
 
 impl PlayerOutcome {
@@ -2193,6 +2215,9 @@ impl PlayerOutcome {
             PlayerOutcomeFilter::Did => self.acted,
             PlayerOutcomeFilter::DidNot => !self.acted,
             PlayerOutcomeFilter::CouldNot => !self.able,
+            PlayerOutcomeFilter::DidNotDiscard(cards) => {
+                !self.discarded.iter().any(|card| card.matches(cards))
+            }
         }
     }
 }

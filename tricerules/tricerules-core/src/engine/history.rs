@@ -2750,6 +2750,23 @@ impl GameEngine {
                     }
                 })
                 .map_or(0, i64::from),
+            // CR 800.4i: a player who has left still took, or did not take, the action.
+            CountExpression::ProgramInputPlayerCount { outcome: filter } => context
+                .previous_effect_result
+                .and_then(|previous| {
+                    match previous.value(|value| {
+                        matches!(value, crate::state::ProgramValue::PlayerOutcomes(_))
+                    }) {
+                        Some(crate::state::ProgramValue::PlayerOutcomes(outcomes)) => Some(
+                            outcomes
+                                .iter()
+                                .filter(|outcome| outcome.matches(*filter))
+                                .count() as i64,
+                        ),
+                        _ => None,
+                    }
+                })
+                .unwrap_or(0),
             CountExpression::BoundCardResultCount { .. } => {
                 unreachable!("BoundCardResultCount must be lowered before runtime evaluation")
             }
