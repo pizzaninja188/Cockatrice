@@ -1,0 +1,24 @@
+// Hollow Marauder (#411). Several opponents, hidden choices and departures are in
+// scenario/issue_411_targeted_discards.rs.
+[
+  (
+    name: "hollow marauder costs one less for each creature card and draws past a small discard",
+    setup: [
+      Hand(card: "hollow_marauder"), Graveyard(card: "grizzly_bears"), Graveyard(card: "hill_giant"), Graveyard(card: "shock"),
+      Graveyard(card: "serra_angel", player: 1), Hand(card: "ornithopter", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "hollow_marauder", mana: "{3}{B}")),
+      Cast(card: "hollow_marauder", mana: "{4}{B}"),
+      Pass,
+      Rejected(TriggerTargets([Player(0)])),
+      TriggerTargets([Player(1)]),
+      Pass,
+      Choose(["ornithopter"]),
+      Expect([
+        InZone("ornithopter", "Graveyard"), HandChange(1, -1), LibraryLost(0, 1),
+        PowerToughness("hollow_marauder", 4, 2), Has("hollow_marauder", Flying),
+      ]),
+    ],
+  ),
+]

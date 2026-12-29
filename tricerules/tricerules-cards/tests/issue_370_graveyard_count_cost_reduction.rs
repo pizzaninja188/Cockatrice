@@ -3,9 +3,8 @@
 //! printed clause is covered by an exact recipe, and the cost modifier resolves from the
 //! controller's public graveyard at cost determination (CR 601.2f, 404.2).
 //!
-//! Hollow Marauder (per-opponent discard rider) and Fugitive Codebreaker (Disguise, #345) stay
-//! unretained; their identities keep their existing blockers. The Dawning Archaic was completed by
-//! #410. Diamond Weapon was completed by #409 and consumes the permanent-card payload proved below;
+//! Later issues completed the rest: Fugitive Codebreaker (#345), The Dawning Archaic (#410) and
+//! Hollow Marauder (#411). Diamond Weapon was completed by #409 and consumes the permanent-card payload proved below;
 //! Serpent of the Pass, completed by #353, consumes the noncreature-nonland payload.
 
 use tricerules_cards::primitives::{
@@ -49,16 +48,6 @@ fn graveyard_reduction(filter: ZoneCardFilter) -> SpellCostModifier {
 
 fn registry_with(card: &str) -> Result<CardRegistry, String> {
     CardRegistry::from_chunks_and_tokens(&[card], &[]).map_err(|error| error.to_string())
-}
-
-#[test]
-fn issue_370_excludes_the_unretained_identities() {
-    let registry = tricerules_cards::registry::global();
-    assert_eq!(
-        registry.id_for_name("Hollow Marauder"),
-        None,
-        "Hollow Marauder has an unsupported clause and must stay unretained"
-    );
 }
 
 /// Build one-cost-spell fixture RON around an exact `GenericReduction` amount so the registry

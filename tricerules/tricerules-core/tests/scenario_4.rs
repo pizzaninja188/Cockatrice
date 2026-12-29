@@ -1024,3 +1024,6 @@ mod issue_407_transforms_into;
 
 #[path = "scenario/issue_410_cast_target_graveyard_card.rs"]
 mod issue_410_cast_target_graveyard_card;
+
+#[path = "scenario/issue_411_targeted_discards.rs"]
+mod issue_411_targeted_discards;
