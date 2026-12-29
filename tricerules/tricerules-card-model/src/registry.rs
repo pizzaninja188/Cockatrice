@@ -5506,6 +5506,20 @@ impl CardRegistry {
                             .flat_map(|bar| &bar.triggered_abilities)
                             .flat_map(|ability| &ability.effect),
                     );
+                // CR 701.27a: only double-faced permanents transform.
+                if !matches!(card.layout, Layout::Transform | Layout::ModalDfc)
+                    && face_triggered_abilities(face).any(|ability| {
+                        ability.trigger == TriggerCondition::WhenSelfTransformsIntoThisFace
+                    })
+                {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: format!(
+                            "WhenSelfTransformsIntoThisFace is incompatible with {:?} layout",
+                            card.layout
+                        ),
+                    });
+                }
                 let validate_face_change = |effect: &SpellEffectKind| {
                     let SpellEffectKind::ChangeSourceFace { action } = effect else {
                         return Ok(());

@@ -1313,6 +1313,12 @@ pub enum TriggerCondition {
         #[serde(default)]
         filter: super::PermanentEventFilter,
     },
+    /// CR 701.27f: this permanent transformed into the face that prints this ability ("Whenever
+    /// this creature transforms into Trystan, Penitent Culler", "When this creature transforms into
+    /// Awoken Horror"). It is matched after the change, so only the ability of the face now up can
+    /// fire. Entering with that face up isn't transforming, and neither is flipping (CR 710) or
+    /// turning face up. Pair it with `WhenSelfEntersBattlefield` for "enters or transforms into".
+    WhenSelfTransformsIntoThisFace,
     /// CR 702.170a / 702.170c: this card became plotted, by its own plot special action or by
     /// an effect. The card is in exile by then, so the ability functions from exile and must
     /// declare `source_zone: Exile`. Aloe Alchemist and Longhorn Sharpshooter.
@@ -2775,6 +2781,9 @@ impl TriggeredAbilityDef {
                 }
                 TriggerCondition::WhenSelfTurnedFaceUp => {
                     Some(format!("When {face_name} is turned face up"))
+                }
+                TriggerCondition::WhenSelfTransformsIntoThisFace => {
+                    Some(format!("When this permanent transforms into {face_name}"))
                 }
                 TriggerCondition::WhenSelfBecomesPlotted => {
                     Some(format!("When {face_name} becomes plotted"))

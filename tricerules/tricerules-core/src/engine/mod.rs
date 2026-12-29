@@ -1199,6 +1199,11 @@ enum GameEvent {
         /// The X paid in the cost that turned it face up; zero for a cost without X or an effect.
         chosen_x: u32,
     },
+    /// CR 701.27: a permanent transformed. Matched after the change, against the abilities of the
+    /// face now up (CR 701.27f).
+    Transformed {
+        object: TriggerObjectRef,
+    },
     /// CR 702.170a / 702.170c: an exiled card became plotted. Matched against that card's
     /// abilities that function from exile.
     BecamePlotted {
@@ -2300,7 +2305,8 @@ impl GameEngine {
         Some((new_face, face))
     }
 
-    /// Central CR 701.27 / 710 face-change primitive. Ineligible actions are no-ops.
+    /// Central CR 701.27 / 710 face-change primitive. Ineligible actions are no-ops. Transforming
+    /// fires its own event here, so every instruction that transforms a permanent is observed.
     pub(super) fn change_permanent_face(
         &mut self,
         permanent_id: ObjectId,
@@ -2336,6 +2342,11 @@ impl GameEngine {
             })),
         });
         self.reconcile_combat_characteristics(events);
+        if action == FaceChangeAction::Transform {
+            if let Some(object) = self.trigger_object_ref(permanent_id) {
+                self.fire_triggers(&[GameEvent::Transformed { object }], events);
+            }
+        }
         Ok(true)
     }
 

@@ -4216,6 +4216,30 @@ mod tests {
         )"#;
         let err = super::from_chunks(&[bad]).unwrap_err();
         assert!(matches!(err, RegistryError::InvalidCard { ref id, .. } if id == "bad_flip"));
+        // The matching observation has the same limit: a flip card never transforms (CR 710).
+        let observer = r#"(
+            id: "a_b",
+            name: "A // B",
+            layout: Flip,
+            faces: [
+                (name: "A", face_id: "a", mana_cost: "{R}", types: ["Creature"], power: 1, toughness: 1),
+                (name: "B", face_id: "b", mana_cost: "", types: ["Creature"], power: 1, toughness: 1,
+                    triggered_abilities: [(
+                        ability_id: "triggered_01",
+                        presentation: Fallback,
+                        trigger: WhenSelfTransformsIntoThisFace,
+                        effect: [Draw(count: 1)],
+                    )]),
+            ],
+        )"#;
+        let err = super::from_chunks(&[observer]).unwrap_err();
+        assert!(
+            matches!(err, RegistryError::InvalidCard { ref reason, .. }
+                if reason.contains("WhenSelfTransformsIntoThisFace is incompatible with Flip")),
+            "{err:?}"
+        );
+        super::from_chunks(&[&observer.replace("layout: Flip", "layout: Transform")])
+            .expect("a double-faced card can observe its own transformation");
     }
 
     #[test]

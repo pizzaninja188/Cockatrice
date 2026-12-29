@@ -2007,6 +2007,18 @@ impl GameEngine {
                     })
                 })
                 .collect(),
+            GameEvent::Transformed { object } => sources
+                .iter()
+                .filter(|candidate| {
+                    candidate.object_id == object.object_id
+                        && candidate.zone_change_generation == object.zone_change_generation
+                })
+                .flat_map(|candidate| {
+                    self.matching_snapshot_abilities(candidate, |condition| {
+                        *condition == TriggerCondition::WhenSelfTransformsIntoThisFace
+                    })
+                })
+                .collect(),
             // CR 702.170: the plotted card is in exile, so only its abilities that function
             // from exile can see the event (CR 113.6). It is matched by exact incarnation.
             GameEvent::BecamePlotted { object } => self

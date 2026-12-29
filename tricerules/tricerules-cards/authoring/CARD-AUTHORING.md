@@ -2116,6 +2116,22 @@ Face up or face down is a status (CR 110.5), not a characteristic, so it reads n
   pile, shuffle that pile, then cloak them" (CR 701.58; Expose the Culprit). It is untargeted and
   needs a Program. The engine shuffles and conceals which permanent became which card.
 
+### Transforming into a face
+
+`trigger: WhenSelfTransformsIntoThisFace` is "when/whenever this creature transforms into [this
+face]" (CR 701.27f). Put it on the face the text names. `ChangeSourceFace(action: Transform)` fires it
+once that face is up, so the other face's ability never does. Entering with that face up is not
+transforming, and flipping is not either: the registry rejects it outside `Transform` and `ModalDfc`
+layouts. "Enters or transforms into [this face]" is two triggered abilities with the same
+instructions, one per event, like "enters or attacks": `WhenSelfEntersBattlefield` and this one
+(Trystan, Callous Cultivator). Observers of other permanents transforming are not modeled yet.
+
+"At the beginning of your first main phase, you may pay {B}. If you do, transform [this]" is
+`AtBeginningOfFirstMainPhase(player: Controller)` with an optional `Choose` whose branch costs
+`Mana("{B}")` and performs `ChangeSourceFace(action: Transform)`. Leave the branch's `requirement` at
+its default: the controller may still pay when the permanent has already transformed, and nothing
+happens (CR 701.27g).
+
 ### Disguise (cast face down)
 
 `disguise_cost: Some("{1}{U}")` on a single-face permanent card is Disguise (CR 702.168; Exit
