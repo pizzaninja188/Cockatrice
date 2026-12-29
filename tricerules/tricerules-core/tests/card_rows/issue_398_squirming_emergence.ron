@@ -1,0 +1,26 @@
+// Mana value up to the number of permanent cards in your graveyard (#398). A count that changes in
+// response is in scenario/issue_398_counted_graveyard_targets.rs.
+[
+  (
+    name: "squirming emergence counts lands and the target itself but returns no land or instant",
+    setup: [
+      Hand(card: "squirming_emergence"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "llanowar_elves", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "squirming_emergence", targets: [Object("forest")])),
+      Rejected(Cast(card: "squirming_emergence", targets: [Object("shock")])),
+      Rejected(Cast(card: "squirming_emergence", targets: [Object("llanowar_elves")])),
+      Cast(card: "squirming_emergence", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Battlefield"),
+        Untapped("grizzly_bears"),
+        InZone("squirming_emergence", "Graveyard"),
+      ]),
+    ],
+  ),
+]
