@@ -3811,7 +3811,7 @@ impl GameEngine {
             TargetController::You => object.controller == player,
             TargetController::Opponent => self.state.are_opponents(object.controller, player),
             TargetController::NotYou => object.controller != player,
-            TargetController::DefendingPlayer => false,
+            TargetController::DefendingPlayer | TargetController::AffectedPlayer => false,
         };
         let Some(characteristics) = self.characteristics(oid) else {
             return false;
@@ -3870,7 +3870,7 @@ impl GameEngine {
             TargetController::You => controller == player,
             TargetController::Opponent => self.state.are_opponents(controller, player),
             TargetController::NotYou => controller != player,
-            TargetController::DefendingPlayer => false,
+            TargetController::DefendingPlayer | TargetController::AffectedPlayer => false,
         };
         if !controller_matches {
             return false;

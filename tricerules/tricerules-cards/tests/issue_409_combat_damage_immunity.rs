@@ -3,7 +3,7 @@
 //! Oracle values of the pinned snapshot, written out independently of the RON definitions.
 
 use tricerules_cards::primitives::{
-    DamagePreventionDirection, DamagePreventionSubject, PreventedDamageClass, StaticAbilityDef,
+    DamageClass, DamagePreventionDirection, DamagePreventionSubject, StaticAbilityDef,
     StaticDamagePreventionAmount,
 };
 use tricerules_cards::{AbilityPresentation, Keyword, Layout};
@@ -102,7 +102,7 @@ fn issue_409_cohort_maps_combat_only_self_prevention_and_printed_faces() {
             StaticAbilityDef::PreventDamage {
                 subject: DamagePreventionSubject::Source,
                 amount: StaticDamagePreventionAmount::All,
-                damage: PreventedDamageClass::Combat,
+                damage: DamageClass::Combat,
                 direction: DamagePreventionDirection::DealtTo,
                 dealt_by: None,
                 additional_effect: None,

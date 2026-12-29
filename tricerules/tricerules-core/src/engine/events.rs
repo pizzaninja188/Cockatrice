@@ -250,7 +250,7 @@ impl GameEngine {
                     zone_change_generation,
                 } => {
                     if (object_id, zone_change_generation) == this_instance
-                        && effect.damage == PreventedDamageClass::Combat
+                        && effect.damage == DamageClass::Combat
                     {
                         prevents_all_combat_by |= effect.amount == DamagePreventionAmount::All;
                     }
@@ -264,24 +264,24 @@ impl GameEngine {
                 continue;
             }
             match (effect.damage, effect.amount) {
-                (PreventedDamageClass::Combat, DamagePreventionAmount::All) => {
+                (DamageClass::Combat, DamagePreventionAmount::All) => {
                     prevents_all_combat = true;
                 }
-                (PreventedDamageClass::Noncombat, DamagePreventionAmount::All) => {
+                (DamageClass::Noncombat, DamagePreventionAmount::All) => {
                     prevents_all_noncombat = true;
                 }
                 // No temporary class-limited partial shield exists; never mislabel one as
                 // covering every damage event.
-                (PreventedDamageClass::Combat | PreventedDamageClass::Noncombat, _) => {}
-                (PreventedDamageClass::Any, DamagePreventionAmount::Remaining(amount)) => {
+                (DamageClass::Combat | DamageClass::Noncombat, _) => {}
+                (DamageClass::Any, DamagePreventionAmount::Remaining(amount)) => {
                     remaining_prevention = remaining_prevention.saturating_add(amount);
                 }
-                (PreventedDamageClass::Any, DamagePreventionAmount::FixedPerEvent(amount)) => {
+                (DamageClass::Any, DamagePreventionAmount::FixedPerEvent(amount)) => {
                     per_event_prevention = per_event_prevention.saturating_add(amount);
                 }
-                (PreventedDamageClass::Any, DamagePreventionAmount::All) => prevents_all = true,
+                (DamageClass::Any, DamagePreventionAmount::All) => prevents_all = true,
                 // The emblem is indefinite and never contributes a temporary object label.
-                (PreventedDamageClass::Any, DamagePreventionAmount::AllButOne) => {}
+                (DamageClass::Any, DamagePreventionAmount::AllButOne) => {}
             }
         }
         if remaining_prevention > 0 {

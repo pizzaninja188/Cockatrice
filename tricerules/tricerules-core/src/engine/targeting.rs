@@ -739,16 +739,19 @@ fn target_controller_matches(
     relation: TargetController,
     ability_controller: PlayerId,
     target_controller: PlayerId,
-    defending_player: Option<PlayerId>,
+    trigger_context: TriggerContext,
 ) -> bool {
     match relation {
         TargetController::Any => true,
         TargetController::You => target_controller == ability_controller,
         TargetController::Opponent => state.are_opponents(target_controller, ability_controller),
         TargetController::NotYou => target_controller != ability_controller,
-        TargetController::DefendingPlayer => defending_player
-            .map(|defender| defender == target_controller)
-            .unwrap_or(false),
+        TargetController::DefendingPlayer => {
+            trigger_context.defending_player == Some(target_controller)
+        }
+        TargetController::AffectedPlayer => {
+            trigger_context.affected_player == Some(target_controller)
+        }
     }
 }
 
@@ -1083,7 +1086,7 @@ pub(super) fn attachment_filter_legal(
             filter.controller,
             attachment_controller,
             characteristics.controller,
-            None,
+            TriggerContext::default(),
         )
 }
 
@@ -1236,7 +1239,7 @@ pub(super) fn object_matches_scoped_mass_filter(
             filter.controller,
             reference_player,
             characteristics.controller,
-            None,
+            TriggerContext::default(),
         )
 }
 
@@ -1345,7 +1348,7 @@ fn permanent_choice_filter_legal_inner(
                 filter.controller,
                 chooser,
                 characteristics.controller,
-                trigger_context.defending_player,
+                trigger_context,
             ))
 }
 
@@ -1490,7 +1493,7 @@ fn target_filter_legal_for_ref(
                 filter.controller,
                 caster,
                 characteristics.controller,
-                trigger_context.defending_player,
+                trigger_context,
             )
         {
             return false;
@@ -1525,7 +1528,13 @@ pub(super) fn stack_spell_target_legal(
             .iter()
             .any(|branch| stack_spell_target_legal(state, registry, tid, branch, you));
     }
-    if !target_controller_matches(state, spell_filter.controller, you, item.controller, None) {
+    if !target_controller_matches(
+        state,
+        spell_filter.controller,
+        you,
+        item.controller,
+        TriggerContext::default(),
+    ) {
         return false;
     }
     // CR 708.4: a face-down spell has only its face-down characteristics.
@@ -4471,42 +4480,42 @@ mod tests {
             TargetController::Opponent,
             10,
             20,
-            None,
+            TriggerContext::default(),
         ));
         assert!(!target_controller_matches(
             &engine.state,
             TargetController::Opponent,
             10,
             10,
-            None,
+            TriggerContext::default(),
         ));
         assert!(target_controller_matches(
             &engine.state,
             TargetController::You,
             10,
             10,
-            None,
+            TriggerContext::default(),
         ));
         assert!(!target_controller_matches(
             &engine.state,
             TargetController::You,
             10,
             20,
-            None,
+            TriggerContext::default(),
         ));
         assert!(target_controller_matches(
             &engine.state,
             TargetController::Any,
             10,
             10,
-            None,
+            TriggerContext::default(),
         ));
         assert!(target_controller_matches(
             &engine.state,
             TargetController::Any,
             10,
             20,
-            None,
+            TriggerContext::default(),
         ));
 
         engine.state.players[1].has_lost = true;

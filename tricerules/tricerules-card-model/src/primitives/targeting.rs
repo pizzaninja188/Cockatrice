@@ -2184,8 +2184,8 @@ impl StackSpellFilter {
                 }
             } else {
                 validate_mana_value_bounds(filter.min_mana_value, filter.max_mana_value)?;
-                if filter.controller == TargetController::DefendingPlayer {
-                    return Err("a stack filter has no defending player to read".into());
+                if filter.controller.requires_trigger_player() {
+                    return Err("a stack filter has no trigger player to read".into());
                 }
                 if leaves.contains(&filter) {
                     return Err("stack filter cannot repeat a terminal filter".into());
@@ -2258,6 +2258,17 @@ pub enum TargetController {
     /// A permanent controlled by the event-time defending player of the attack that caused this
     /// triggered ability. Valid only on attack triggers that publish that context.
     DefendingPlayer,
+    /// A permanent controlled by the player of the event that caused this triggered ability: "that
+    /// player controls", for the player who was dealt the damage (Fear of Burning Alive, Chandra's
+    /// Incinerator). Valid only on triggers that publish that player.
+    AffectedPlayer,
+}
+
+impl TargetController {
+    /// Whether this relation reads a player only a trigger event supplies.
+    pub(crate) fn requires_trigger_player(self) -> bool {
+        matches!(self, Self::DefendingPlayer | Self::AffectedPlayer)
+    }
 }
 
 /// CR 110.2 ownership is independent of current control. Get Out's targets and Brand's

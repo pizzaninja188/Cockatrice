@@ -2385,13 +2385,7 @@ impl GameEngine {
         scope: DamagePreventionScope,
         amount: DamagePreventionAmount,
     ) -> u32 {
-        self.add_classified_damage_prevention(
-            source,
-            source_label,
-            scope,
-            PreventedDamageClass::Any,
-            amount,
-        )
+        self.add_classified_damage_prevention(source, source_label, scope, DamageClass::Any, amount)
     }
 
     /// Adds a until-end-of-turn prevention effect limited to one damage class (CR 510.2 /
@@ -2401,7 +2395,7 @@ impl GameEngine {
         source: Option<&StackItem>,
         source_label: impl Into<String>,
         scope: DamagePreventionScope,
-        damage: PreventedDamageClass,
+        damage: DamageClass,
         amount: DamagePreventionAmount,
     ) -> u32 {
         let id = self.state.next_damage_prevention_effect_id;
@@ -3975,7 +3969,7 @@ mod tests {
                 object_id: source,
                 zone_change_generation: 0,
             },
-            PreventedDamageClass::Combat,
+            DamageClass::Combat,
             DamagePreventionAmount::All,
         );
         let effect = engine

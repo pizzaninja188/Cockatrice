@@ -5393,6 +5393,15 @@ impl SpellEffectKind {
         }
     }
 
+    /// Whether a target of this effect must be controlled by the trigger event's player.
+    pub(crate) fn targets_affected_players_permanent(&self) -> bool {
+        self.target_filters().iter().any(|filter| {
+            filter.any_terminal_filter_matches(|leaf| {
+                leaf.controller == TargetController::AffectedPlayer
+            })
+        })
+    }
+
     pub(crate) fn uses_defending_player_reference(&self) -> bool {
         self.target_filters().iter().any(|filter| {
             filter.any_terminal_filter_matches(|leaf| {
@@ -7646,6 +7655,9 @@ impl SpellEffectKind {
             && context != EffectContext::Spell
         {
             return Err("counter-based mass protection requires spell context".into());
+        }
+        if context == EffectContext::Spell && self.targets_affected_players_permanent() {
+            return Err("spells cannot target a trigger's affected player".into());
         }
         if context == EffectContext::Spell && self.uses_trigger_event_count() {
             return Err("spells cannot reference a trigger event's count".into());

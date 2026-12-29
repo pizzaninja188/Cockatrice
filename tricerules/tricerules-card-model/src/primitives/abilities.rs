@@ -1074,6 +1074,13 @@ impl ActivatedAbilityDef {
         if self
             .effect
             .iter()
+            .any(SpellEffectKind::targets_affected_players_permanent)
+        {
+            return Err("activated abilities cannot target a trigger's affected player".into());
+        }
+        if self
+            .effect
+            .iter()
             .any(SpellEffectKind::uses_trigger_event_count)
         {
             return Err("activated abilities cannot reference a trigger event's count".into());
@@ -1507,6 +1514,18 @@ pub enum TriggerCondition {
     },
     /// Whenever this creature deals damage to an opponent, combat or non-combat (e.g. Thieving Magpie).
     WheneverSelfDealsDamageToOpponent,
+    /// CR 120.2 / 603.2c: whenever a source whose event-time controller matches `source_controller`
+    /// deals `damage` to a player matching `damaged_player`. The source is any object: a spell, a
+    /// permanent, or the source of an ability (Fear of Burning Alive, Chandra's Incinerator,
+    /// Virtue of Courage). It triggers once for each source and damaged player, supplies that
+    /// player as the affected player, and supplies the damage dealt as `Amount::EventCount`.
+    WheneverSourceDealsDamageToPlayer {
+        #[serde(default)]
+        source_controller: CastTriggerPlayer,
+        damaged_player: CastTriggerPlayer,
+        #[serde(default)]
+        damage: DamageClass,
+    },
     /// CR 503.1a: at the beginning of an upkeep step. `player` filters whose upkeep qualifies,
     /// relative to the source's controller — `Controller` = "at the beginning of your upkeep"
     /// (Phyrexian Arena, Serendib Efreet, Bitterblossom), `AnyPlayer` = "at the beginning of
@@ -2080,6 +2099,7 @@ impl TriggerCondition {
                 | Self::WheneverControllerUntapsOneOrMorePermanents
                 | Self::WheneverSelfIsDealtDamage { .. }
                 | Self::WheneverAttachedObjectIsDealtDamage
+                | Self::WheneverSourceDealsDamageToPlayer { .. }
         )
     }
 
@@ -2115,10 +2135,11 @@ impl TriggerCondition {
         )
     }
 
-    /// Whether this trigger contract captures the event player for a compiled ability input.
+    /// Whether this trigger contract captures the event player for a compiled ability input or a
+    /// `TargetController::AffectedPlayer` target.
     /// Draw-step, upkeep, spell-cast, and becomes-target abilities capture the player associated
     /// with their event.
-    pub(crate) fn supplies_program_affected_player(&self) -> bool {
+    pub(crate) fn supplies_affected_player(&self) -> bool {
         matches!(
             self,
             Self::AtBeginningOfDrawStep { .. }
@@ -2133,6 +2154,7 @@ impl TriggerCondition {
                 | Self::WheneverSelfDealsDamageToOpponent
                 | Self::WheneverAttachedObjectDealsCombatDamageToPlayer
                 | Self::WheneverCreatureDealsCombatDamageToPlayer { .. }
+                | Self::WheneverSourceDealsDamageToPlayer { .. }
         )
     }
 
@@ -3371,6 +3393,16 @@ impl TriggeredAbilityDef {
                     .into(),
             );
         }
+        if effects
+            .iter()
+            .copied()
+            .any(SpellEffectKind::targets_affected_players_permanent)
+            && !self.trigger.supplies_affected_player()
+        {
+            return Err(
+                "affected-player target requires a trigger that supplies its event's player".into(),
+            );
+        }
         let uses_triggering_attacking_player = effects
             .iter()
             .copied()
@@ -3642,6 +3674,15 @@ impl ReflexiveTriggeredAbilityDef {
             return Err(
                 "reflexive triggered abilities cannot reference a trigger's defending player"
                     .into(),
+            );
+        }
+        if self
+            .effect
+            .iter()
+            .any(SpellEffectKind::targets_affected_players_permanent)
+        {
+            return Err(
+                "reflexive triggered abilities cannot target a trigger's affected player".into(),
             );
         }
         if self
@@ -3984,20 +4025,22 @@ pub enum StaticDamagePreventionAmount {
     FixedPerEvent(u32),
 }
 
-/// Which damage events a prevention effect applies to, independent of who it protects.
+/// Which damage events a prevention effect or a damage trigger applies to, independent of the
+/// source and the recipient.
 /// CR 120.2a defines combat damage (dealt in the combat damage step, CR 510.2); CR 120.2b covers
 /// damage from spells and abilities, which is noncombat damage. `Combat` covers Diamond Weapon
 /// and Seraph of the Sword ("Prevent all combat damage that would be dealt to this creature");
-/// `Noncombat` covers Tajic, Legion's Edge and Crystal Barricade.
+/// `Noncombat` covers Tajic, Legion's Edge and Crystal Barricade, and the damage Fear of Burning
+/// Alive observes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum PreventedDamageClass {
+pub enum DamageClass {
     #[default]
     Any,
     Combat,
     Noncombat,
 }
 
-impl PreventedDamageClass {
+impl DamageClass {
     /// True when an event with the given classification falls within this class.
     pub fn includes(self, is_combat: bool) -> bool {
         match self {
@@ -4791,7 +4834,7 @@ pub enum StaticAbilityDef {
         subject: DamagePreventionSubject,
         amount: StaticDamagePreventionAmount,
         #[serde(default)]
-        damage: PreventedDamageClass,
+        damage: DamageClass,
         #[serde(default, skip_serializing_if = "is_default_prevention_direction")]
         direction: DamagePreventionDirection,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5605,7 +5648,7 @@ mod prevented_damage_class_tests {
 
     #[test]
     fn issue_409_static_prevention_damage_class_defaults_to_any_and_filters_by_class() {
-        let parse = |fields: &str| -> PreventedDamageClass {
+        let parse = |fields: &str| -> DamageClass {
             match ron::from_str::<StaticAbilityDef>(&format!(
                 "PreventDamage(subject: Source, amount: All{fields})"
             ))
@@ -5615,17 +5658,14 @@ mod prevented_damage_class_tests {
                 other => panic!("unexpected static ability {other:?}"),
             }
         };
-        assert_eq!(parse(""), PreventedDamageClass::Any);
-        assert_eq!(parse(", damage: Combat"), PreventedDamageClass::Combat);
-        assert_eq!(
-            parse(", damage: Noncombat"),
-            PreventedDamageClass::Noncombat
-        );
+        assert_eq!(parse(""), DamageClass::Any);
+        assert_eq!(parse(", damage: Combat"), DamageClass::Combat);
+        assert_eq!(parse(", damage: Noncombat"), DamageClass::Noncombat);
 
         for (class, combat, noncombat) in [
-            (PreventedDamageClass::Any, true, true),
-            (PreventedDamageClass::Combat, true, false),
-            (PreventedDamageClass::Noncombat, false, true),
+            (DamageClass::Any, true, true),
+            (DamageClass::Combat, true, false),
+            (DamageClass::Noncombat, false, true),
         ] {
             assert_eq!(class.includes(true), combat, "{class:?} combat");
             assert_eq!(class.includes(false), noncombat, "{class:?} noncombat");

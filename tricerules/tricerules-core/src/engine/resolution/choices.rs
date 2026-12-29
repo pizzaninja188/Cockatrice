@@ -503,6 +503,7 @@ pub(in crate::engine) fn permanent_choice_prompt(
             TargetController::Opponent => " an opponent controls",
             TargetController::NotYou => " you don't control",
             TargetController::DefendingPlayer => " the defending player controls",
+            TargetController::AffectedPlayer => " that player controls",
         }
     };
     // CR 702.171c, 702.122b: "a creature that saddled it this turn".

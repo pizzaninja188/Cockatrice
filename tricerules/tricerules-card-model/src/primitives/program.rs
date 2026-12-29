@@ -7646,8 +7646,11 @@ fn validate_program_choice_filter(
     filter: &ObjectFilter,
     context: EffectContext,
 ) -> Result<(), String> {
-    if filter.controller == super::TargetController::DefendingPlayer {
-        return Err("ChoosePermanents filter cannot use DefendingPlayer in spell_program".into());
+    if filter.controller.requires_trigger_player() {
+        return Err(
+            "ChoosePermanents filter cannot use DefendingPlayer or AffectedPlayer in spell_program"
+                .into(),
+        );
     }
     if filter
         .excluded_objects
@@ -7697,9 +7700,9 @@ fn program_sacrifice_has_any_of_branch_exclusions(filter: &ObjectFilter) -> bool
 }
 
 fn validate_program_target_filter(filter: &ObjectFilter, role: &str) -> Result<(), String> {
-    if filter.controller == super::TargetController::DefendingPlayer {
+    if filter.controller.requires_trigger_player() {
         return Err(format!(
-            "{role} cannot depend on a defending player outside its typed program inputs"
+            "{role} cannot depend on a defending or affected player outside its typed program inputs"
         ));
     }
     if filter

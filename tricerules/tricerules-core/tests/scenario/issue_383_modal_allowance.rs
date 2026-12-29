@@ -168,6 +168,18 @@ fn issue_383_an_offer_publishes_its_budget_repeats_and_live_maximum() {
     assert_eq!(offer(&mut engine, "echo").max_modes, 2);
 }
 
+/// "That player" of a delayed cast trigger is the caster, as for a permanent's cast trigger.
+#[test]
+fn issue_403_a_delayed_cast_trigger_names_the_caster() {
+    let mut engine = game(403_010, &[0, 1]);
+    cast(&mut engine, "bold", vec![]);
+    resolve_all(&mut engine);
+    cast(&mut engine, "ornithopter", vec![]);
+    let trigger = engine.state.stack.last().expect("the delayed trigger");
+    assert_eq!(engine.state.stack.len(), 2);
+    assert_eq!(trigger.trigger_context.affected_player, Some(0));
+}
+
 /// CR 601.2a: a spell cast from the graveyard has left it before its modes are chosen.
 #[test]
 fn issue_383_a_spell_cast_from_the_graveyard_does_not_count_itself() {

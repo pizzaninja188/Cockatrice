@@ -2191,6 +2191,19 @@ when it exceeds toughness: Barbed Servitor uses
 `TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))`. The enchanted or
 equipped form, `WheneverAttachedObjectIsDealtDamage`, supplies it too.
 
+### Damage a source deals to a player
+
+"Whenever a source you control deals noncombat damage to an opponent" is
+`WheneverSourceDealsDamageToPlayer(damaged_player: Opponent, damage: Noncombat)` (Fear of Burning
+Alive). `source_controller` defaults to `Controller`, and `damage` to `Any`. The source can be a
+spell, a permanent or the source of an ability. It triggers once for each source and each damaged
+player; "that much damage" is `Amount::EventCount`, after prevention and replacement.
+
+"Target creature that player controls" is `(kind: Creature, controller: AffectedPlayer)`. It is
+accepted only on a triggered ability with an `effect` list whose event names a player: damage dealt
+to a player, an upkeep or draw step, a cast, or becoming a target. Programs, spells, and activated
+and reflexive abilities reject it.
+
 ### Becoming a copy
 
 "[A permanent] becomes a copy of ..." is

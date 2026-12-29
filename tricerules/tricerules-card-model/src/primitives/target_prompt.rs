@@ -356,6 +356,7 @@ fn battlefield(
             (TargetController::DefendingPlayer, _, _) => {
                 phrase.add("the defending player controls")
             }
+            (TargetController::AffectedPlayer, _, _) => phrase.add("that player controls"),
         }
     }
     if *owner == TargetOwner::You {
@@ -482,7 +483,7 @@ fn spell(filter: &StackSpellFilter, plural: bool) -> Option<Phrase> {
         TargetController::You => phrase.add("you control"),
         TargetController::Opponent => phrase.add("an opponent controls"),
         TargetController::NotYou => phrase.add("you don't control"),
-        TargetController::DefendingPlayer => return None,
+        TargetController::DefendingPlayer | TargetController::AffectedPlayer => return None,
     }
     Some(phrase)
 }

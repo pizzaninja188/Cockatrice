@@ -1,4 +1,4 @@
-use super::damage::{DamageClassification, DamageRecipient};
+use super::damage::{DamageClassification, DamageEvent, DamageRecipient};
 use super::events::{ev_log, ev_priority_changed, ev_trigger_order_required};
 use super::presentation::{ability_presentation, child_presentation_ref};
 use super::targeting::{
@@ -757,6 +757,7 @@ impl GameEngine {
             .map(|(watched, payload)| {
                 let mut trigger = self.collected_delayed_trigger(watched, payload);
                 trigger.trigger_context.set_triggering_spell(fact);
+                trigger.trigger_context.affected_player = Some(fact.caster);
                 trigger.captured_spell = self.captured_triggering_spell(&trigger.ability, fact);
                 trigger
             })
@@ -840,6 +841,54 @@ impl GameEngine {
                 });
             for trigger in &mut matching {
                 trigger.trigger_context.observed_object = Some(recipient_ref);
+                trigger.trigger_context.event_count = Some(dealt);
+            }
+            triggers.extend(matching);
+        }
+        triggers
+    }
+
+    /// CR 603.2c: all damage one source deals to one player at the same time is a single event for
+    /// "whenever a source deals damage" abilities. A redirected share joins the rest.
+    fn source_damage_to_player_triggers(
+        &self,
+        first: &DamageEvent,
+        damaged_player: PlayerId,
+        events: &[GameEvent],
+        sources: &[TriggerSourceSnapshot],
+    ) -> Vec<CollectedTrigger> {
+        let dealt = events.iter().fold(0_u32, |total, event| match event {
+            GameEvent::DamageDealt { event } if same_source_and_recipient(event, first) => {
+                total.saturating_add(event.amount)
+            }
+            _ => total,
+        });
+        // CR 120.8: a source that would deal 0 damage doesn't deal damage at all.
+        if dealt == 0 {
+            return Vec::new();
+        }
+        let is_combat = first.classification == DamageClassification::Combat;
+        let mut triggers = Vec::new();
+        for source in sources {
+            let mut matching = self.matching_snapshot_abilities(source, |condition| {
+                let TriggerCondition::WheneverSourceDealsDamageToPlayer {
+                    source_controller,
+                    damaged_player: damaged,
+                    damage,
+                } = condition
+                else {
+                    return false;
+                };
+                damage.includes(is_combat)
+                    && self.relative_player_matches(
+                        *source_controller,
+                        first.source.controller,
+                        source.controller,
+                    )
+                    && self.relative_player_matches(*damaged, damaged_player, source.controller)
+            });
+            for trigger in &mut matching {
+                trigger.trigger_context.affected_player = Some(damaged_player);
                 trigger.trigger_context.event_count = Some(dealt);
             }
             triggers.extend(matching);
@@ -1053,7 +1102,7 @@ impl GameEngine {
         let mut grouped_combat_damage = HashSet::new();
         let mut grouped_entries: HashMap<TriggerUseKey, usize> = HashMap::new();
         let mut damaged_permanents = HashSet::new();
-        for event in events {
+        for (event_index, event) in events.iter().enumerate() {
             let trigger_player = Self::trigger_player_for(event);
             let event_sources = match event {
                 // CR 603.6a: an entrant is observed by the battlefield after this event,
@@ -1083,13 +1132,29 @@ impl GameEngine {
             };
             let mut event_triggers = self.collect_triggers(event, event_sources);
             if let GameEvent::DamageDealt { event } = event {
-                if let DamageRecipient::Permanent(recipient) = event.recipient {
-                    if damaged_permanents.insert(recipient) {
-                        event_triggers.extend(self.damaged_permanent_triggers(
-                            recipient,
-                            events,
-                            event_sources,
-                        ));
+                match event.recipient {
+                    DamageRecipient::Permanent(recipient) => {
+                        if damaged_permanents.insert(recipient) {
+                            event_triggers.extend(self.damaged_permanent_triggers(
+                                recipient,
+                                events,
+                                event_sources,
+                            ));
+                        }
+                    }
+                    DamageRecipient::Player(player) => {
+                        let already_counted = events[..event_index].iter().any(|earlier| {
+                            matches!(earlier, GameEvent::DamageDealt { event: earlier }
+                                if same_source_and_recipient(earlier, event))
+                        });
+                        if !already_counted {
+                            event_triggers.extend(self.source_damage_to_player_triggers(
+                                event,
+                                player,
+                                events,
+                                event_sources,
+                            ));
+                        }
                     }
                 }
             }
@@ -4642,6 +4707,16 @@ pub(super) fn ability_definition_from(
     }
 }
 
+/// Whether two damage events of one simultaneous batch are the same source damaging the same
+/// recipient in the same way.
+fn same_source_and_recipient(a: &DamageEvent, b: &DamageEvent) -> bool {
+    a.recipient == b.recipient
+        && a.classification == b.classification
+        && a.source.object_id == b.source.object_id
+        && a.source.zone_change_generation == b.source.zone_change_generation
+        && a.source.controller == b.source.controller
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::damage::DamageEvent;
@@ -6175,6 +6250,47 @@ mod tests {
                 damaged_player != 1
             );
         }
+    }
+
+    /// CR 603.2c: one source's simultaneous damage to one player is one event, so a redirected
+    /// share adds to the amount. Another source, another player and combat damage stay separate.
+    #[test]
+    fn issue_403_damage_from_one_source_to_one_player_is_one_occurrence() {
+        let (mut engine, source) = trigger_limit_source();
+        add_limited_grant(
+            &mut engine,
+            source,
+            TriggerCondition::WheneverSourceDealsDamageToPlayer {
+                source_controller: CastTriggerPlayer::Controller,
+                damaged_player: CastTriggerPlayer::Opponent,
+                damage: tricerules_card_model::primitives::DamageClass::Noncombat,
+            },
+        );
+        let damage = |object, controller, recipient, amount, classification| {
+            let mut event = DamageEvent::combat(object, controller, "source", recipient, amount);
+            event.classification = classification;
+            GameEvent::DamageDealt { event }
+        };
+        use DamageClassification::{Combat, Noncombat};
+        let opponent = DamageRecipient::Player(1);
+        let triggers = engine.collect_event_triggers(&[
+            damage(200, 0, opponent, 3, Noncombat),
+            damage(200, 0, DamageRecipient::Permanent(source), 3, Noncombat),
+            damage(200, 0, opponent, 2, Noncombat),
+            damage(201, 0, opponent, 1, Noncombat),
+            damage(202, 0, opponent, 7, Combat),
+            damage(203, 1, opponent, 7, Noncombat),
+            damage(204, 0, DamageRecipient::Player(0), 7, Noncombat),
+            damage(205, 0, opponent, 0, Noncombat),
+        ]);
+        let contexts = triggers
+            .iter()
+            .map(|trigger| {
+                let context = trigger.trigger_context;
+                (context.affected_player, context.event_count)
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(contexts, [(Some(1), Some(5)), (Some(1), Some(1))]);
     }
 
     #[test]

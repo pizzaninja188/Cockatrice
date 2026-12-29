@@ -2715,7 +2715,7 @@ pub(super) fn permanent_matches_target_scope(
             state.are_opponents(characteristics.controller, reference_player)
         }
         TargetController::NotYou => characteristics.controller != reference_player,
-        TargetController::DefendingPlayer => false,
+        TargetController::DefendingPlayer | TargetController::AffectedPlayer => false,
     };
     (!filter
         .excluded_objects

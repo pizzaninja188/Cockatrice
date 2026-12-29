@@ -12,7 +12,7 @@ mod phase_schedule;
 pub(crate) use phase_schedule::{AdditionalPhase, PhaseSchedule, PhaseSuccessor, TurnPhase};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-pub use tricerules_card_model::primitives::PreventedDamageClass;
+pub use tricerules_card_model::primitives::DamageClass;
 use tricerules_card_model::primitives::ResultSlotId;
 use tricerules_card_model::primitives::{
     ActivatedAbilityDef, ArmySubtype, CardResultAction, CardSearchZone, CardTypeFilter,
@@ -1079,7 +1079,7 @@ pub enum DamagePreventionScope {
         object_id: ObjectId,
         zone_change_generation: u64,
     },
-    /// Every recipient (combat fogs pair this with `PreventedDamageClass::Combat`).
+    /// Every recipient (combat fogs pair this with `DamageClass::Combat`).
     AnyRecipient,
     /// A static prevention ability (CR 615 / 611.3a). The subject is resolved against current
     /// state at each damage event, so attachment, control and combat role are read when the
@@ -1128,7 +1128,7 @@ pub struct ActiveDamagePrevention {
     pub source_presentation: ReplacementSourcePresentation,
     pub scope: DamagePreventionScope,
     /// Combat/noncombat filter, orthogonal to `scope` (CR 120.2a-b / 510.2).
-    pub damage: PreventedDamageClass,
+    pub damage: DamageClass,
     pub amount: DamagePreventionAmount,
     pub duration: EffectDuration,
     pub additional_effect: Option<DamagePreventionAdditionalEffect>,
@@ -6087,7 +6087,7 @@ impl GameState {
             source_label: "Prevention shield".to_string(),
             source_presentation: ReplacementSourcePresentation::default(),
             scope: DamagePreventionScope::Recipient(recipient),
-            damage: PreventedDamageClass::Any,
+            damage: DamageClass::Any,
             amount: DamagePreventionAmount::Remaining(amount),
             duration: EffectDuration::UntilEndOfTurn,
             additional_effect: None,

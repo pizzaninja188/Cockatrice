@@ -1590,7 +1590,7 @@ pub(super) fn prevent_all_combat_damage_turn(
         Some(cx.top),
         cx.spell_label,
         DamagePreventionScope::AnyRecipient,
-        PreventedDamageClass::Combat,
+        DamageClass::Combat,
         DamagePreventionAmount::All,
     );
     events.push(ev_log(
@@ -1625,7 +1625,7 @@ pub(super) fn prevent_all_combat_damage_to_target_turn(
             object_id: target_id,
             zone_change_generation: generation,
         },
-        PreventedDamageClass::Combat,
+        DamageClass::Combat,
         DamagePreventionAmount::All,
     );
     cx.events.push(ev_log(format!(
@@ -1659,7 +1659,7 @@ pub(super) fn prevent_all_combat_damage_by_target_turn(
             object_id,
             zone_change_generation,
         },
-        PreventedDamageClass::Combat,
+        DamageClass::Combat,
         DamagePreventionAmount::All,
     );
     let target_name = object_display_name(&cx.engine.state, cx.engine.registry, object_id);

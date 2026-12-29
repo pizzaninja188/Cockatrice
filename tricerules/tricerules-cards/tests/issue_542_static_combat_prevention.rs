@@ -4,10 +4,9 @@
 //! RON definitions.
 
 use tricerules_cards::primitives::{
-    AbilityCost, CombatRole, CreatureScopeController, CreatureScopeFilter,
-    DamagePreventionDirection, DamagePreventionSubject, ObjectFilter, PreventedDamageClass,
-    PreventedDamageSourceFilter, SpellEffectKind, StaticAbilityDef, StaticDamagePreventionAmount,
-    TargetController, TargetKind,
+    AbilityCost, CombatRole, CreatureScopeController, CreatureScopeFilter, DamageClass,
+    DamagePreventionDirection, DamagePreventionSubject, ObjectFilter, PreventedDamageSourceFilter,
+    SpellEffectKind, StaticAbilityDef, StaticDamagePreventionAmount, TargetController, TargetKind,
 };
 use tricerules_cards::{AbilityPresentation, CardRegistry, Keyword, Layout, ManaCost};
 
@@ -19,7 +18,7 @@ fn prevent(
     StaticAbilityDef::PreventDamage {
         subject,
         amount: StaticDamagePreventionAmount::All,
-        damage: PreventedDamageClass::Combat,
+        damage: DamageClass::Combat,
         direction,
         dealt_by,
         additional_effect: None,

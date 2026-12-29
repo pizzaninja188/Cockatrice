@@ -13553,6 +13553,57 @@ fn reflexive_child_rejects_defending_player_reference_on_every_path() {
     );
 }
 
+/// "Target creature that player controls" needs a trigger whose event names a player.
+#[test]
+fn an_affected_player_target_needs_a_trigger_that_supplies_the_player() {
+    let effect =
+        "DamageTarget(amount: EventCount, target: (kind: Creature, controller: AffectedPlayer))";
+    let triggered = |trigger: &str| {
+        ron::from_str::<super::TriggeredAbilityDef>(&format!(
+            r#"(ability_id: "triggered_01", presentation: Fallback, trigger: {trigger},
+                effect: [{effect}],
+                targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])))"#
+        ))
+        .expect("trigger parses")
+        .validate_shape()
+    };
+    triggered("WheneverSourceDealsDamageToPlayer(damaged_player: Opponent, damage: Noncombat)")
+        .expect("a damage trigger supplies the damaged player and the amount");
+    for trigger in [
+        "WheneverSelfIsDealtDamage(minimum: 1)",
+        "WheneverAttachedObjectIsDealtDamage",
+    ] {
+        let error = triggered(trigger).expect_err(trigger);
+        assert!(
+            error.contains("affected-player target"),
+            "{trigger}: {error}"
+        );
+    }
+
+    let fixed = effect.replace("EventCount", "1");
+    let activated: super::ActivatedAbilityDef = ron::from_str(&format!(
+        r#"(ability_id: "activated_01", presentation: Fallback, costs: [], effect: [{fixed}])"#
+    ))
+    .unwrap();
+    assert!(activated
+        .validate_shape()
+        .unwrap_err()
+        .contains("affected player"));
+    let reflexive: super::ReflexiveTriggeredAbilityDef = ron::from_str(&format!(
+        r#"(ability_id: "reflexive_01", presentation: Fallback, effect: [{fixed}])"#
+    ))
+    .unwrap();
+    assert!(reflexive
+        .validate_shape()
+        .unwrap_err()
+        .contains("affected player"));
+    let spell: super::SpellEffectKind = ron::from_str(&fixed).unwrap();
+    assert!(spell
+        .validate(super::EffectContext::Spell)
+        .unwrap_err()
+        .contains("affected player"));
+}
+
 #[test]
 fn spell_program_admits_reflexive_children_with_and_without_a_receipt_gate() {
     // CR 603.12 / 603.7d: a resolving spell creates a reflexive ability whose source is the spell.
@@ -14755,7 +14806,12 @@ fn program_compiler_rejects_untyped_dynamic_and_event_bound_leaf_parameters() {
         (
             "DamageTarget(amount: 1, target: (kind: Creature, controller: DefendingPlayer))",
             super::EffectContext::Spell,
-            "defending player outside its typed program inputs",
+            "defending or affected player outside its typed program inputs",
+        ),
+        (
+            "DamageTarget(amount: 1, target: (kind: Creature, controller: AffectedPlayer))",
+            super::EffectContext::Ability,
+            "defending or affected player outside its typed program inputs",
         ),
     ] {
         let error = compile_error(effect, context);

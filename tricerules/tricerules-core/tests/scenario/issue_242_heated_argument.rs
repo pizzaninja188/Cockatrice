@@ -305,8 +305,8 @@ fn cast_and_park_sparse(engine: &mut GameEngine, target: u32) -> RuledEventBatch
 #[test]
 fn issue_242_damage_replacement_resumes_exact_paid_branch_and_rider_once() {
     use tricerules_core::state::{
-        ActiveDamagePrevention, DamagePreventionAmount, DamagePreventionScope,
-        PreventedDamageClass, ReplacementSourcePresentation,
+        ActiveDamagePrevention, DamageClass, DamagePreventionAmount, DamagePreventionScope,
+        ReplacementSourcePresentation,
     };
 
     let (mut engine, target, graveyard) = setup(242_026, true);
@@ -321,7 +321,7 @@ fn issue_242_damage_replacement_resumes_exact_paid_branch_and_rider_once() {
             source_label: format!("test prevention {id}"),
             source_presentation: ReplacementSourcePresentation::default(),
             scope: DamagePreventionScope::Recipient(target),
-            damage: PreventedDamageClass::Any,
+            damage: DamageClass::Any,
             amount: DamagePreventionAmount::All,
             duration: tricerules_card_model::primitives::EffectDuration::UntilEndOfTurn,
             additional_effect: None,

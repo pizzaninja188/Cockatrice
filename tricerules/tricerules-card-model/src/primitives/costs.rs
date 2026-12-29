@@ -80,7 +80,7 @@ fn counter_payment_filter_is_permanent(filter: &ObjectFilter) -> bool {
 
 fn counter_payment_filter_has_context_free_controller(filter: &ObjectFilter) -> bool {
     filter.any_of.as_ref().map_or_else(
-        || !matches!(filter.controller, super::TargetController::DefendingPlayer),
+        || !filter.controller.requires_trigger_player(),
         |branches| {
             branches
                 .iter()

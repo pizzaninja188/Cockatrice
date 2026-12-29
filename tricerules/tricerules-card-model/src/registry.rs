@@ -314,7 +314,7 @@ fn compile_authored_program_owner(
         let supplied = match required {
             ProgramRequiredInput::TriggerAffectedPlayer => {
                 inputs.captured_delayed_affected_player
-                    || trigger.is_some_and(TriggerCondition::supplies_program_affected_player)
+                    || trigger.is_some_and(TriggerCondition::supplies_affected_player)
             }
             ProgramRequiredInput::TriggerObservedObject => {
                 trigger.is_some_and(TriggerCondition::observes_permanent_entry)
@@ -1672,7 +1672,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 })?;
             if !filter.all_terminal_filters_match(|leaf| {
                 matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
-                    && leaf.controller != crate::primitives::TargetController::DefendingPlayer
+                    && !leaf.controller.requires_trigger_player()
                     && leaf.tapped.is_none()
                     && leaf.excluded_objects.iter().all(|excluded| {
                         *excluded == crate::primitives::TargetObjectExclusion::Source
@@ -1680,7 +1680,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             }) {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "live static permanent effects require a creature or permanent scope without tapped, defending-player or attached-object constraints".into(),
+                    reason: "live static permanent effects require a creature or permanent scope without tapped, trigger-player or attached-object constraints".into(),
                 });
             }
             filter
@@ -1806,7 +1806,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             if !filter.is_permanent_only()
                 || !filter.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
-                        && leaf.controller != crate::primitives::TargetController::DefendingPlayer
+                        && !leaf.controller.requires_trigger_player()
                         && leaf.tapped.is_none()
                         && leaf.excluded_objects.iter().all(|excluded| {
                             *excluded == crate::primitives::TargetObjectExclusion::Source
@@ -1815,7 +1815,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             {
                 return Err(RegistryError::InvalidCard {
                     id: card.id.clone(),
-                    reason: "PermanentTransformation requires a permanent-only filter without tapped, defending-player or attached-object constraints".into(),
+                    reason: "PermanentTransformation requires a permanent-only filter without tapped, trigger-player or attached-object constraints".into(),
                 });
             }
             // CR 613.6: the transformation fixes its recipients when its layer-4 part applies.

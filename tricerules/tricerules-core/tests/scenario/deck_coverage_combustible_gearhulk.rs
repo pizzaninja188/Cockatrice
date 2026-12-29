@@ -589,8 +589,8 @@ fn departing_target_delegates_the_original_gearhulk_choice_and_replays_exact_com
 #[test]
 fn gearhulk_mill_cohort_waits_for_ordered_prevention_then_deals_ten_once() {
     use tricerules_core::state::{
-        ActiveDamagePrevention, DamagePreventionAmount, DamagePreventionScope,
-        PreventedDamageClass, ReplacementSourcePresentation,
+        ActiveDamagePrevention, DamageClass, DamagePreventionAmount, DamagePreventionScope,
+        ReplacementSourcePresentation,
     };
 
     fn add_one_per_event_prevention(engine: &mut GameEngine, target: i32, label: &str) {
@@ -605,7 +605,7 @@ fn gearhulk_mill_cohort_waits_for_ordered_prevention_then_deals_ten_once() {
                 source_label: label.to_string(),
                 source_presentation: ReplacementSourcePresentation::default(),
                 scope: DamagePreventionScope::Recipient(target as u32),
-                damage: PreventedDamageClass::Any,
+                damage: DamageClass::Any,
                 amount: DamagePreventionAmount::FixedPerEvent(1),
                 duration: tricerules_card_model::primitives::EffectDuration::UntilEndOfTurn,
                 additional_effect: None,
