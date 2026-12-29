@@ -8,7 +8,7 @@
   toughness: 1,
   static_abilities: [(
     ability_id: "static_01",
-    presentation: OracleLines([1]),
+    presentation: Fallback,
     definition: SelfCombatRestriction(restriction: (
       cant_be_blocked_by: [(kind: Creature, excluded_subtypes: ["Spirit"])],
       cant_block_creatures_matching: [(kind: Creature, excluded_subtypes: ["Spirit"])],
