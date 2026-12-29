@@ -1783,6 +1783,13 @@ pub enum SpellEffectKind {
     /// exiled without paying their mana costs, one at a time while this resolves (CR 608.2g).
     /// Cards not cast stay exiled (Improvisation Capstone).
     CastAnyNumberOfExiledCards,
+    /// The controller may cast the target graveyard card without paying its mana cost while this
+    /// resolves (CR 608.2g). The spell is exiled instead of being put into a graveyard from the
+    /// stack (CR 614.1a). The Dawning Archaic, Torrential Gearhulk and Daring Waverider. The offer
+    /// is itself the "may", so the ability is not also optional.
+    CastTargetGraveyardCard {
+        filter: GraveyardFilter,
+    },
     DamageTarget {
         amount: Amount,
         target: ObjectFilter,
@@ -6271,7 +6278,8 @@ impl SpellEffectKind {
                 ..
             } => vec![TargetRole::PermanentOrGraveyardCard(permanents, graveyard)],
             SpellEffectKind::MoveGraveyardCards { filter, .. }
-            | SpellEffectKind::GrantGraveyardKeyword { filter, .. } => {
+            | SpellEffectKind::GrantGraveyardKeyword { filter, .. }
+            | SpellEffectKind::CastTargetGraveyardCard { filter } => {
                 vec![TargetRole::GraveyardCard(filter)]
             }
             SpellEffectKind::ReturnLinkedExiledCards {
@@ -7906,6 +7914,14 @@ impl SpellEffectKind {
             if filter.mana_value_less_than_trigger_object {
                 return Err(
                     "GrantGraveyardKeyword does not support a trigger-object mana value".into(),
+                );
+            }
+        }
+        if let SpellEffectKind::CastTargetGraveyardCard { filter } = self {
+            filter.validate()?;
+            if filter.mana_value_less_than_trigger_object {
+                return Err(
+                    "CastTargetGraveyardCard does not support a trigger-object mana value".into(),
                 );
             }
         }

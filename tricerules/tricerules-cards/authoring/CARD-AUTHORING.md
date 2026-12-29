@@ -2290,7 +2290,7 @@ instructions. The permission does not yet read a targeted exile's result (Rootin
 `Discard` and `Draw` the same `who: TargetedPlayer(..)`, with one `Target` binding each to that player
 group. The draw counts `BoundCardResultCount(aggregation: Total)`.
 
-### Casting from opponents' graveyards during resolution
+### Casting without paying during resolution
 
 "You may cast a spell from each opponent's graveyard without paying its mana cost. If a spell cast
 this way would be put into a graveyard, exile it instead" is `CastSpellFromEachOpponentGraveyard`
@@ -2301,6 +2301,14 @@ the offer. The effect asks nothing when those graveyards hold only lands.
 You may cast any number of spells from among them without paying their mana costs" is
 `ExileTopUntilTotalManaValue(total: N)` directly followed by `CastAnyNumberOfExiledCards`
 (Improvisation Capstone).
+
+"You may cast target instant or sorcery card from your graveyard without paying its mana cost. If
+that spell would be put into your graveyard, exile it instead" is `CastTargetGraveyardCard(filter:
+(card: Some((card_type: Some(InstantOrSorcery)))))` (The Dawning Archaic; Torrential Gearhulk and
+Daring Waverider have the same shape). The filter's `owner` and mana value name other graveyards and
+limits. Do not also set `may`: the offer is the choice, and the target is chosen either way. It always
+exiles the spell, so it does not fit a card without that sentence (Memory Plunder) or one that makes
+you pay (Quistis Trepe).
 
 Paradigm is `spell_keywords: [Paradigm]` on a face with a plain `spell_effect` list. The loader adds
 its two instructions after the printed ones, so do not write an exile instruction or the trigger.

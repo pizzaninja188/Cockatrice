@@ -92,7 +92,33 @@ pub(super) fn execute_effect(
                 .collect();
             offer_free_casts(
                 cx,
-                crate::state::FreeCastScope::AnyNumberExiled { remaining },
+                crate::state::FreeCastScope::ExactCards {
+                    zone: Zone::Exile,
+                    remaining,
+                    exiled_instead_of_graveyard: false,
+                },
+            )
+        }
+        SpellEffectKind::CastTargetGraveyardCard { .. } => {
+            let remaining = cx
+                .current_graveyard_targets()
+                .into_iter()
+                .map(|oid| crate::state::TriggerObjectRef {
+                    object_id: oid,
+                    zone_change_generation: cx
+                        .engine
+                        .payment_object_ref(oid)
+                        .zone_change_generation,
+                    controller_at_event: cx.controller,
+                })
+                .collect();
+            offer_free_casts(
+                cx,
+                crate::state::FreeCastScope::ExactCards {
+                    zone: Zone::Graveyard,
+                    remaining,
+                    exiled_instead_of_graveyard: true,
+                },
             )
         }
         effect @ SpellEffectKind::ExileIfWouldDieThisTurn { .. } => {

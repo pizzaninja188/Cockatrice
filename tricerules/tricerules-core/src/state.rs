@@ -2570,9 +2570,15 @@ pub(crate) enum FreeCastScope {
     /// spends its graveyard's owner, and each spell is exiled instead of being put into a
     /// graveyard (Jetsam).
     OneFromEachGraveyard { remaining: Vec<PlayerId> },
-    /// Any number of these exact cards in exile, one at a time (Improvisation Capstone). A cast
+    /// Any of these exact cards while they stay in `zone`, one at a time: the cards an effect
+    /// exiled (Improvisation Capstone) or its target graveyard card (The Dawning Archaic). A cast
     /// spends its card.
-    AnyNumberExiled { remaining: Vec<TriggerObjectRef> },
+    ExactCards {
+        zone: Zone,
+        remaining: Vec<TriggerObjectRef>,
+        /// Whether each spell is exiled instead of being put into a graveyard from the stack.
+        exiled_instead_of_graveyard: bool,
+    },
 }
 
 /// Private receipt behind a resolution-time free-cast offer. Hand slots bind the exact publication;
