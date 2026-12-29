@@ -1,0 +1,52 @@
+// Emet-Selch, Unsundered. Its back face, Hades, is in tests/scenario/issue_400_graveyard_play.rs.
+[
+  (
+    name: "Emet-Selch draws, then discards, as it enters",
+    setup: [Hand(card: "emet-selch,_unsundered_hades,_sorcerer_of_eld", name: "emet"), Hand(card: "shock")],
+    play: [
+      Cast(card: "emet"),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard"), LibraryLost(0, 1), PowerToughness("emet", 2, 4), Has("emet", Vigilance)]),
+    ],
+  ),
+  (
+    name: "Emet-Selch attacks",
+    setup: [Battlefield(card: "emet-selch,_unsundered_hades,_sorcerer_of_eld", name: "emet"), Hand(card: "opt")],
+    play: [
+      Attack(["emet"]),
+      Pass,
+      Choose(["opt"]),
+      Expect([InZone("opt", "Graveyard"), LibraryLost(0, 1), Untapped("emet")]),
+    ],
+  ),
+  (
+    name: "fourteen cards let Emet-Selch transform",
+    setup: [Battlefield(card: "emet-selch,_unsundered_hades,_sorcerer_of_eld", name: "emet"), Graveyard(card: "memnite", name: "m0"), Graveyard(card: "memnite", name: "m1"), Graveyard(card: "memnite", name: "m2"), Graveyard(card: "memnite", name: "m3"), Graveyard(card: "memnite", name: "m4"), Graveyard(card: "memnite", name: "m5"), Graveyard(card: "memnite", name: "m6"), Graveyard(card: "memnite", name: "m7"), Graveyard(card: "memnite", name: "m8"), Graveyard(card: "memnite", name: "m9"), Graveyard(card: "memnite", name: "m10"), Graveyard(card: "memnite", name: "m11"), Graveyard(card: "memnite", name: "m12"), Graveyard(card: "opt")],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Pass,
+      ChooseBranch(0),
+      Expect([PowerToughness("emet", 6, 6), Has("emet", Vigilance)]),
+    ],
+  ),
+  (
+    name: "transforming is optional",
+    setup: [Battlefield(card: "emet-selch,_unsundered_hades,_sorcerer_of_eld", name: "emet"), Graveyard(card: "memnite", name: "m0"), Graveyard(card: "memnite", name: "m1"), Graveyard(card: "memnite", name: "m2"), Graveyard(card: "memnite", name: "m3"), Graveyard(card: "memnite", name: "m4"), Graveyard(card: "memnite", name: "m5"), Graveyard(card: "memnite", name: "m6"), Graveyard(card: "memnite", name: "m7"), Graveyard(card: "memnite", name: "m8"), Graveyard(card: "memnite", name: "m9"), Graveyard(card: "memnite", name: "m10"), Graveyard(card: "memnite", name: "m11"), Graveyard(card: "memnite", name: "m12"), Graveyard(card: "opt")],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Pass,
+      Decline,
+      Expect([PowerToughness("emet", 2, 4)]),
+    ],
+  ),
+  (
+    name: "thirteen cards are too few",
+    setup: [Battlefield(card: "emet-selch,_unsundered_hades,_sorcerer_of_eld", name: "emet"), Graveyard(card: "memnite", name: "m0"), Graveyard(card: "memnite", name: "m1"), Graveyard(card: "memnite", name: "m2"), Graveyard(card: "memnite", name: "m3"), Graveyard(card: "memnite", name: "m4"), Graveyard(card: "memnite", name: "m5"), Graveyard(card: "memnite", name: "m6"), Graveyard(card: "memnite", name: "m7"), Graveyard(card: "memnite", name: "m8"), Graveyard(card: "memnite", name: "m9"), Graveyard(card: "memnite", name: "m10"), Graveyard(card: "memnite", name: "m11"), Graveyard(card: "memnite", name: "m12")],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Expect([StackSize(0), PowerToughness("emet", 2, 4)]),
+    ],
+  ),
+]

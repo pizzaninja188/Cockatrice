@@ -1040,3 +1040,6 @@ mod vronos_animation;
 
 #[path = "scenario/white_gain_vigilance_batch.rs"]
 mod white_gain_vigilance_batch;
+
+#[path = "scenario/issue_400_graveyard_play.rs"]
+mod issue_400_graveyard_play;

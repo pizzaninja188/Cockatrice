@@ -1,0 +1,75 @@
+// Oracle 3b102ccc-7629-457c-aba6-e9b00fd50c85; source and Scryfall rulings checked 2026-12-29. CR 603.4
+// (intervening if), 701.27 and 712 (transform), 305.1 and 601.3b (playing cards from a graveyard),
+// 614.1a and 614.6 (exile instead). "Enters or attacks" is written as one trigger per event. Rulings:
+// cards played from the graveyard keep their costs and timing; dies triggers don't happen; a
+// discarded card still counts as discarded; Hades destroyed by your spell is exiled, but that spell
+// is then put into your graveyard.
+(
+  id: "emet-selch,_unsundered_hades,_sorcerer_of_eld",
+  name: "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
+  layout: Transform,
+  faces: [
+    (
+      name: "Emet-Selch, Unsundered",
+      face_id: "emet_selch_unsundered",
+      mana_cost: "{1}{U}{B}",
+      types: ["Creature", "Elder", "Wizard"],
+      supertypes: ["Legendary"],
+      power: 2,
+      toughness: 4,
+      keywords: [Vigilance],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([2]),
+        trigger: WhenSelfEntersBattlefield,
+        effect: [Draw(count: 1), Discard(quantity: Exact(1))],
+      ), (
+        ability_id: "triggered_02",
+        presentation: OracleLines([2]),
+        trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+        effect: [Draw(count: 1), Discard(quantity: Exact(1))],
+      ), (
+        ability_id: "triggered_03",
+        presentation: OracleLines([3]),
+        trigger: AtBeginningOfUpkeep(player: Controller),
+        intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller), min: Some(14))),
+        program: Some((body: (steps: [
+          (id: "may_transform", kind: Choose(
+            choice: "may_transform",
+            chooser: Controller,
+            optional: true,
+            branches: [(
+              branch_id: "transform",
+              presentation: OracleLines([3]),
+              cost: None,
+              requirement: EffectsApplicable,
+              body: (steps: [(id: "transform", kind: Perform(ChangeSourceFace(action: Transform)))]),
+            )],
+            otherwise: (),
+          )),
+        ]))),
+      )],
+    ),
+    (
+      name: "Hades, Sorcerer of Eld",
+      face_id: "hades_sorcerer_of_eld",
+      mana_cost: "",
+      types: ["Creature", "Avatar"],
+      supertypes: ["Legendary"],
+      power: 6,
+      toughness: 6,
+      color_indicator: Some([Black, Blue]),
+      keywords: [Vigilance],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([2]),
+        condition: Some(ActivePlayer(players: Controller)),
+        definition: GraveyardPlayPermission((cast_filter: Some(()), play_lands: true)),
+      ), (
+        ability_id: "static_02",
+        presentation: OracleLines([3]),
+        definition: ExileInsteadOfGraveyard(FromAnywhere(graveyards: Controller, include_tokens: true)),
+      )],
+    ),
+  ],
+)

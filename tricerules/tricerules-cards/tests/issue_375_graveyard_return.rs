@@ -18,18 +18,14 @@ fn issue_375_excludes_the_blocked_identities() {
     // Persistent Marshstalker was unblocked by #396 and now ships. Kaya, Likeness Looter, and Ran and
     // Shaw shipped with #393, The Everflowing Well with #394,
     // Matzalantli with #395, Night Nurse with #397, Squirming Emergence with #398,
-    // and Brilliance Unleashed with #399.
+    // Brilliance Unleashed with #399, and Emet-Selch with #400.
     let registry = tricerules_cards::registry::global();
-    for name in [
-        "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
-        "Too Evil to Stay Dead",
-    ] {
-        assert_eq!(
-            registry.id_for_name(name),
-            None,
-            "{name} has a blocked clause and must stay unretained"
-        );
-    }
+    let name = "Too Evil to Stay Dead";
+    assert_eq!(
+        registry.id_for_name(name),
+        None,
+        "{name} has a blocked clause and must stay unretained"
+    );
 }
 
 #[test]
