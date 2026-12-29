@@ -1939,6 +1939,13 @@ pub enum SpellEffectKind {
         count: Amount,
         target: ObjectFilter,
     },
+    /// "Choose a card name. Search target opponent's graveyard, hand, and library for up to `max`
+    /// cards with that name and exile them. Then that player shuffles." The controller chooses the
+    /// name on resolution and does the searching (The Rise of Sozin, Lobotomy's descendants).
+    ExileCardsWithChosenName {
+        target: ObjectFilter,
+        max: u32,
+    },
     /// Audacious Reshapers reveals its controller's library through the first artifact, puts that
     /// card onto the battlefield, and randomizes the rest of the revealed prefix to the bottom.
     /// This specialized sequence returns an immediate revealed-count receipt for its following
@@ -5451,9 +5458,20 @@ impl SpellEffectKind {
         }
     }
 
-    /// Whether a target of this effect must be controlled by the trigger event's player.
-    pub(crate) fn targets_affected_players_permanent(&self) -> bool {
-        self.target_filters().iter().any(|filter| {
+    /// Whether a target of this effect, or of a reflexive ability it creates, must be controlled
+    /// by the trigger event's player or be in that player's graveyard.
+    pub(crate) fn targets_affected_player(&self) -> bool {
+        if let Self::CreateReflexiveTrigger { ability, .. } = self {
+            return ability.effect.iter().any(Self::targets_affected_player);
+        }
+        self.target_roles().iter().any(|role| {
+            matches!(
+                role,
+                super::TargetRole::GraveyardCard(filter)
+                    | super::TargetRole::PermanentOrGraveyardCard(_, filter)
+                    if filter.owner == super::GraveyardOwner::AffectedPlayer
+            )
+        }) || self.target_filters().iter().any(|filter| {
             filter.any_terminal_filter_matches(|leaf| {
                 leaf.controller == TargetController::AffectedPlayer
             })
@@ -6270,6 +6288,7 @@ impl SpellEffectKind {
             | SpellEffectKind::PoisonTargetUpToNine { target }
             | SpellEffectKind::PutPoisonCountersOnTargetPlayer { target, .. }
             | SpellEffectKind::TargetPlayerDraws { target, .. }
+            | SpellEffectKind::ExileCardsWithChosenName { target, .. }
             | SpellEffectKind::DrainTarget { target, .. }
             | SpellEffectKind::MillTargetPlayer { target, .. }
             | SpellEffectKind::ChooseHandCards { target, .. }
@@ -7716,7 +7735,7 @@ impl SpellEffectKind {
         {
             return Err("counter-based mass protection requires spell context".into());
         }
-        if context == EffectContext::Spell && self.targets_affected_players_permanent() {
+        if context == EffectContext::Spell && self.targets_affected_player() {
             return Err("spells cannot target a trigger's affected player".into());
         }
         if context == EffectContext::Spell && self.uses_trigger_event_count() {
@@ -8961,11 +8980,17 @@ impl SpellEffectKind {
                 max,
                 constraints,
             } => {
-                if matches!(
-                    chooser,
-                    PlayerRecipient::EachOpponent | PlayerRecipient::EachPlayer
-                ) {
-                    return Err("permanent choice requires exactly one deciding player".into());
+                if *chooser == PlayerRecipient::EachOpponent {
+                    return Err(
+                        "permanent choice requires one deciding player or EachPlayer".into(),
+                    );
+                }
+                if *chooser == PlayerRecipient::EachPlayer && (*min != 0 || !constraints.is_empty())
+                {
+                    return Err(
+                        "an EachPlayer permanent choice is \"up to\" its maximum and unconstrained"
+                            .into(),
+                    );
                 }
                 if *max == 0 || min > max {
                     return Err("permanent choice requires 0 <= min <= max and max > 0".into());
@@ -9261,7 +9286,11 @@ impl SpellEffectKind {
             | SpellEffectKind::PutPoisonCountersOnTargetPlayer { target, .. }
             | SpellEffectKind::DrainTarget { target, .. }
             | SpellEffectKind::MillTargetPlayer { target, .. }
+            | SpellEffectKind::ExileCardsWithChosenName { target, .. }
             | SpellEffectKind::ChooseHandCards { target, .. } => {
+                if matches!(self, Self::ExileCardsWithChosenName { max: 0, .. }) {
+                    return Err("ExileCardsWithChosenName needs a positive maximum".into());
+                }
                 if target.is_player() {
                     Ok(())
                 } else {

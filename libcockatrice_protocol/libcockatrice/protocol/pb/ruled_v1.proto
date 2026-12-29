@@ -408,6 +408,8 @@ message SubmitResolutionChoice {
   // CR 118.13b: indexed Phyrexian color/life choices made immediately before this payment.
   // Valid only for PAY_MANA and bound to resolution_prompt_id, including private previews.
   repeated FlexPipPayment flex_payments = 11 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // The answer to CHOICE_KIND_CARD_NAME: one face's name, never "A // B". Empty otherwise.
+  string chosen_card_name = 12 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 // A player's answer to a TriggerOrderRequired (CR 603.3b): put THIS trigger on the stack next.
@@ -1003,6 +1005,15 @@ message LegalTargetGroup {
   repeated uint32 valid_player_ids = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Face-up cards in exile ("target creature card exiled with ...").
   repeated uint32 valid_exile_ids = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Present when the group's cards share a limit ("with total mana value X or less").
+  TargetManaValueBudget mana_value_budget = 20 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+}
+
+message TargetManaValueBudget {
+  // The chosen cards' mana values added together may not exceed this.
+  uint32 maximum = 1 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Parallel to LegalTargetGroup.valid_graveyard_ids.
+  repeated uint32 graveyard_mana_values = 2 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message RequiredTargetGroupCost {
@@ -2084,6 +2095,9 @@ enum ChoiceKind {
   // A linked Exile card chosen during resolution. Private to the chooser while pending even
   // though the candidates are in the public Exile zone, so only the decision snapshot is hidden.
   CHOICE_KIND_LINKED_EXILE_CARDS = 26;
+  // CR 201.4: name a card. There are no candidates; the answer is
+  // SubmitResolutionChoice.chosen_card_name, which the engine checks. Nothing here is hidden.
+  CHOICE_KIND_CARD_NAME = 27;
 }
 
 enum ChoiceCandidateSourceZone {
@@ -2257,6 +2271,9 @@ message ResolutionChoiceRequired {
   // spans several players' zones ("a spell from each opponent's graveyard"), so that the prompt
   // can tell apart cards with the same name. Empty otherwise.
   repeated int32 candidate_holder_player_ids = 32 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Set with variable_mana_contribution when the payer may also decline ("you may pay {X}").
+  // Paying zero is then a different answer. Join Forces has no decline: it contributes zero.
+  bool variable_mana_may_decline = 33 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
 }
 
 // A token entered the battlefield (CR 111). Unlike a resolved permanent spell, a token has no

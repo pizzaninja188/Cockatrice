@@ -190,6 +190,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::TargetPlayerDraws { .. } => {
             zones::target_player_draws(cx, effect)?
         }
+        SpellEffectKind::ExileCardsWithChosenName { max, .. } => {
+            zones::exile_cards_with_chosen_name(cx, max)
+        }
         SpellEffectKind::ShuffleResolvingSpellIntoOwnersLibrary => {
             zones::shuffle_resolving_spell_into_owners_library(cx)?
         }

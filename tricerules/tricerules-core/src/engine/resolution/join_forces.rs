@@ -10,27 +10,27 @@ fn controller_first_turn_order(
     turn_order
 }
 
+/// "Starting with you, each player ...": every player still in the game, in turn order.
+pub(super) fn live_players_from_controller(
+    engine: &GameEngine,
+    controller: PlayerId,
+) -> Vec<PlayerId> {
+    let mut turn_order = engine
+        .state
+        .players
+        .iter()
+        .filter(|player| !player.has_lost)
+        .map(|player| player.id)
+        .collect::<Vec<_>>();
+    turn_order.sort_by_key(|player| engine.state.apnap_rank(*player));
+    controller_first_turn_order(turn_order, controller)
+}
+
 /// Join Forces explicitly starts with the resolving spell or ability's controller, then continues
 /// in turn order. The order is frozen when the instruction starts; players who leave before their
 /// choice contribute zero (CR 800.4f).
 pub(super) fn begin(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {
-    let mut turn_order = cx
-        .engine
-        .state
-        .players
-        .iter()
-        .map(|player| player.id)
-        .collect::<Vec<_>>();
-    turn_order.sort_by_key(|player| cx.engine.state.apnap_rank(*player));
-    let payer_order = controller_first_turn_order(turn_order, cx.controller)
-        .into_iter()
-        .filter(|player| {
-            cx.engine
-                .state
-                .player_idx(*player)
-                .is_some_and(|index| !cx.engine.state.players[index].has_lost)
-        })
-        .collect::<Vec<_>>();
+    let payer_order = live_players_from_controller(cx.engine, cx.controller);
     let Some(&first_payer) = payer_order.first() else {
         cx.effect_result.record_count(
             tricerules_card_model::primitives::CountResultKind::JoinForcesManaPaid,

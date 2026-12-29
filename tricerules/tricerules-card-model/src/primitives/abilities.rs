@@ -1074,7 +1074,7 @@ impl ActivatedAbilityDef {
         if self
             .effect
             .iter()
-            .any(SpellEffectKind::targets_affected_players_permanent)
+            .any(SpellEffectKind::targets_affected_player)
         {
             return Err("activated abilities cannot target a trigger's affected player".into());
         }
@@ -3405,7 +3405,7 @@ impl TriggeredAbilityDef {
         if effects
             .iter()
             .copied()
-            .any(SpellEffectKind::targets_affected_players_permanent)
+            .any(SpellEffectKind::targets_affected_player)
             && !self.trigger.supplies_affected_player()
         {
             return Err(
@@ -3683,15 +3683,6 @@ impl ReflexiveTriggeredAbilityDef {
             return Err(
                 "reflexive triggered abilities cannot reference a trigger's defending player"
                     .into(),
-            );
-        }
-        if self
-            .effect
-            .iter()
-            .any(SpellEffectKind::targets_affected_players_permanent)
-        {
-            return Err(
-                "reflexive triggered abilities cannot target a trigger's affected player".into(),
             );
         }
         if self

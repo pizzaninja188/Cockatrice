@@ -53,6 +53,25 @@ bool ruledTargetRelationCompatible(const RuledTargetGroupData &group,
     return true;
 }
 
+bool ruledTargetManaValueCompatible(const RuledTargetGroupData &group,
+                                    quint32 oid,
+                                    const QVector<ruled::v1::TargetRef> &selected)
+{
+    if (!group.maxTotalManaValue) {
+        return true;
+    }
+    if (!group.graveyardManaValues.contains(oid)) {
+        return false;
+    }
+    quint64 total = group.graveyardManaValues.value(oid);
+    for (const auto &target : selected) {
+        if (static_cast<int>(target.group_index()) == group.groupIndex && target.object_id() != oid) {
+            total += group.graveyardManaValues.value(target.object_id());
+        }
+    }
+    return total <= *group.maxTotalManaValue;
+}
+
 QString formatRuledTargetPrompt(const QString &sourceContext,
                                 const RuledTargetGroupData &group,
                                 int groupPosition,
@@ -653,7 +672,7 @@ void RuledClientState::payResolutionMana()
 
 void RuledClientState::declineResolutionMana()
 {
-    if (isResolutionPaymentActive() && !pendingChoice->variableManaContribution) {
+    if (resolutionPaymentMayDecline()) {
         submitResolutionPayment(ruled::v1::RESOLUTION_CHOICE_DECISION_DECLINE);
     }
 }
@@ -699,6 +718,31 @@ void RuledClientState::submitResolutionPayment(ruled::v1::ResolutionChoiceDecisi
                     self->payment.invalidate();
                 }
                 emit self->resolutionPaymentUiChanged(true);
+                emit self->combatStateChanged();
+            }
+        });
+}
+
+void RuledClientState::submitCardName(const QString &name)
+{
+    const QString chosen = name.trimmed();
+    if (!hasPendingChoiceOfKind(ChoiceKind::CardName) || chosen.isEmpty()) {
+        return;
+    }
+    const RuledPendingChoice restore = *pendingChoice;
+    ruled::v1::RuledCommand command;
+    auto *submission = command.mutable_submit_resolution_choice();
+    submission->set_chosen_card_name(chosen.toStdString());
+    if (!stampCurrentResolutionPrompt(submission, restore.resolutionPromptId)) {
+        return;
+    }
+    clearPendingChoiceOfKind(ChoiceKind::CardName);
+    const auto submittedRevision = pendingChoiceRevision;
+    // A name the engine doesn't know is refused, and the player types another one.
+    host->sendRuledCommandExpectingAck(
+        command, [self = QPointer<RuledClientState>(this), restore, submittedRevision](bool accepted) {
+            if (self && !accepted && self->pendingChoiceRevision == submittedRevision && !self->pendingChoice) {
+                self->setPendingChoice(restore);
                 emit self->combatStateChanged();
             }
         });

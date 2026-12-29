@@ -606,6 +606,8 @@ void TabGame::connectToGameEventHandler()
         });
         connect(gamePromptWidget, &GamePromptWidget::ruledChoiceOptionRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::submitPendingChoiceOption);
+        connect(gamePromptWidget, &GamePromptWidget::ruledCardNameRequested, game->getGameEventHandler()->ruled(),
+                &RuledClientState::submitCardName);
         connect(gamePromptWidget, &GamePromptWidget::ruledActivationChoiceRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::submitAbilityActivationPromptChoice);
         connect(game->getGameEventHandler()->ruled(), &RuledClientState::resolutionPaymentSubmissionFinished, this,
@@ -866,6 +868,22 @@ TabGame::~TabGame()
     }
 }
 
+void TabGame::offerCardNameSuggestions()
+{
+    if (cardNamesSuggested) {
+        return;
+    }
+    QStringList names;
+    for (const auto &card : CardDatabaseManager::getInstance()->getCardList()) {
+        // CR 201.4b: a split card has two names, and either one can be chosen.
+        names.append(card->getName().split(QStringLiteral(" // ")));
+    }
+    names.removeDuplicates();
+    names.sort(Qt::CaseInsensitive);
+    cardNamesSuggested = !names.isEmpty();
+    gamePromptWidget->setCardNameSuggestions(names);
+}
+
 GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
 {
     using PromptMode = GamePromptWidget::PromptMode;
@@ -961,9 +979,14 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
         state.mode = PromptMode::ResolutionPayment;
         state.variableManaContribution = h->isVariableManaContribution();
         const QString remainingCost = h->resolutionPaymentRemainingCost();
-        state.text = state.variableManaContribution
-                         ? tr("Choose any amount of mana to contribute (click mana counters or activate mana abilities), then confirm. Zero is allowed.")
-                         : tr("Pay %1 remaining (click mana counters or activate mana abilities).").arg(remainingCost);
+        state.canDecline = h->resolutionPaymentMayDecline();
+        if (state.variableManaContribution && state.canDecline) {
+            state.text = tr("Choose any amount of mana to pay for {X} (click mana counters or activate mana abilities), then confirm, or decline. Zero is allowed.");
+        } else if (state.variableManaContribution) {
+            state.text = tr("Choose any amount of mana to contribute (click mana counters or activate mana abilities), then confirm. Zero is allowed.");
+        } else {
+            state.text = tr("Pay %1 remaining (click mana counters or activate mana abilities).").arg(remainingCost);
+        }
         if (h->isWaterbendResolutionPayment() && localActions)
             state.text = localActions->pendingRuledSpellPromptText();
         state.genericManaCost = h->resolutionPaymentGenericCost();
@@ -972,6 +995,10 @@ GamePromptWidget::PromptMode TabGame::refreshRuledPromptState()
         state.mode = PromptMode::AttackPayment;
         state.text = tr("Pay %1 to declare attackers (click mana counters or activate mana abilities), or cancel.")
                          .arg(QString::fromStdString(h->pendingAttackDeclaration->payment_preview().remaining_cost()));
+    } else if (h->hasPendingChoiceOfKind(ChoiceKind::CardName)) {
+        state.mode = PromptMode::CardNameEntry;
+        state.text = h->pendingChoicePromptText(ChoiceKind::CardName);
+        offerCardNameSuggestions();
     } else if (h->hasPendingZoneScopeChoice()) {
         state.mode = PromptMode::ZoneSelection;
         state.canDecline = h->pendingClickChoiceMayDecline();

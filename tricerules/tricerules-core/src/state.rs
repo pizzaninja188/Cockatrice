@@ -1482,7 +1482,8 @@ pub struct PendingTrigger {
 pub struct PendingManaPayment {
     /// Waterbending Lesson shares staged mana/object payment with activated Waterbend costs.
     pub waterbend: bool,
-    /// Join Forces accepts any exact selected mana amount instead of a fixed cost.
+    /// The payer chooses the amount by paying it, instead of meeting a fixed cost: a Join Forces
+    /// contribution, or the {X} of "you may pay {X}".
     pub variable_mana_contribution: bool,
     /// Stack object the resolving soft counter will counter if the player declines.
     pub target_spell_id: ObjectId,
@@ -1497,6 +1498,21 @@ pub struct PendingManaPayment {
 }
 
 impl PendingManaPayment {
+    /// A Join Forces player contributes zero rather than declining; paying an X of 0 differs from
+    /// not paying at all.
+    pub(crate) fn variable_mana_may_be_declined(&self) -> bool {
+        self.variable_mana_contribution && !self.mana_cost.pips.is_empty()
+    }
+
+    /// The structured cost a prompt publishes. A payer-chosen amount has no fixed cost to stage.
+    pub(crate) fn published_mana_cost(&self) -> String {
+        if self.variable_mana_contribution {
+            String::new()
+        } else {
+            self.mana_cost.to_string()
+        }
+    }
+
     /// Share the staged generic payment contract across Ward and authored resolution branches
     /// (for example Chaos Spewer and Mentor of the Meek). Do not publish a generic cost as a
     /// structured cost with a zero remainder: the client would mistake it for a finished payment.
@@ -1505,6 +1521,16 @@ impl PendingManaPayment {
         mana_cost: ManaCost,
         undo_history_start: usize,
     ) -> Self {
+        if mana_cost.pips == [ManaSymbol::X] {
+            return Self {
+                target_spell_id,
+                waterbend: false,
+                variable_mana_contribution: true,
+                generic_mana_cost: 0,
+                mana_cost,
+                undo_history_start,
+            };
+        }
         let generic = mana_cost
             .pips
             .iter()
@@ -2777,6 +2803,16 @@ pub enum ResolutionContinuation {
         stack: ParkedStackResolution,
         sacrifice: PendingPlayerSetSacrifice,
     },
+    /// Choose a card name, then exile cards with it from another player's zones.
+    NamedCardSearch {
+        stack: ParkedStackResolution,
+        search: PendingNamedCardSearch,
+    },
+    /// Each player in turn chooses permanents for one later instruction to act on together.
+    EachPlayerPermanentChoice {
+        stack: ParkedStackResolution,
+        choice: PendingEachPlayerPermanentChoice,
+    },
     /// Sequential per-type keep choices for one original affected player set, followed by one
     /// simultaneous sacrifice of the current in-scope complement. The subject slot survives
     /// departure; its delegate and last-known cohort are separate continuation state.
@@ -3291,6 +3327,8 @@ impl ResolutionContinuation {
             | Self::HandChoice { stack, .. }
             | Self::PlayerSetDiscard { stack, .. }
             | Self::PlayerSetSacrifice { stack, .. }
+            | Self::EachPlayerPermanentChoice { stack, .. }
+            | Self::NamedCardSearch { stack, .. }
             | Self::TypeChoiceSacrifice { stack, .. }
             | Self::ChooseCard { stack, .. }
             | Self::ChooseCardCommander { stack, .. }
@@ -3372,6 +3410,8 @@ impl ResolutionContinuation {
             | Self::HandChoice { stack, .. }
             | Self::PlayerSetDiscard { stack, .. }
             | Self::PlayerSetSacrifice { stack, .. }
+            | Self::EachPlayerPermanentChoice { stack, .. }
+            | Self::NamedCardSearch { stack, .. }
             | Self::TypeChoiceSacrifice { stack, .. }
             | Self::ChooseCard { stack, .. }
             | Self::ChooseCardCommander { stack, .. }
@@ -3682,6 +3722,36 @@ pub struct AcceptedPermanentSelection {
     pub player: PlayerId,
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
+}
+
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct PendingNamedCardSearch {
+    pub searched_player: PlayerId,
+    pub max: u32,
+    pub stage: NamedCardSearchStage,
+}
+
+#[derive(serde::Serialize, Debug, Clone)]
+pub enum NamedCardSearchStage {
+    ChoosingName,
+    Searching {
+        name: String,
+        /// The exact cards with that name when the search began.
+        matching: Vec<(ObjectId, u64)>,
+    },
+}
+
+/// Public choices made one player at a time, starting with the resolving object's controller.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct PendingEachPlayerPermanentChoice {
+    /// The order is fixed when the instruction begins.
+    pub players: Vec<PlayerId>,
+    pub current: usize,
+    pub filter: ObjectFilter,
+    /// The most permanents each player may choose; every player may choose none.
+    pub max: u32,
+    pub candidate_generations: Vec<(ObjectId, u64)>,
+    pub accepted: Vec<AcceptedPermanentSelection>,
 }
 
 /// Frozen public choices for one simultaneous player-set sacrifice effect (CR 101.4, 701.21a).

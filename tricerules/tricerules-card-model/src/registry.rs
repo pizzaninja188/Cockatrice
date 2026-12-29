@@ -805,10 +805,16 @@ fn validate_scoped_granted_activation_metadata(
     Ok(())
 }
 
-/// `TargetGroupDef::max_is_x` reads the X announced while turning its own source face up.
+/// `TargetGroupDef::max_is_x` and an X total-mana-value limit read the X announced while turning
+/// their own source face up. A reflexive ability's targeting is checked by the program that pays X.
 fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
     let uses_x = |targeting: Option<&TargetingDef>| {
-        targeting.is_some_and(|targeting| targeting.groups.iter().any(|group| group.max_is_x))
+        targeting.is_some_and(|targeting| {
+            targeting
+                .groups
+                .iter()
+                .any(crate::primitives::TargetGroupDef::reads_trigger_x)
+        })
     };
     let turned_face_up_with_x = face.disguise_cost.as_ref().is_some_and(|cost| cost.has_x());
     let misplaced = uses_x(face.targeting.as_ref())
@@ -822,7 +828,7 @@ fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
                     && ability.trigger == TriggerCondition::WhenSelfTurnedFaceUp
                     && ability.targeting.as_ref().is_some_and(|targeting| {
                         targeting.groups.iter().all(|group| {
-                            !group.max_is_x
+                            !group.reads_trigger_x()
                                 || (group.min == 0 && group.cast_cost_expansion.is_none())
                         })
                     }))
@@ -6508,6 +6514,7 @@ mod luxior_model_contract_tests {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a planeswalker you control".into(),
             effect_indices,
             distinct_from: Vec::new(),

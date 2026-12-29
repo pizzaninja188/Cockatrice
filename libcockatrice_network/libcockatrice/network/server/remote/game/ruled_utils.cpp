@@ -144,6 +144,7 @@ bool isPrivateChoiceKind(ruled::v1::ChoiceKind kind)
         case ruled::v1::CHOICE_KIND_MANA_PAYMENT:
         case ruled::v1::CHOICE_KIND_AURA_PERMANENT:
         case ruled::v1::CHOICE_KIND_AURA_PLAYER:
+        case ruled::v1::CHOICE_KIND_CARD_NAME:   // CR 201.4: a chosen name is public; no candidates exist
         case ruled::v1::CHOICE_KIND_PROLIFERATE: // public recipients; only the decider gets player ids
             return false;
         default:

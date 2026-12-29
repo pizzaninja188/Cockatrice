@@ -48,7 +48,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
 - **Setup:** `Battlefield`, `Hand`, `Graveyard`, `LibraryTop`. Nothing triggers, and permanents can
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
 - **Play:** `Cast(card, player, mana, x, face, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
-  targets, x, costs, tap)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseBranch`, `Decline`, `Pay`,
+  targets, x, costs, tap)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseName`, `ChooseBranch`, `Decline`, `Pay`,
   `TriggerTargets`, `TriggerModes([(0, []), (1, [Player(1)])])`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
   `Cast` adds the printed mana cost unless `mana` says otherwise. `face: 1` casts an Omen or Adventure face. Modes carry their own targets:
   `modes: [(0, [Player(1)]), (2, [])]`. `costs: [(0, 0, ["treasure"])]` chooses option 0 of cost
@@ -61,7 +61,8 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   a source in a graveyard or hand uses its ability there (cycling). `tap: ["a", "b"]` taps those
   creatures together for the first printed cost (saddle, crew).
   `discard: ["shock"]` pays a printed "discard a card". `Pay("{1}")` adds that mana and pays the
-  mana cost a resolving ability offers, after `ChooseBranch` where it asks first.
+  mana cost a resolving ability offers, after `ChooseBranch` where it asks first; for an offered {X} it pays exactly that much,
+  `Pay("{0}")` for an X of 0.
 - **Targets:** `Object("name")`, `Player(1)`, `Group(1, Object("name"))` for a second group, and
   `Counters(2, Object("name"))` for that many of the counters being distributed.
 - **Expect:** `InZone`, `Life`, `LibraryLost`, `HandChange`, `PowerToughness`, `Has`, `Lacks`,

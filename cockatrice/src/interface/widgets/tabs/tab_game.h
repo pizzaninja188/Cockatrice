@@ -217,6 +217,9 @@ private:
     /// Recompute the ruled prompt panel's exclusive mode from the view model and push it as one
     /// state. The single place the mode priority is decided; returns the mode it pushed.
     GamePromptWidget::PromptMode refreshRuledPromptState();
+    /// Give the prompt the card database's names to complete, once this tab first needs them.
+    void offerCardNameSuggestions();
+    bool cardNamesSuggested = false;
     void refreshRuledLibraryTopUi();
     void publishRuledAutoPassPolicy();
     void ensureStackWindow();

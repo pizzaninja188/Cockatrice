@@ -5307,6 +5307,7 @@ fn activated_modal_shape_rejects_unsupported_owners_and_cost_contexts() {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target".into(),
                 effect_indices: vec![0],
                 distinct_from: Vec::new(),
@@ -6349,6 +6350,7 @@ fn typed_optional_exile_result_is_available_for_ability_programs() {
             min: 0,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose up to one other target creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -6433,6 +6435,7 @@ fn typed_exile_result_accepts_permanent_filters_and_lexically_scoped_inputs() {
                 min,
                 max,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose a permanent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -6527,6 +6530,7 @@ fn typed_exile_result_accepts_permanent_filters_and_lexically_scoped_inputs() {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a permanent".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -13627,12 +13631,33 @@ fn an_affected_player_target_needs_a_trigger_that_supplies_the_player() {
         .validate_shape()
         .unwrap_err()
         .contains("affected player"));
-    let reflexive: super::ReflexiveTriggeredAbilityDef = ron::from_str(&format!(
-        r#"(ability_id: "reflexive_01", presentation: Fallback, effect: [{fixed}])"#
+    // A reflexive ability's "that player" is the one its parent's trigger supplied.
+    let reflexive = format!(
+        r#"CreateReflexiveTrigger(ability: (ability_id: "reflexive_01", presentation: Fallback, effect: [{fixed}]))"#
+    );
+    let parent = |trigger: &str| {
+        ron::from_str::<super::TriggeredAbilityDef>(&format!(
+            r#"(ability_id: "triggered_01", presentation: Fallback, trigger: {trigger},
+                effect: [{reflexive}])"#
+        ))
+        .expect("parent parses")
+        .validate_shape()
+    };
+    parent("WheneverSelfDealsCombatDamageToPlayer").expect("the damaged player");
+    assert!(parent("WhenSelfEntersBattlefield")
+        .unwrap_err()
+        .contains("affected-player target"));
+    let activated: super::ActivatedAbilityDef = ron::from_str(&format!(
+        r#"(ability_id: "activated_01", presentation: Fallback, costs: [], effect: [{reflexive}])"#
     ))
     .unwrap();
-    assert!(reflexive
+    assert!(activated
         .validate_shape()
+        .unwrap_err()
+        .contains("affected player"));
+    assert!(ron::from_str::<super::SpellEffectKind>(&reflexive)
+        .unwrap()
+        .validate(super::EffectContext::Spell)
         .unwrap_err()
         .contains("affected player"));
     let spell: super::SpellEffectKind = ron::from_str(&fixed).unwrap();
@@ -14080,6 +14105,7 @@ fn program_compiler_types_fixed_cost_counter_payment_results() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a target".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -14149,6 +14175,7 @@ fn counter_payment_outputs_remain_optional_and_conditions_are_typed() {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose a target".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -14263,6 +14290,7 @@ fn nonpayment_counter_controller_receipt_is_an_opt_in_typed_program_input() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -14304,6 +14332,7 @@ fn counter_controller_input_rejects_missing_or_wrong_typed_producers() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -14391,6 +14420,7 @@ fn counter_drain_targeting() -> crate::primitives::TargetingDef {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -15365,6 +15395,7 @@ fn program_compiler_lowers_owner_local_named_target_alias() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose target creature you control".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -15427,6 +15458,7 @@ fn program_target_aliases_preserve_singleton_requiredness_and_reject_invalid_use
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -15897,6 +15929,7 @@ fn program_target_aliases_lower_recursively_through_if_result_and_choose_conditi
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -16028,6 +16061,7 @@ fn program_target_aliases_reuse_subject_and_shuffle_role_mappings() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -19822,6 +19856,7 @@ fn spell_program_accepts_fixed_controller_of_target_group_damage_riders() {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose target creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -20148,6 +20183,7 @@ fn spell_program_target_group_damage_rider_rejects_unsupported_contracts() {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose target creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -23818,6 +23854,7 @@ mod combustible_gearhulk_program_compiler_tests {
                 min,
                 max,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -24563,6 +24600,7 @@ mod tidebinder_program_compiler_tests {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose target activated or triggered ability".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -24666,6 +24704,7 @@ mod tidebinder_program_compiler_tests {
                 min: 0,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target activated or triggered ability".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),

@@ -37,6 +37,7 @@ impl GameEngine {
                     matches!(
                         pending.continuation,
                         ResolutionContinuation::PlayerSetSacrifice { .. }
+                            | ResolutionContinuation::EachPlayerPermanentChoice { .. }
                             | ResolutionContinuation::TypeChoiceSacrifice { .. }
                     )
                 });
@@ -242,9 +243,11 @@ impl GameEngine {
                 .as_ref()
                 .map(|pending| &pending.continuation),
             Some(ResolutionContinuation::PlayerSetSacrifice { .. })
+                | Some(ResolutionContinuation::EachPlayerPermanentChoice { .. })
                 | Some(ResolutionContinuation::TypeChoiceSacrifice { .. })
         ) {
             self.refresh_player_set_sacrifice_departure(events)?;
+            self.refresh_each_player_permanent_choice_departure(events)?;
             self.refresh_type_choice_sacrifice_departure(events)?;
         }
         let exact_return = self

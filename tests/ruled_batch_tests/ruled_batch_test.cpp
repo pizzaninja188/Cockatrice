@@ -4429,6 +4429,38 @@ TEST_F(RuledBatchTest, MultiZoneSearchMetadataAndTransientIdsAreDeciderPrivate)
     EXPECT_EQ(p2Choice.prompt_text(), "Opponent is making a resolution choice.");
 }
 
+TEST_F(RuledBatchTest, CardNamePromptIsPublicAndTargetManaValuesStayWithTheChooser)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(1);
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_CARD_NAME);
+    choice->set_prompt_text("P1: choose a card name.");
+    choice->set_min(1);
+    choice->set_max(1);
+    auto *trigger = batch.add_events()->mutable_trigger_needs_target();
+    trigger->set_controller_player_id(1);
+    auto *group = trigger->mutable_targets()->add_groups();
+    group->add_valid_graveyard_ids(501);
+    group->mutable_mana_value_budget()->set_maximum(4);
+    group->mutable_mana_value_budget()->add_graveyard_mana_values(2);
+
+    for (auto *participant : {p1, p2}) {
+        const auto routed = redactFor(batch, participant);
+        const auto &name = routed.events(0).resolution_choice_required();
+        EXPECT_EQ(name.prompt_text(), "P1: choose a card name.");
+        EXPECT_EQ(name.choice_kind(), ruled::v1::CHOICE_KIND_CARD_NAME);
+        const auto &targets = routed.events(1).trigger_needs_target().targets();
+        if (participant == p1) {
+            ASSERT_EQ(targets.groups_size(), 1);
+            EXPECT_EQ(targets.groups(0).mana_value_budget().maximum(), 4u);
+            EXPECT_EQ(targets.groups(0).mana_value_budget().graveyard_mana_values(0), 2u);
+        } else {
+            EXPECT_EQ(targets.groups_size(), 0);
+        }
+    }
+}
+
 TEST_F(RuledBatchTest, FixedPublicZoneSearchFixtureMetadataAndTransientIdsAreDeciderPrivate)
 {
     ruled::v1::RuledEventBatch batch;

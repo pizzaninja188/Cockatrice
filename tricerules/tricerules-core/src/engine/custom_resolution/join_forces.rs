@@ -55,18 +55,10 @@ impl GameEngine {
             let selection = answer.payment.as_ref().ok_or(EngineError::Illegal(
                 "Join Forces payment was not previewed",
             ))?;
-            if !selection.convoke.is_empty() || !selection.waterbend.is_empty() {
-                return Err(EngineError::Illegal(
-                    "Join Forces accepts mana contributions only",
-                ));
-            }
-            let amount = super::super::payment::convoke::selected_mana_total(
-                selection.mana.as_ref(),
+            costs.mana = super::super::payment::convoke::variable_mana_cost(
+                Some(selection),
                 &answer.restricted_mana,
             )?;
-            costs.mana = ManaCost {
-                pips: vec![tricerules_card_model::mana::ManaSymbol::Generic(amount)],
-            };
             let life = self.validate_explicit_payment(
                 player,
                 pending.presentation.source_object_id,

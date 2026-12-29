@@ -773,6 +773,8 @@ struct Compiler<'a> {
     required_inputs: std::collections::BTreeSet<ProgramRequiredInput>,
     allow_trigger_object_linked_exile: bool,
     allow_linked_exile_receipt: bool,
+    /// Whether the block being compiled runs only after its controller paid {X}.
+    pays_x: bool,
     next_instruction_address: u32,
 }
 
@@ -929,6 +931,7 @@ impl CompiledProgram {
             required_inputs: std::collections::BTreeSet::new(),
             allow_trigger_object_linked_exile: false,
             allow_linked_exile_receipt: false,
+            pays_x: false,
             next_instruction_address: 0,
         };
         let (body, _) = compiler.compile_block(&program.body, &HashMap::new())?;
@@ -2808,6 +2811,16 @@ impl Compiler<'_> {
                         }
                         match &branch.cost {
                             ResolutionCost::None => has_free_branch = true,
+                            // "You may pay {X}. When you do, ..." (Fire Lord Sozin): the payer
+                            // chooses X by paying it, and may pay an X of 0 (CR 107.1b, 118.5).
+                            ResolutionCost::Mana(cost)
+                                if cost.pips == [crate::ManaSymbol::X]
+                                    && *optional
+                                    && *chooser == PlayerRecipient::Controller
+                                    && self.context == EffectContext::Ability =>
+                            {
+                                has_paid_branch = true;
+                            }
                             ResolutionCost::Mana(cost) | ResolutionCost::Waterbend(cost) => {
                                 has_paid_branch = true;
                                 if cost.pips.is_empty()
@@ -2817,7 +2830,7 @@ impl Compiler<'_> {
                                         .any(|pip| matches!(pip, crate::ManaSymbol::X))
                                 {
                                     return Err(format!(
-                                        "Choose instruction '{}' branch '{}' requires a nonempty fixed mana cost without X",
+                                        "Choose instruction '{}' branch '{}' requires a nonempty fixed mana cost without X, or exactly {{X}} for an optional controller payment of an ability",
                                         instruction.id, branch.branch_id
                                     ));
                                 }
@@ -3037,7 +3050,11 @@ impl Compiler<'_> {
                                     &requirement,
                                     CompiledChooseRequirement::TriggerObjectCanBeLinkedExiled
                                 );
+                        let previous_pays_x = self.pays_x;
+                        self.pays_x |=
+                            matches!(&branch.cost, ResolutionCost::Mana(cost) if cost.has_x());
                         let compiled_body = self.compile_block(&branch.body, &names);
+                        self.pays_x = previous_pays_x;
                         self.allow_trigger_object_linked_exile = previous_linked_exile_permission;
                         self.allow_linked_exile_receipt = previous_receipt_permission;
                         let (body, body_types) = compiled_body?;
@@ -5558,6 +5575,17 @@ fn compile_operation(
             }
             SpellEffectKind::CreateReflexiveTrigger { .. } => {
                 effect.validate(context)?;
+                if matches!(effect, SpellEffectKind::CreateReflexiveTrigger { ability, .. }
+                    if ability.targeting.as_ref().is_some_and(|targeting| {
+                        targeting.groups.iter().any(super::TargetGroupDef::reads_trigger_x)
+                    }))
+                    && !compiler.pays_x
+                {
+                    return Err("a reflexive target group limited by X must follow a payment of {X}".into());
+                }
+                if effect.targets_affected_player() {
+                    required_inputs.insert(ProgramRequiredInput::TriggerAffectedPlayer);
+                }
                 if is_performed_reflexive_consumer(effect) {
                     dependency
                         .require(&is_performed_action_receipt)
@@ -5692,7 +5720,9 @@ fn compile_operation(
                     );
                 }
                 if targeted_group.is_none() {
-                    validate_program_controller(*chooser, "ChoosePermanents chooser")?;
+                    if *chooser != PlayerRecipient::EachPlayer {
+                        validate_program_controller(*chooser, "ChoosePermanents chooser")?;
+                    }
                 } else if target_group_index != targeted_group {
                     return Err(
                         "targeted-opponent ChoosePermanents must bind its player target to the authored target group"
@@ -5725,7 +5755,8 @@ fn compile_operation(
                     filter: Box::new(filter.clone()),
                     cardinality: Cardinality {
                         min: 0,
-                        max: Some(*max),
+                        // Each player chooses up to `max`, and the result holds all of them.
+                        max: (*chooser != PlayerRecipient::EachPlayer).then_some(*max),
                     },
                 }])
             }
@@ -8296,6 +8327,7 @@ mod scalar_program_input_tests {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8613,6 +8645,7 @@ mod scalar_program_input_tests {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8732,6 +8765,7 @@ mod target_exile_result_tests {
                 min,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target creature".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8829,6 +8863,7 @@ mod target_exile_result_tests {
                 min,
                 max,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose a target".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -8921,6 +8956,7 @@ mod target_exile_result_tests {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target permanent".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),
@@ -9136,6 +9172,7 @@ mod target_exile_result_tests {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose another target permanent".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -9204,6 +9241,7 @@ mod target_exile_result_tests {
             min: 0,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a second target creature".into(),
             effect_indices: Vec::new(),
             distinct_from: Vec::new(),
@@ -9358,6 +9396,7 @@ mod target_exile_result_tests {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target artifact".into(),
                 effect_indices: Vec::new(),
                 distinct_from: Vec::new(),

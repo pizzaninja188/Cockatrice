@@ -289,6 +289,16 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
             parsed.maxTargets = static_cast<int>(std::min(group.max(), representable));
         }
         parsed.promptText = QString::fromStdString(group.prompt_text());
+        if (group.has_mana_value_budget()) {
+            const auto &budget = group.mana_value_budget();
+            parsed.maxTotalManaValue = budget.maximum();
+            // Without one value for each card the limit can't be shown, so nothing stays selectable.
+            if (budget.graveyard_mana_values_size() == group.valid_graveyard_ids_size()) {
+                for (int i = 0; i < group.valid_graveyard_ids_size(); ++i) {
+                    parsed.graveyardManaValues.insert(group.valid_graveyard_ids(i), budget.graveyard_mana_values(i));
+                }
+            }
+        }
         if (group.has_relation()) {
             RuledTargetRelationData relation;
             relation.mode = group.relation().mode();
@@ -1893,8 +1903,9 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
     }
 
     if (rcr.choice_kind() == ruled::v1::CHOICE_KIND_MANA_PAYMENT) {
-        if (rcr.variable_mana_contribution() &&
-            (rcr.waterbend() || rcr.generic_mana_cost() != 0 || !rcr.mana_cost().empty())) {
+        if ((rcr.variable_mana_contribution() &&
+             (rcr.waterbend() || rcr.generic_mana_cost() != 0 || !rcr.mana_cost().empty())) ||
+            (rcr.variable_mana_may_decline() && !rcr.variable_mana_contribution())) {
             qWarning() << "Rejecting malformed variable mana contribution choice";
             return;
         }
@@ -1902,6 +1913,7 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
         payment.kind = ChoiceKind::ResolutionPayment;
         payment.waterbend = rcr.waterbend();
         payment.variableManaContribution = rcr.variable_mana_contribution();
+        payment.variableManaMayDecline = rcr.variable_mana_may_decline();
         payment.paymentSourceOid = rcr.source_object_id();
         payment.promptText = QString::fromStdString(rcr.prompt_text());
         payment.genericManaCost = static_cast<int>(rcr.generic_mana_cost());
@@ -1910,6 +1922,20 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
         state->setPendingChoice(std::move(payment));
         ctx.matchingResolutionChoiceSeen = true;
         emit state->resolutionPaymentUiChanged(true);
+        emit state->combatStateChanged();
+        return;
+    }
+
+    if (rcr.choice_kind() == ruled::v1::CHOICE_KIND_CARD_NAME) {
+        if (rcr.min() != 1 || rcr.max() != 1 || rcr.candidate_object_ids_size() != 0) {
+            qWarning() << "Rejecting malformed card name choice";
+            return;
+        }
+        PendingChoice choice;
+        choice.kind = ChoiceKind::CardName;
+        choice.promptText = QString::fromStdString(rcr.prompt_text());
+        state->setPendingChoice(std::move(choice));
+        ctx.matchingResolutionChoiceSeen = true;
         emit state->combatStateChanged();
         return;
     }
@@ -2199,6 +2225,12 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
         qWarning() << "Rejecting malformed ruled library-look choice";
         return;
     }
+    // "Cards with that name": every card in the searched zones is shown, and only some can be taken.
+    const bool isRestrictedZoneSearch = isZoneSearch && rcr.candidate_selectable_size() != 0;
+    if (isRestrictedZoneSearch && rcr.candidate_selectable_size() != rcr.candidate_names_size()) {
+        qWarning() << "Rejecting malformed ruled zone-search eligibility mask";
+        return;
+    }
 
     if (rcr.choice_kind() == ruled::v1::CHOICE_KIND_SPECIAL_CAST) {
         const int count = rcr.candidate_object_ids_size();
@@ -2317,6 +2349,7 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
             pick.showViewControls = false;
         } else if (isZoneSearch) {
             pick.viewTitle = tr("Search selected zones");
+            pick.hasSelectableRestriction = isRestrictedZoneSearch;
             pick.showViewControls = false;
         } else if (isGraveyardCards) {
             pick.viewTitle = tr("Choose from your graveyard");
@@ -2336,7 +2369,7 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
             if (scid >= 0) {
                 pick.serverCardIdToOid.insert(scid, oid);
                 pick.serverCardIdToName.insert(scid, name);
-                if (isLibraryLook && rcr.candidate_selectable(i)) {
+                if (pick.hasSelectableRestriction && rcr.candidate_selectable(i)) {
                     pick.selectableServerCardIds.insert(scid);
                 }
             }

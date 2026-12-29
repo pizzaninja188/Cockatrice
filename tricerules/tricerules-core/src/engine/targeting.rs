@@ -583,6 +583,26 @@ pub(super) fn trigger_object_mana_value(
         .and_then(|value| u32::try_from(value).ok())
 }
 
+/// The mana value a card in a graveyard adds to its target group's total (CR 202.3b: its X is 0).
+pub(super) fn graveyard_target_mana_value(engine: &GameEngine, oid: ObjectId) -> u32 {
+    engine
+        .state
+        .objects
+        .get(&oid)
+        .and_then(|object| engine.registry.get(&object.card_id))
+        .map_or(0, |definition| definition.mana_value_outside_stack())
+}
+
+pub(super) fn total_graveyard_mana_value(
+    engine: &GameEngine,
+    targets: impl IntoIterator<Item = ObjectId>,
+) -> u64 {
+    targets
+        .into_iter()
+        .map(|oid| u64::from(graveyard_target_mana_value(engine, oid)))
+        .sum()
+}
+
 /// Check if `oid` is a legal graveyard target for a [`GraveyardFilter`].
 /// Graveyard cards have no Hexproof/Shroud (those keywords only apply on the battlefield).
 pub(super) fn graveyard_target_legal(
@@ -616,6 +636,11 @@ pub(super) fn graveyard_target_legal(
             }
         }
         GraveyardOwner::AnyPlayer => {}
+        GraveyardOwner::AffectedPlayer => {
+            if trigger_context.affected_player != Some(obj.owner) {
+                return false;
+            }
+        }
         GraveyardOwner::Opponent => {
             if !engine.state.are_opponents(caster, obj.owner) {
                 return false;
@@ -2147,6 +2172,15 @@ fn validate_grouped_targets_at(
                 )?;
             }
         }
+        if let Some(limit) = group.total_mana_value_at_most {
+            if total_graveyard_mana_value(engine, selected.iter().map(|target| target.object_id))
+                > u64::from(limit)
+            {
+                return Err(EngineError::Illegal(
+                    "targets exceed the group's total mana value",
+                ));
+            }
+        }
         // A relation spanning groups needs every group's announcement; a staged single-group
         // announcement checks only a relation within that group.
         if let Some(relation) = group
@@ -2841,6 +2875,22 @@ fn compute_targets_with_context(
                 graveyard_ids.clear();
                 exile_ids.clear();
             }
+            // CR 601.2c: a card that alone exceeds the group's total can never be chosen.
+            let mana_value_budget = group.total_mana_value_at_most.map(|limit| {
+                let mut mana_values = Vec::new();
+                graveyard_ids.retain(|&object_id| {
+                    let mana_value = graveyard_target_mana_value(engine, object_id);
+                    let fits = mana_value <= limit;
+                    if fits {
+                        mana_values.push(mana_value);
+                    }
+                    fits
+                });
+                rv1::TargetManaValueBudget {
+                    maximum: limit,
+                    graveyard_mana_values: mana_values,
+                }
+            });
             rv1::LegalTargetGroup {
                 chosen_by_opponent: group.chooser
                     == tricerules_card_model::primitives::TargetChooser::ChosenOpponent,
@@ -2858,6 +2908,7 @@ fn compute_targets_with_context(
                 relation: None,
                 required_cast_cost: None,
                 x_target_choices,
+                mana_value_budget,
             }
         })
         .collect::<Vec<_>>();
@@ -4378,6 +4429,7 @@ mod tests {
                     min: 1,
                     max: 1,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose any player".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![],
@@ -4391,6 +4443,7 @@ mod tests {
                     min: 1,
                     max: 1,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose a different opponent".into(),
                     effect_indices: vec![1],
                     distinct_from: vec![0],

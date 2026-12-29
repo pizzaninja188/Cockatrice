@@ -12,6 +12,7 @@ class QPushButton;
 class QHBoxLayout;
 class QVBoxLayout;
 class QCheckBox;
+class QLineEdit;
 class RuledLargeChoicePicker;
 class RuledControlBindings;
 
@@ -74,6 +75,8 @@ public:
         /// the priority/combat buttons the engine is refusing anyway.
         TriggerOrder,
         ReplacementEffect,
+        /// CR 201.4: the player types a card name; the engine checks it.
+        CardNameEntry,
         OpeningChooseFirst,
         OpeningMulligan,
         OpeningBottom,
@@ -165,6 +168,8 @@ public slots:
     [[nodiscard]] bool primaryActionAvailable() const;
     /// The single entry point for the exclusive prompt modes.
     void setRuledPromptState(RuledPromptState newState);
+    /// Names offered while typing a card name. Any other name can still be typed.
+    void setCardNameSuggestions(const QStringList &names);
     void setPromptText(const QString &promptText);
     void setPromptFromRuledLog(const QString &ruledLog);
     void setPassPriorityEnabled(bool enabled);
@@ -243,6 +248,7 @@ signals:
     void ruledResolutionPaymentDeclineRequested();
     void ruledAttackPaymentCancelRequested();
     void ruledChoiceOptionRequested(int optionIndex);
+    void ruledCardNameRequested(const QString &name);
     void ruledCastCostOptionRequested(int optionIndex);
     void ruledCastCostConfirmRequested();
     void ruledCastCostBackRequested();
@@ -263,6 +269,7 @@ private:
     [[nodiscard]] bool usesLargeChoicePicker() const;
     [[nodiscard]] int matchingZoneSelectionOption() const;
     void refreshTargetingPromptText();
+    void updatePaymentButtonText();
 
     QLabel *promptLabel;
     QPushButton *passPriorityButton;
@@ -322,6 +329,8 @@ private:
     QVBoxLayout *choiceOptionsRow = nullptr;
     QVector<QPushButton *> choiceOptionButtons;
     RuledLargeChoicePicker *largeChoicePicker = nullptr;
+    QLineEdit *cardNameEdit = nullptr;
+    QPushButton *cardNameConfirmButton = nullptr;
     QHBoxLayout *zoneSelectionRow = nullptr;
     QCheckBox *zoneSelectionHandCheckBox = nullptr;
     QCheckBox *zoneSelectionGraveyardCheckBox = nullptr;

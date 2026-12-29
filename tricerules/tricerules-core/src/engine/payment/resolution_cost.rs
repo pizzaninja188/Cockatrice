@@ -40,6 +40,8 @@ pub(in crate::engine) enum CostOffer {
 pub(in crate::engine) enum CostSubmission {
     Paid {
         events: Vec<rv1::RuledEvent>,
+        /// The amount a payer chose by paying a variable cost: the X of "you may pay {X}".
+        chosen_x: Option<u32>,
         /// Blight payments record their -1/-1 counter placements for later receipt readers.
         blight_receipts: Vec<crate::state::BlightReceipt>,
     },
@@ -50,6 +52,7 @@ impl CostSubmission {
     fn paid(events: Vec<rv1::RuledEvent>) -> Self {
         Self::Paid {
             events,
+            chosen_x: None,
             blight_receipts: Vec::new(),
         }
     }
@@ -417,9 +420,10 @@ impl GameEngine {
                 } else {
                     self.can_pay_resolution_mana(deciding_player, &payment.mana_cost)
                 },
-            mana_cost: payment.mana_cost.to_string(),
+            mana_cost: payment.published_mana_cost(),
             waterbend: payment.waterbend,
             variable_mana_contribution: payment.variable_mana_contribution,
+            variable_mana_may_decline: payment.variable_mana_may_be_declined(),
             ..Default::default()
         }
     }
@@ -442,7 +446,7 @@ impl GameEngine {
         let mut events = Vec::new();
         match decision {
             rv1::ResolutionChoiceDecision::PayMana => {
-                let costs = self.prepare_resolution_payment_costs(
+                let mut costs = self.prepare_resolution_payment_costs(
                     player,
                     payment,
                     &answer.restricted_mana,
@@ -452,6 +456,12 @@ impl GameEngine {
                     .payment
                     .as_ref()
                     .ok_or(EngineError::Illegal("resolution payment was not previewed"))?;
+                if payment.variable_mana_contribution {
+                    costs.mana = super::convoke::variable_mana_cost(
+                        Some(selection),
+                        &answer.restricted_mana,
+                    )?;
+                }
                 let life = self.validate_explicit_payment(
                     player,
                     source_object_id,
@@ -465,6 +475,13 @@ impl GameEngine {
                     life,
                     self.mana_spend_permission(player),
                 )?;
+                let chosen_x = payment
+                    .variable_mana_contribution
+                    .then(|| plan.mana_spent())
+                    .flatten()
+                    .map(u32::try_from)
+                    .transpose()
+                    .map_err(|_| EngineError::Illegal("variable mana payment overflow"))?;
                 let receipt = self.commit_cost_transaction(plan)?;
                 self.fire_resolution_cost_triggers(
                     receipt.trigger_events,
@@ -472,7 +489,9 @@ impl GameEngine {
                     &mut events,
                 );
                 events.extend(receipt.move_events);
-                let cost_label = if payment.mana_cost.pips.is_empty() {
+                let cost_label = if let Some(x) = chosen_x {
+                    format!("{{{x}}}")
+                } else if payment.mana_cost.pips.is_empty() {
                     format!("{{{}}}", payment.generic_mana_cost)
                 } else {
                     payment.mana_cost.to_string()
@@ -481,7 +500,11 @@ impl GameEngine {
                     "P{player} pays {cost_label} during resolution."
                 )));
                 self.state.undoable_mana_abilities.clear();
-                Ok(CostSubmission::paid(events))
+                Ok(CostSubmission::Paid {
+                    events,
+                    chosen_x,
+                    blight_receipts: Vec::new(),
+                })
             }
             rv1::ResolutionChoiceDecision::Decline => {
                 if answer.payment.is_some() || !answer.restricted_mana.is_empty() {
@@ -587,6 +610,7 @@ impl GameEngine {
             }
         }
         Ok(CostSubmission::Paid {
+            chosen_x: None,
             events,
             blight_receipts: receipt.blight_receipts,
         })

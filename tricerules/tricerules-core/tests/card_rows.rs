@@ -149,9 +149,12 @@ enum Step {
     /// Answers the pending choice with these objects.
     Choose(Vec<String>),
     ChoosePlayers(Vec<i32>),
+    /// Answers "choose a card name".
+    ChooseName(String),
     ChooseBranch(u32),
     Decline,
-    /// Adds this mana for the deciding player, then pays the offered mana cost.
+    /// Adds this mana for the deciding player, then pays the offered mana cost, or pays exactly
+    /// this mana for an offered {X}.
     Pay(String),
     TriggerTargets(Vec<Target>),
     /// The modes chosen for a waiting triggered ability, each with its targets.
@@ -605,6 +608,7 @@ impl Run {
                 };
                 (self.actor(), command)
             }
+            Step::ChooseName(name) => (self.actor(), submit_card_name(name)),
             Step::ChooseBranch(index) => (self.actor(), select_resolution_branch(*index)),
             Step::Decline => (
                 self.actor(),
@@ -689,7 +693,30 @@ impl Run {
             }
             Step::Pay(mana) => {
                 let player = self.actor();
-                give_mana(&mut self.engine, player, mana_from(mana));
+                let gift = mana_from(mana);
+                let variable = self
+                    .engine
+                    .state
+                    .pending_resolution
+                    .as_ref()
+                    .and_then(|pending| pending.continuation.mana_payment())
+                    .is_some_and(|payment| payment.variable_mana_contribution);
+                if variable {
+                    let paid = PaymentMana {
+                        w: gift.w,
+                        u: gift.u,
+                        b: gift.b,
+                        r: gift.r,
+                        g: gift.g,
+                        c: gift.c,
+                    };
+                    give_mana(&mut self.engine, player, gift);
+                    let answer = variable_resolution_payment(&self.engine, paid);
+                    submit_mana_resolution(&mut self.engine, player, answer)
+                        .expect("pay the chosen X");
+                    return;
+                }
+                give_mana(&mut self.engine, player, gift);
                 submit_mana_resolution_decision(
                     &mut self.engine,
                     player,

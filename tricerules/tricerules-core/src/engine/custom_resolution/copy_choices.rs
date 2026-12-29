@@ -712,7 +712,7 @@ impl GameEngine {
         }
         for mode_position in mode_positions {
             let (effects, targeting, program) = self.copy_target_data(item, mode_position)?;
-            let schema = runtime_target_schema(
+            let mut schema = runtime_target_schema(
                 self,
                 item.controller,
                 effects,
@@ -721,6 +721,7 @@ impl GameEngine {
                 Some(&|condition| item.cast_cost_condition_matches(condition)),
             )
             .0;
+            schema.settle_trigger_x(targeting, item.chosen_x);
             let owner_occurrences = occurrences
                 .iter()
                 .enumerate()
@@ -758,6 +759,25 @@ impl GameEngine {
                     }) {
                         return Err(EngineError::Illegal(
                             "target must be distinct across target groups",
+                        ));
+                    }
+                }
+                if let Some(limit) = group.total_mana_value_at_most {
+                    let changed = owner_occurrences.iter().any(|(index, occurrence)| {
+                        occurrence.group_index as usize == group_index
+                            && !same_copy_target_identity(&selected[*index], &occurrence.original)
+                    });
+                    // A card that left its graveyard is an illegal target and adds nothing.
+                    let total = crate::engine::targeting::total_graveyard_mana_value(
+                        self,
+                        group_targets
+                            .iter()
+                            .filter(|target| copy_target_is_current(self, target))
+                            .map(|target| target.object_id),
+                    );
+                    if changed && total > u64::from(limit) {
+                        return Err(EngineError::Illegal(
+                            "targets exceed the group's total mana value",
                         ));
                     }
                 }

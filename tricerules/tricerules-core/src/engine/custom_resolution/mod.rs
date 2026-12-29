@@ -1116,6 +1116,15 @@ impl GameEngine {
                 "flex choices require the current resolution mana payment",
             ));
         }
+        if !answer.chosen_card_name.is_empty()
+            && self
+                .state
+                .pending_resolution
+                .as_ref()
+                .is_none_or(|pending| pending.presentation.choice_kind != rv1::ChoiceKind::CardName)
+        {
+            return Err(EngineError::Illegal("no card name was asked for"));
+        }
         if self
             .state
             .pending_resolution
@@ -1208,6 +1217,9 @@ impl GameEngine {
                 return Err(EngineError::Illegal("unknown resolution choice decision"));
             }
         };
+        if pending.presentation.choice_kind == rv1::ChoiceKind::CardName {
+            return self.finish_card_name_choice(pending, answer);
+        }
         if matches!(
             pending.continuation,
             ResolutionContinuation::StackExitReplacement { .. }
@@ -1537,6 +1549,8 @@ impl GameEngine {
             pending.continuation,
             ResolutionContinuation::PlayerSetDiscard { .. }
                 | ResolutionContinuation::PlayerSetSacrifice { .. }
+                | ResolutionContinuation::EachPlayerPermanentChoice { .. }
+                | ResolutionContinuation::NamedCardSearch { .. }
         ) && (!answer.chosen_player_ids.is_empty()
             || answer.selected_branch_index != 0
             || answer.cast_spell.is_some()
@@ -1547,7 +1561,7 @@ impl GameEngine {
         {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal(
-                "discard choice contains unrelated answer fields",
+                "player-set choice contains unrelated answer fields",
             ));
         }
         if matches!(
@@ -1688,6 +1702,12 @@ impl GameEngine {
             ResolutionContinuation::HandChoice { .. } => self.finish_hand_choice(pending, chosen),
             ResolutionContinuation::PlayerSetDiscard { .. } => {
                 self.finish_player_set_discard_choice(pending, chosen)
+            }
+            ResolutionContinuation::NamedCardSearch { .. } => {
+                self.finish_named_card_search(pending, chosen)
+            }
+            ResolutionContinuation::EachPlayerPermanentChoice { .. } => {
+                self.finish_each_player_permanent_choice(pending, chosen)
             }
             ResolutionContinuation::PlayerSetSacrifice { .. } => {
                 self.finish_player_set_sacrifice_choice(pending, chosen)

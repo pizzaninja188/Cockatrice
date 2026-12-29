@@ -340,6 +340,47 @@ pub(crate) fn submit_mana_resolution_decision(
     )
 }
 
+/// Answers a payment whose amount the payer chooses: a Join Forces contribution or a cost of {X}.
+pub(crate) fn variable_resolution_payment(
+    engine: &GameEngine,
+    mana: rv1::PaymentMana,
+) -> SubmitResolutionChoice {
+    let source_object_id = engine
+        .state
+        .pending_resolution
+        .as_ref()
+        .expect("a variable payment is pending")
+        .presentation
+        .source_object_id;
+    SubmitResolutionChoice {
+        decision: rv1::ResolutionChoiceDecision::PayMana as i32,
+        payment: Some(rv1::PaymentSelection {
+            expected_state_revision: engine.state.command_index,
+            source: Some(rv1::CostObjectRef {
+                object_id: source_object_id,
+                zone_change_generation: engine
+                    .state
+                    .zone_change_generation
+                    .get(&source_object_id)
+                    .copied()
+                    .unwrap_or(0),
+            }),
+            mana: Some(mana),
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+}
+
+pub(crate) fn submit_card_name(name: &str) -> RuledCommand {
+    RuledCommand {
+        cmd: Some(Cmd::SubmitResolutionChoice(SubmitResolutionChoice {
+            chosen_card_name: name.into(),
+            ..Default::default()
+        })),
+    }
+}
+
 pub(crate) fn preview_permanent_action_payment(
     engine: &GameEngine,
     player: i32,
@@ -1818,6 +1859,7 @@ pub(crate) fn submit_resolution_choice(chosen: Vec<u32>) -> RuledCommand {
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     }
 }
@@ -1845,6 +1887,7 @@ pub(crate) fn submit_resolution_decision(decision: rv1::ResolutionChoiceDecision
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     }
 }

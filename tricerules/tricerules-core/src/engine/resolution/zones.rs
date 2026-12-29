@@ -364,6 +364,22 @@ pub(super) fn draw(
     }
 }
 
+pub(super) fn exile_cards_with_chosen_name(cx: &mut EffectCx<'_>, max: u32) -> EffectOutcome {
+    let Some(player) = cx
+        .targets
+        .first()
+        .copied()
+        .filter(|&target| cx.target_is_current_in_role(target, 0))
+        .map(|target| target as PlayerId)
+    else {
+        return EffectOutcome::Continue;
+    };
+    let stack = cx.parked_stack();
+    cx.engine
+        .begin_named_card_search(stack, player, max, cx.events);
+    EffectOutcome::Suspended
+}
+
 pub(super) fn target_player_draws(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,

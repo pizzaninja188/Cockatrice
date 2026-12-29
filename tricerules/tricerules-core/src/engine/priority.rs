@@ -285,6 +285,7 @@ impl GameEngine {
                     || matches!(
                         pending.continuation,
                         ResolutionContinuation::PlayerSetSacrifice { .. }
+                            | ResolutionContinuation::EachPlayerPermanentChoice { .. }
                     )
                 {
                     // Restoring the saved choice retires departed players and asks the rest.
@@ -677,6 +678,7 @@ impl GameEngine {
                     preserve = true;
                 }
                 ResolutionContinuation::MassSacrificeGraveyardOrder { .. }
+                | ResolutionContinuation::EachPlayerPermanentChoice { .. }
                 | ResolutionContinuation::PlayerSetSacrifice { .. } => {
                     // CR 608.2m: an instant, sorcery, or ability that leaves the stack after
                     // starting to resolve still continues fully. Keep its parked continuation.
@@ -1457,6 +1459,8 @@ impl GameEngine {
             self.reconcile_pending_player_set_discard_departure(events, false)?;
             self.reconcile_begun_discard_departure(events)?;
             self.refresh_player_set_sacrifice_departure(events)?;
+            self.refresh_each_player_permanent_choice_departure(events)?;
+            self.refresh_named_card_search_departure(events)?;
             self.refresh_type_choice_sacrifice_departure(events)?;
         }
         self.refresh_mass_sacrifice_departure(events)?;

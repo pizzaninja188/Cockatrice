@@ -168,7 +168,11 @@ bool supportedSchema()
         // Craft materials add COST_CHOICE_ZONE_BATTLEFIELD_OR_GRAVEYARD, whose LegalCostChoice
         // candidate_ids are object ids projected below, and CostSelection.public_objects, whose
         // generation-paired CostObjectRefs are projected by type.
-        const QByteArray expected("133e2dbd6797d812cbbcc56271174a77706615a0564ff878d6e92599ea896ca9");
+        // A chosen card name adds CHOICE_KIND_CARD_NAME, which has no candidates, and the public string
+        // SubmitResolutionChoice.chosen_card_name. variable_mana_may_decline is a boolean, and the
+        // per-player LegalTargetGroup.mana_value_budget holds a maximum and mana values parallel to
+        // valid_graveyard_ids: numbers only.
+        const QByteArray expected("d79056c5621f3f939d5ef621abd23b8239c80e71a41467705ffe62085d5ec4e6");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;
@@ -227,6 +231,7 @@ std::optional<bool> choiceUsesObjects(const ruled::v1::ResolutionChoiceRequired 
         case ruled::v1::CHOICE_KIND_AURA_PLAYER:
         case ruled::v1::CHOICE_KIND_BATTLE_PROTECTOR:
         case ruled::v1::CHOICE_KIND_REPLACEMENT_EFFECT:
+        case ruled::v1::CHOICE_KIND_CARD_NAME:
             return false;
         case ruled::v1::CHOICE_KIND_PRIVATE_REPLACEMENT:
             return choice->ordered();

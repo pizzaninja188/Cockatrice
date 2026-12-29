@@ -2063,6 +2063,7 @@ impl GameEngine {
                         resolution_prompt_id,
                         accepted_permanent_selections: Vec::new(),
                         variable_mana_contribution: false,
+                        variable_mana_may_decline: false,
                         candidate_token_identities: Vec::new(),
                         candidate_player_ids: Vec::new(),
                         candidate_holder_player_ids: Vec::new(),

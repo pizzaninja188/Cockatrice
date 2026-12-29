@@ -222,6 +222,10 @@ struct RuledTargetGroupData
     /// Presence identifies a target group whose legal objects depend on announced X.
     bool hasXTargetChoices = false;
     QVector<RuledXTargetChoiceData> xTargetChoices;
+    /// Present when the group's graveyard cards share a limit on their total mana value. A candidate
+    /// with no published mana value cannot be chosen.
+    std::optional<quint32> maxTotalManaValue;
+    QHash<quint32, quint32> graveyardManaValues;
 };
 
 [[nodiscard]] inline QVector<quint32> ruledAvailableXTargetValues(const RuledTargetGroupData &group)
@@ -265,13 +269,19 @@ struct RuledTargetGroupData
                                                  quint32 oid,
                                                  const QVector<ruled::v1::TargetRef> &selected);
 
+/// Whether adding (or keeping) `oid` stays within the group's engine-published mana value limit.
+[[nodiscard]] bool ruledTargetManaValueCompatible(const RuledTargetGroupData &group,
+                                                  quint32 oid,
+                                                  const QVector<ruled::v1::TargetRef> &selected);
+
 /// Every engine-published cross-target constraint on one candidate.
 [[nodiscard]] inline bool ruledTargetSelectionCompatible(const RuledTargetGroupData &group,
                                                          ruled::v1::TargetRefKind kind,
                                                          quint32 oid,
                                                          const QVector<ruled::v1::TargetRef> &selected)
 {
-    return ruledTargetRelationCompatible(group, kind, oid, selected);
+    return ruledTargetRelationCompatible(group, kind, oid, selected) &&
+           ruledTargetManaValueCompatible(group, oid, selected);
 }
 
 /// Builds the common ruled target prompt from engine-authored source and group presentation data.
@@ -894,6 +904,8 @@ public:
             ReplacementEffect,
             /// CR 701.34: select any number of counter-bearing permanents and players.
             Proliferate,
+            /// CR 201.4: choose a card name, typed by the player and checked by the engine.
+            CardName,
         };
 
         Kind kind = Kind::TriggerTarget;
@@ -972,6 +984,8 @@ public:
         QString manaCost;
         /// Variable Join Forces-style payment; zero is legal and the player explicitly confirms.
         bool variableManaContribution = false;
+        /// "You may pay {X}": the variable payment can also be refused, unlike a payment of zero.
+        bool variableManaMayDecline = false;
 
         // --- Labeled prompt options ---------------------------------------------------
         QVector<RuledChoiceOption> choiceOptions;
@@ -2428,6 +2442,11 @@ public:
     {
         return isResolutionPaymentActive() && pendingChoice->variableManaContribution;
     }
+    [[nodiscard]] bool resolutionPaymentMayDecline() const
+    {
+        return isResolutionPaymentActive() &&
+               (!pendingChoice->variableManaContribution || pendingChoice->variableManaMayDecline);
+    }
     [[nodiscard]] int resolutionPaymentGenericCost() const
     {
         return isResolutionPaymentActive() ? pendingChoice->genericManaCost : 0;
@@ -2470,6 +2489,8 @@ public:
     }
     void payResolutionMana();
     void declineResolutionMana();
+    /// Answer a card-name choice. The engine decides whether the name exists.
+    void submitCardName(const QString &name);
 
     // -----------------------------------------------------------------------------------
     // Simultaneous trigger ordering (CR 603.3b).

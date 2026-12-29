@@ -48,6 +48,7 @@ TEST(RuledUtilsTest, PrivateChoiceKindsAreTheConcealedZoneOnes)
     EXPECT_TRUE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_LINKED_EXILE_CARDS));
     EXPECT_TRUE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_SPECIAL_CAST));
     EXPECT_EQ(26, static_cast<int>(ruled::v1::CHOICE_KIND_LINKED_EXILE_CARDS));
+    EXPECT_EQ(27, static_cast<int>(ruled::v1::CHOICE_KIND_CARD_NAME));
     // Public: already revealed to the table, or on the battlefield.
     EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_REVEALED));
     EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_TARGET_OBJECTS));
@@ -59,6 +60,7 @@ TEST(RuledUtilsTest, PrivateChoiceKindsAreTheConcealedZoneOnes)
     EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_AURA_PERMANENT));
     EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_AURA_PLAYER));
     EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_PROLIFERATE));
+    EXPECT_FALSE(isPrivateChoiceKind(ruled::v1::CHOICE_KIND_CARD_NAME));
     // A kind this build does not know about is treated as concealing something.
     EXPECT_TRUE(isPrivateChoiceKind(static_cast<ruled::v1::ChoiceKind>(99)));
 }

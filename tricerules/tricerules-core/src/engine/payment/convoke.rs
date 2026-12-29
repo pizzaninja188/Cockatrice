@@ -10,7 +10,29 @@ pub(in crate::engine) fn mana_counts(mana: Option<&rv1::PaymentMana>) -> [u32; 6
     mana.map_or([0; 6], |m| [m.w, m.u, m.b, m.r, m.g, m.c])
 }
 
-pub(in crate::engine) fn selected_mana_total(
+/// The cost a payer sets by choosing how much mana to pay: a Join Forces contribution, or the
+/// {X} of "you may pay {X}". Only mana sets it; nothing here can be convoked or waterbent.
+pub(in crate::engine) fn variable_mana_cost(
+    selection: Option<&rv1::PaymentSelection>,
+    restricted: &[rv1::ManaSpendSelection],
+) -> Result<ManaCost, EngineError> {
+    if selection
+        .is_some_and(|selection| !selection.convoke.is_empty() || !selection.waterbend.is_empty())
+    {
+        return Err(EngineError::Illegal(
+            "a variable mana payment accepts mana only",
+        ));
+    }
+    let amount = selected_mana_total(
+        selection.and_then(|selection| selection.mana.as_ref()),
+        restricted,
+    )?;
+    Ok(ManaCost {
+        pips: vec![tricerules_card_model::mana::ManaSymbol::Generic(amount)],
+    })
+}
+
+fn selected_mana_total(
     mana: Option<&rv1::PaymentMana>,
     restricted: &[rv1::ManaSpendSelection],
 ) -> Result<u32, EngineError> {
@@ -440,15 +462,6 @@ impl GameEngine {
                 {
                     return Err(EngineError::Illegal("invalid resolution payment proposal"));
                 }
-                if payment.variable_mana_contribution
-                    && command.payment.as_ref().is_some_and(|selection| {
-                        !selection.convoke.is_empty() || !selection.waterbend.is_empty()
-                    })
-                {
-                    return Err(EngineError::Illegal(
-                        "Join Forces accepts mana contributions only",
-                    ));
-                }
                 let mut prepared = self.prepare_resolution_payment_costs(
                     player,
                     payment,
@@ -456,16 +469,8 @@ impl GameEngine {
                     &command.flex_payments,
                 )?;
                 if payment.variable_mana_contribution {
-                    let amount = selected_mana_total(
-                        command
-                            .payment
-                            .as_ref()
-                            .and_then(|selection| selection.mana.as_ref()),
-                        &command.restricted_mana,
-                    )?;
-                    prepared.mana = ManaCost {
-                        pips: vec![tricerules_card_model::mana::ManaSymbol::Generic(amount)],
-                    };
+                    prepared.mana =
+                        variable_mana_cost(command.payment.as_ref(), &command.restricted_mana)?;
                 }
                 (
                     prepared,

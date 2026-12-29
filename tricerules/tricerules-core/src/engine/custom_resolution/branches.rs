@@ -99,11 +99,12 @@ impl GameEngine {
                                 &payment.mana_cost,
                             )
                         },
-                    mana_cost: payment.mana_cost.to_string(),
+                    mana_cost: payment.published_mana_cost(),
                     public_reveal: None,
                     candidate_source_zones: Vec::new(),
                     waterbend: payment.waterbend,
                     variable_mana_contribution: payment.variable_mana_contribution,
+                    variable_mana_may_decline: payment.variable_mana_may_be_declined(),
                     ..Default::default()
                 },
             )),
@@ -150,12 +151,16 @@ impl GameEngine {
             ResolutionContinuation::ManaPayment { .. }
         );
         let mut events = match submission {
-            super::super::payment::resolution_cost::CostSubmission::Paid { events, .. } => {
+            super::super::payment::resolution_cost::CostSubmission::Paid {
+                events,
+                chosen_x,
+                ..
+            } => {
                 if ward_payment {
                     return self.finish_ward_paid(pending, events);
                 }
                 if program_choose_payment {
-                    return self.resume_program_choose_payment(pending, true, events);
+                    return self.resume_program_choose_payment(pending, true, chosen_x, events);
                 }
                 let outcome = soft_counter
                     .then_some(tricerules_card_model::primitives::CounterPaymentOutcome::Paid);
@@ -199,7 +204,7 @@ impl GameEngine {
             events.push(ev_log(format!(
                 "P{player} declines the program Choose payment."
             )));
-            return self.resume_program_choose_payment(pending, false, events);
+            return self.resume_program_choose_payment(pending, false, None, events);
         }
         let stack = pending
             .continuation
@@ -220,6 +225,7 @@ impl GameEngine {
         &mut self,
         pending: PendingResolution,
         paid: bool,
+        chosen_x: Option<u32>,
         events: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
         let (mut stack, choose) = match &pending.continuation {
@@ -241,6 +247,10 @@ impl GameEngine {
                 return Err(EngineError::Illegal("program Choose payment stage changed"));
             }
         };
+        // CR 107.3: the amount paid for {X} is X for the rest of this ability.
+        if let Some(x) = chosen_x {
+            stack.item.chosen_x = x;
+        }
         self.enter_program_choose_body(&mut stack, &choose.occurrence, branch_id.as_ref())?;
         self.resume_parked_stack(stack, events)
     }
@@ -681,6 +691,7 @@ impl GameEngine {
             super::super::payment::resolution_cost::CostSubmission::Paid {
                 events,
                 blight_receipts,
+                ..
             } => {
                 let mut stack = stack;
                 stack.item.blight_receipts.extend(blight_receipts);
@@ -2225,6 +2236,7 @@ impl GameEngine {
             super::super::payment::resolution_cost::CostSubmission::Paid {
                 events,
                 blight_receipts,
+                ..
             } => {
                 stack.item.blight_receipts.extend(blight_receipts);
                 events

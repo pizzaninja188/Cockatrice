@@ -143,7 +143,8 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
             "TriggerTarget", "TriggerMode",       "CopyTarget",        "PermanentChoice",  "CopySource",
             "LegendKeep",    "AuraPermanent",     "AuraPlayer",        "BattleProtector",  "AttackingTokenDefender",
             "CostObjects",   "ResolutionPick",    "ResolutionPayment", "ResolutionBranch", "SpecialCast",
-            "TriggerOrder",  "ReplacementOption", "ReplacementEffect", "Proliferate"};
+            "TriggerOrder",  "ReplacementOption", "ReplacementEffect", "Proliferate",
+            "CardName"};
         QJsonObject choiceState{{"kind", kinds[static_cast<int>(choice.kind)]}};
 #define FIELD(name) choiceState.insert(#name, value(choice.name))
         FIELD(promptText);
@@ -177,6 +178,8 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
         FIELD(paymentSourceOid);
         FIELD(paymentCurrentlyLegal);
         FIELD(manaCost);
+        FIELD(variableManaContribution);
+        FIELD(variableManaMayDecline);
         FIELD(selectedTriggerMode);
         FIELD(triggerMinModes);
         FIELD(triggerMaxModes);
@@ -265,6 +268,10 @@ QJsonValue value(const RuledTargetGroupData &v)
     result.insert("maxTargets", value(v.maxTargets));
     result.insert("promptText", value(v.promptText));
     result.insert("distinctFromGroupIndices", value(v.distinctFromGroupIndices));
+    if (v.maxTotalManaValue) {
+        result.insert("maxTotalManaValue", value(*v.maxTotalManaValue));
+        result.insert("graveyardManaValues", value(v.graveyardManaValues));
+    }
     if (v.requiredCastCost) {
         result.insert("requiredCastCost", QJsonObject{{"costGroupIndex", value(v.requiredCastCost->costGroupIndex)},
                                                       {"costOptionIndex", value(v.requiredCastCost->costOptionIndex)},

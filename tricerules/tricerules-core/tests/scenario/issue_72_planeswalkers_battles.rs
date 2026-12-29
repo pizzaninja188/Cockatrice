@@ -439,6 +439,7 @@ fn defeated_siege_casts_back_face_with_exact_physical_identity() {
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     };
     let mut forged_payment = command.clone();

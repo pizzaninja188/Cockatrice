@@ -2116,6 +2116,33 @@ Face up or face down is a status (CR 110.5), not a characteristic, so it reads n
   pile, shuffle that pile, then cloak them" (CR 701.58; Expose the Culprit). It is untargeted and
   needs a Program. The engine shuffles and conceals which permanent became which card.
 
+### A Saga that returns as its back face
+
+"Exile this Saga, then return it to the battlefield transformed under your control" is one
+instruction, `ExileSourceThenReturnTransformed(controller: AbilityController)`, on the final
+`SagaChapter`. The returned card is a new object with no lore counters, and the engine already keeps
+a Saga whose final chapter is on the stack (CR 714.4). A single-faced copy stays in exile
+(CR 712.14a). Author each face's own abilities on that face (The Legend of Kuruk).
+
+### Paying {X}, each player's choice, and a chosen name
+
+- "You may pay {X}. When you do, ..." is an ability Program's optional `Controller` `Choose` whose
+  branch costs exactly `Mana("{X}")` and performs `CreateReflexiveTrigger`. Paying {0} counts as
+  paying; declining doesn't. The reflexive ability keeps X and "that player" (`AffectedPlayer`),
+  and so do its copies.
+- `total_mana_value_at_most: Some(X)` on a target group is "with total mana value X or less", for
+  targets in graveyards chosen by the controller; `Some(Fixed(n))` prints a number. Give the group a
+  `prompt` that states the limit. `X` needs the payment above, or a trigger that captures X.
+- "Starting with you, each player chooses up to N ... Exile those permanents" is
+  `ChoosePermanents(chooser: EachPlayer, filter: ..., min: 0, max: N)` bound to an
+  `ExilePermanents(subjects: [PreviousEffectObjects])`. "You" and "your opponents" in the filter are
+  the ability's controller for every chooser, and two players may choose the same permanent
+  (The Legend of Yangchen). It takes no `constraints`.
+- `ExileCardsWithChosenName(target: (kind: OpponentPlayer), max: 4)` is the whole of "Choose a card
+  name. Search target opponent's graveyard, hand, and library for up to four cards with that name and
+  exile them. Then that player shuffles" (The Rise of Sozin). The engine accepts the name of any face
+  of a nontoken card it knows.
+
 ### Transforming into a face
 
 `trigger: WhenSelfTransformsIntoThisFace` is "when/whenever this creature transforms into [this

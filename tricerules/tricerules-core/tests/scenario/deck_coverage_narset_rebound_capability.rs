@@ -1561,6 +1561,7 @@ fn narset_phase_b_model_admits_only_the_flat_captured_spell_grant_profile() {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose a target".into(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),

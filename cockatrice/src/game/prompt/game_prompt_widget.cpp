@@ -3,9 +3,11 @@
 #include "../ruled/ruled_control_bindings.h"
 
 #include <QCheckBox>
+#include <QCompleter>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMetaEnum>
 #include <QObject>
 #include <QPushButton>
@@ -245,6 +247,30 @@ GamePromptWidget::GamePromptWidget(QWidget *parent) : QWidget(parent)
     });
     layout->addWidget(largeChoicePicker);
 
+    auto *cardNameRow = new QHBoxLayout;
+    cardNameRow->setContentsMargins(0, 0, 0, 0);
+    cardNameRow->setSpacing(4);
+    cardNameEdit = new QLineEdit(this);
+    cardNameEdit->setObjectName(QStringLiteral("ruledCardNameEdit"));
+    cardNameEdit->hide();
+    cardNameRow->addWidget(cardNameEdit);
+    cardNameConfirmButton = new QPushButton(this);
+    cardNameConfirmButton->setObjectName(QStringLiteral("ruledCardNameConfirm"));
+    cardNameConfirmButton->setEnabled(false);
+    cardNameConfirmButton->hide();
+    cardNameRow->addWidget(cardNameConfirmButton);
+    layout->addLayout(cardNameRow);
+    const auto submitCardName = [this] {
+        const QString name = cardNameEdit->text().trimmed();
+        if (effectiveMode() == PromptMode::CardNameEntry && !name.isEmpty()) {
+            emit ruledCardNameRequested(name);
+        }
+    };
+    connect(cardNameEdit, &QLineEdit::textChanged, this,
+            [this](const QString &text) { cardNameConfirmButton->setEnabled(!text.trimmed().isEmpty()); });
+    connect(cardNameEdit, &QLineEdit::returnPressed, this, submitCardName);
+    connect(cardNameConfirmButton, &QPushButton::clicked, this, submitCardName);
+
     zoneSelectionRow = new QHBoxLayout;
     zoneSelectionRow->setContentsMargins(0, 0, 0, 0);
     zoneSelectionRow->setSpacing(8);
@@ -413,15 +439,14 @@ void GamePromptWidget::retranslateUi()
     openingMulliganButton->setText(tr("Mulligan"));
     openingBottomCancelButton->setText(tr("Cancel"));
     openingBottomDoneButton->setText(tr("Done"));
-    resolutionPaymentConfirmButton->setText(tr("Confirm Contribution"));
-    resolutionPaymentClearButton->setText(tr("Clear Contribution"));
-    resolutionPaymentDeclineButton->setText(promptState.mode == PromptMode::AttackPayment ? tr("Cancel Attack")
-                                                                                          : tr("Decline"));
+    updatePaymentButtonText();
     zoneSelectionHandCheckBox->setText(tr("Hand"));
     zoneSelectionGraveyardCheckBox->setText(tr("Graveyard"));
     zoneSelectionLibraryCheckBox->setText(tr("Library"));
     zoneSelectionConfirmButton->setText(tr("Confirm"));
     largeChoicePicker->retranslateUi();
+    cardNameEdit->setPlaceholderText(tr("Card name"));
+    cardNameConfirmButton->setText(tr("Choose"));
 }
 
 // ---------------------------------------------------------------------------------------
@@ -449,6 +474,7 @@ GamePromptWidget::PromptMode GamePromptWidget::effectiveMode() const
         // state cannot legitimately coexist with it — this takes over.
         case PromptMode::TriggerOrder:
         case PromptMode::ReplacementEffect:
+        case PromptMode::CardNameEntry:
         case PromptMode::OpeningChooseFirst:
         case PromptMode::OpeningMulligan:
         case PromptMode::OpeningBottom:
@@ -471,10 +497,16 @@ void GamePromptWidget::setRuledPromptState(RuledPromptState newState)
 {
     const bool enteringZoneSelection =
         promptState.mode != PromptMode::ZoneSelection && newState.mode == PromptMode::ZoneSelection;
+    const bool enteringCardName =
+        promptState.mode != PromptMode::CardNameEntry && newState.mode == PromptMode::CardNameEntry;
     promptState = std::move(newState);
+    // The typed name stays while the engine checks it, so a refused one can be corrected.
+    if (promptState.mode != PromptMode::CardNameEntry && promptState.mode != PromptMode::CommandPending &&
+        promptState.mode != PromptMode::UpdatingGame) {
+        cardNameEdit->clear();
+    }
     const bool useLargePicker = usesLargeChoicePicker();
-    resolutionPaymentDeclineButton->setText(promptState.mode == PromptMode::AttackPayment ? tr("Cancel Attack")
-                                                                                          : tr("Decline"));
+    updatePaymentButtonText();
     qDeleteAll(choiceOptionButtons);
     choiceOptionButtons.clear();
     if (useLargePicker) {
@@ -535,6 +567,29 @@ void GamePromptWidget::setRuledPromptState(RuledPromptState newState)
     applyPromptStateText();
     updateCombatButtonsVisibility();
     refreshPromptLabel();
+    if (enteringCardName) {
+        cardNameEdit->setFocus();
+    }
+}
+
+void GamePromptWidget::setCardNameSuggestions(const QStringList &names)
+{
+    auto *completer = new QCompleter(names, cardNameEdit);
+    completer->setCaseSensitivity(Qt::CaseInsensitive);
+    completer->setFilterMode(Qt::MatchContains);
+    completer->setMaxVisibleItems(10);
+    delete cardNameEdit->completer();
+    cardNameEdit->setCompleter(completer);
+}
+
+void GamePromptWidget::updatePaymentButtonText()
+{
+    // Paying an offered {X} can be refused; contributing to a shared pool is only ever zero or more.
+    const bool offered = promptState.canDecline;
+    resolutionPaymentConfirmButton->setText(offered ? tr("Confirm Payment") : tr("Confirm Contribution"));
+    resolutionPaymentClearButton->setText(offered ? tr("Clear Payment") : tr("Clear Contribution"));
+    resolutionPaymentDeclineButton->setText(promptState.mode == PromptMode::AttackPayment ? tr("Cancel Attack")
+                                                                                          : tr("Decline"));
 }
 
 bool GamePromptWidget::usesLargeChoicePicker() const
@@ -588,6 +643,7 @@ void GamePromptWidget::applyPromptStateText()
         case PromptMode::WaitingForChoice:
         case PromptMode::TriggerOrder:
         case PromptMode::ReplacementEffect:
+        case PromptMode::CardNameEntry:
             // Engine-authored: the caller passed the prompt the engine wrote.
             setPromptText(promptState.text);
             return;
@@ -936,7 +992,7 @@ void GamePromptWidget::updateCombatButtonsVisibility()
     resolutionPaymentClearButton->setVisible(mode == PromptMode::ResolutionPayment &&
                                              promptState.variableManaContribution);
     resolutionPaymentDeclineButton->setVisible((mode == PromptMode::ResolutionPayment &&
-                                                 !promptState.variableManaContribution) ||
+                                                 (!promptState.variableManaContribution || promptState.canDecline)) ||
                                                mode == PromptMode::AttackPayment);
     for (auto *button : choiceOptionButtons) {
         button->setVisible(!usesLargeChoicePicker() &&
@@ -944,6 +1000,8 @@ void GamePromptWidget::updateCombatButtonsVisibility()
                             mode == PromptMode::AbilityAnnouncement));
     }
     largeChoicePicker->setVisible(usesLargeChoicePicker() && mode == PromptMode::ChoiceOptions);
+    cardNameEdit->setVisible(mode == PromptMode::CardNameEntry);
+    cardNameConfirmButton->setVisible(mode == PromptMode::CardNameEntry);
     updateZoneSelectionControls();
     declineClickChoiceButton->setVisible((mode == PromptMode::ClickChoice || mode == PromptMode::ChoiceOptions ||
                                           mode == PromptMode::ResolutionPick || mode == PromptMode::CostSelection ||
@@ -973,7 +1031,7 @@ void GamePromptWidget::updateCombatButtonsVisibility()
         resolutionPaymentClearButton->setVisible(mode == PromptMode::ResolutionPayment &&
                                                  promptState.variableManaContribution);
         resolutionPaymentDeclineButton->setVisible((mode == PromptMode::ResolutionPayment &&
-                                                     !promptState.variableManaContribution) ||
+                                                 (!promptState.variableManaContribution || promptState.canDecline)) ||
                                                    mode == PromptMode::AttackPayment);
         undoLandTapButton->setVisible((mode == PromptMode::ResolutionPayment ||
                                       mode == PromptMode::AttackPayment ||

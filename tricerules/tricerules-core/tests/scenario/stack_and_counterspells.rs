@@ -445,6 +445,7 @@ fn convolute_rejects_stale_or_malformed_payment_atomically() {
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     };
     assert!(e.apply_scenario_command(0, &malformed).is_err());

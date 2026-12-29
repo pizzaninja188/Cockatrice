@@ -85,6 +85,12 @@ pub struct TargetGroupDef {
     /// cost (Aurelia's Vindicator).
     #[serde(default, skip_serializing_if = "is_false")]
     pub max_is_x: bool,
+    /// "With total mana value 3 or less" (Call of the Death-Dweller) or "X or less" (Fire Lord
+    /// Sozin): a limit on the chosen graveyard cards' mana values added together. It restricts
+    /// the announcement (CR 601.2c, 603.3d), so it is not checked again at resolution: a card's
+    /// mana value can't change while it stays the same object in a graveyard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_mana_value_at_most: Option<TotalManaValueLimit>,
     /// Optional presentation override for a target group with a generated default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub prompt: String,
@@ -97,6 +103,15 @@ pub struct TargetGroupDef {
     pub relation: Option<TargetGroupRelation>,
     #[serde(default)]
     pub cast_cost_expansion: Option<CastCostTargetExpansion>,
+}
+
+/// The bound of [`TargetGroupDef::total_mana_value_at_most`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TotalManaValueLimit {
+    Fixed(u32),
+    /// The X carried by the triggered ability choosing these targets: the mana paid for "you may
+    /// pay {X}. When you do, ..." (CR 107.3, 603.12).
+    X,
 }
 
 /// CR 115.1 and 601.2c: a printed requirement that relates chosen targets to each other rather
@@ -311,6 +326,37 @@ pub enum UnpaidTargets {
 }
 
 impl TargetGroupDef {
+    /// Whether this group reads the X its trigger carries.
+    pub(crate) fn reads_trigger_x(&self) -> bool {
+        self.max_is_x || self.total_mana_value_at_most == Some(TotalManaValueLimit::X)
+    }
+
+    /// Admit a whole-group mana value limit and give its value before X is known.
+    fn unsettled_total_mana_value(
+        &self,
+        bindings: &[TargetBinding<'_>],
+    ) -> Result<Option<u32>, String> {
+        let Some(limit) = self.total_mana_value_at_most else {
+            return Ok(None);
+        };
+        if self.max < 2
+            || self.chooser != TargetChooser::Controller
+            || self.for_each_opponent
+            || self.cast_cost_expansion.is_some()
+            || self.prompt.trim().is_empty()
+            || bindings.is_empty()
+            || bindings
+                .iter()
+                .any(|binding| !matches!(binding.role, TargetRole::GraveyardCard(_)))
+        {
+            return Err("total_mana_value_at_most requires a prompted, controller-chosen graveyard-card target group with max >= 2".into());
+        }
+        Ok(Some(match limit {
+            TotalManaValueLimit::Fixed(limit) => limit,
+            TotalManaValueLimit::X => 0,
+        }))
+    }
+
     /// The smallest number of targets this group can ask for, whatever costs were chosen.
     fn unconditional_min(&self) -> u32 {
         self.cast_cost_expansion
@@ -528,6 +574,8 @@ pub struct TargetGroupSchema<'effects, 'targeting> {
     pub prompt: Cow<'targeting, str>,
     pub distinct_from: Cow<'targeting, [u32]>,
     pub relation: Option<TargetGroupRelation>,
+    /// The settled whole-group mana value limit. An X limit is 0 until `settle_trigger_x`.
+    pub total_mana_value_at_most: Option<u32>,
     pub bindings: Vec<TargetBinding<'effects>>,
 }
 
@@ -622,6 +670,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     )?,
                     distinct_from: Cow::Borrowed(group.distinct_from.as_slice()),
                     relation: group.relation,
+                    total_mana_value_at_most: group.unsettled_total_mana_value(&bindings)?,
                     bindings,
                 });
             }
@@ -660,6 +709,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     prompt: Cow::Borrowed("Choose a target"),
                     distinct_from: Cow::Borrowed(&[]),
                     relation: None,
+                    total_mana_value_at_most: None,
                     bindings,
                 });
             }
@@ -1136,6 +1186,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 prompt: target_group_prompt(&targeting.groups, &bindings, group_index, false)?,
                 distinct_from: Cow::Borrowed(group.distinct_from.as_slice()),
                 relation: group.relation,
+                total_mana_value_at_most: group.unsettled_total_mana_value(&bindings)?,
                 bindings,
             });
         }
@@ -1197,12 +1248,16 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
         }
     }
 
-    /// Lower each "up to X target" group to the X its trigger's event carries.
+    /// Bind the X its trigger carries to each "up to X target" maximum and each "total mana
+    /// value X or less" limit.
     pub fn settle_trigger_x(&mut self, targeting: Option<&TargetingDef>, x: u32) {
         let authored = targeting.map_or(&[][..], |targeting| &targeting.groups);
         for (group, authored) in self.groups.iter_mut().zip(authored) {
             if authored.max_is_x {
                 group.max = authored.max.min(x);
+            }
+            if authored.total_mana_value_at_most == Some(TotalManaValueLimit::X) {
+                group.total_mana_value_at_most = Some(x);
             }
         }
     }
@@ -2358,6 +2413,9 @@ pub enum GraveyardOwner {
     AnyPlayer,
     /// Carrion Locust and Disposal Mummy: a card owned by any opponent.
     Opponent,
+    /// "That player's graveyard": the player its trigger's event affected, such as the one dealt
+    /// combat damage (Fire Lord Sozin). Only for abilities whose trigger supplies that player.
+    AffectedPlayer,
 }
 
 /// Relative object identities, shared by Pegasus Courser/Myr Retriever (Source) and
@@ -2447,6 +2505,11 @@ impl GraveyardFilter {
             return Err(
                 "a trigger-object mana value predicate is supported only on a triggered ability's own target"
                     .into(),
+            );
+        }
+        if self.owner == GraveyardOwner::AffectedPlayer {
+            return Err(
+                "only a triggered ability's own target can name its affected player".into(),
             );
         }
         if self.max_mana_value_count.is_some() {
@@ -3433,6 +3496,7 @@ mod tests {
                 min,
                 max,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target creature".into(),
                 effect_indices,
                 distinct_from: Vec::new(),
@@ -3491,6 +3555,7 @@ mod tests {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: prompt.into(),
             effect_indices: vec![0],
             distinct_from,
@@ -3536,6 +3601,7 @@ mod tests {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Unexpected target".into(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),
@@ -3733,6 +3799,7 @@ mod tests {
                     min,
                     max,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose a creature".into(),
                     effect_indices: vec![0],
                     distinct_from: Vec::new(),
@@ -3779,6 +3846,7 @@ mod tests {
                 min: 1,
                 max: 1,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: vec![0, 2],
                 distinct_from: Vec::new(),
@@ -3818,6 +3886,7 @@ mod tests {
                 min,
                 max,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: "Choose target player".into(),
                 effect_indices: vec![0],
                 distinct_from: Vec::new(),
@@ -3858,6 +3927,7 @@ mod tests {
                     min,
                     max,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose target player".into(),
                     effect_indices: vec![0],
                     distinct_from: Vec::new(),
@@ -4053,6 +4123,7 @@ mod tests {
                     min: 1,
                     max: 1,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose a creature you control".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![1],
@@ -4066,6 +4137,7 @@ mod tests {
                     min: 1,
                     max: 1,
                     max_is_x: false,
+                    total_mana_value_at_most: None,
                     prompt: "Choose a creature an opponent controls".into(),
                     effect_indices: vec![0],
                     distinct_from: vec![0],
@@ -4206,6 +4278,7 @@ mod tests {
                 min: 0,
                 max: 2,
                 max_is_x: false,
+                total_mana_value_at_most: None,
                 prompt: String::new(),
                 effect_indices: vec![0],
                 distinct_from: Vec::new(),
@@ -4240,6 +4313,7 @@ mod tests {
             min,
             max,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: String::new(),
             effect_indices: vec![0],
             distinct_from: Vec::new(),
@@ -4326,6 +4400,7 @@ mod tests {
             min: 1,
             max: 1,
             max_is_x: false,
+            total_mana_value_at_most: None,
             prompt: "Choose".into(),
             effect_indices: vec![effect],
             distinct_from: Vec::new(),

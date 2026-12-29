@@ -537,6 +537,28 @@ pub(super) fn choose_permanents(
     else {
         unreachable!();
     };
+    if chooser == PlayerRecipient::EachPlayer {
+        let mut choice = crate::state::PendingEachPlayerPermanentChoice {
+            players: super::join_forces::live_players_from_controller(cx.engine, cx.controller),
+            current: 0,
+            filter,
+            max,
+            candidate_generations: Vec::new(),
+            accepted: Vec::new(),
+        };
+        if cx
+            .engine
+            .advance_each_player_permanent_choice(cx.top, &mut choice)
+        {
+            let stack = cx.parked_stack();
+            cx.engine
+                .park_each_player_permanent_choice(stack, choice, cx.events);
+            return Ok(EffectOutcome::Suspended);
+        }
+        let result = cx.engine.each_player_permanent_selection(&choice);
+        cx.effect_result.set(result);
+        return Ok(EffectOutcome::Continue);
+    }
     let targeted_player = match chooser {
         PlayerRecipient::TargetedPlayer { group_index, .. } => Some(
             super::target_player_from_group(cx.target_receipts, group_index).ok_or(
@@ -2476,7 +2498,12 @@ pub(super) fn create_reflexive_trigger(
     ) {
         return Ok(EffectOutcome::Continue);
     }
-    let mut trigger_context = TriggerContext::default();
+    // "That player" and X keep the meaning they have in the ability creating this one.
+    let mut trigger_context = TriggerContext {
+        affected_player: cx.top.trigger_context.affected_player,
+        source_chosen_x: Some(cx.top.chosen_x),
+        ..TriggerContext::default()
+    };
     if ability.reads_performed_action() {
         let action = cx
             .previous_effect_result

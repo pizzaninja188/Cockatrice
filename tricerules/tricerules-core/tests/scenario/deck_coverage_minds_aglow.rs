@@ -10,42 +10,14 @@ use prost::Message;
 use tricerules_cards::{ChoiceId, ChoicePresentation, ManaAmount, ManaSpendingRestriction};
 use tricerules_core::GameEngine;
 use tricerules_proto::ruled::v1::{
-    ruled_command::Cmd, CostObjectRef, ManaSpendSelection, PaymentMana, PaymentSelection,
-    ResolutionChoiceDecision, RuledCommand, SubmitResolutionChoice,
+    ruled_command::Cmd, ManaSpendSelection, PaymentMana, RuledCommand,
 };
 
 const PLAYERS: [i32; 3] = [4, 9, 27];
 const MINDS_AGLOW: &str = "minds_aglow";
 
-fn resolution_payment(engine: &GameEngine, mana: PaymentMana) -> SubmitResolutionChoice {
-    let pending = engine
-        .state
-        .pending_resolution
-        .as_ref()
-        .expect("Minds Aglow contribution is pending");
-    let source_object_id = pending.presentation.source_object_id;
-    SubmitResolutionChoice {
-        decision: ResolutionChoiceDecision::PayMana as i32,
-        payment: Some(PaymentSelection {
-            expected_state_revision: engine.state.command_index,
-            source: Some(CostObjectRef {
-                object_id: source_object_id,
-                zone_change_generation: engine
-                    .state
-                    .zone_change_generation
-                    .get(&source_object_id)
-                    .copied()
-                    .unwrap_or(0),
-            }),
-            mana: Some(mana),
-            ..Default::default()
-        }),
-        ..Default::default()
-    }
-}
-
 fn contribute(engine: &mut GameEngine, player: i32, mana: PaymentMana) {
-    let answer = resolution_payment(engine, mana);
+    let answer = variable_resolution_payment(engine, mana);
     engine
         .apply_scenario_command(
             player,
@@ -141,7 +113,7 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
         "Join Forces result remains in flight while the first payer answers"
     );
     let command_index_before_wrong_payer = engine.state.command_index;
-    let wrong_payer = resolution_payment(
+    let wrong_payer = variable_resolution_payment(
         &engine,
         PaymentMana {
             c: 2,
@@ -172,7 +144,7 @@ fn minds_aglow_collects_sequential_contributions_and_each_player_draws_the_total
     );
 
     let command_index_before_bad_payment = engine.state.command_index;
-    let excessive_payment = resolution_payment(
+    let excessive_payment = variable_resolution_payment(
         &engine,
         PaymentMana {
             c: 2,
@@ -332,7 +304,7 @@ fn minds_aglow_contribution_command_log_replays_the_same_batches_and_state() {
         let actor = engine.state.priority_player_id();
         apply_and_log(&mut engine, &mut command_log, actor, pass());
     }
-    let first_contribution = resolution_payment(
+    let first_contribution = variable_resolution_payment(
         &engine,
         PaymentMana {
             c: 1,
@@ -347,7 +319,7 @@ fn minds_aglow_contribution_command_log_replays_the_same_batches_and_state() {
             cmd: Some(Cmd::SubmitResolutionChoice(first_contribution)),
         },
     );
-    let second_contribution = resolution_payment(
+    let second_contribution = variable_resolution_payment(
         &engine,
         PaymentMana {
             c: 2,
@@ -836,7 +808,7 @@ fn minds_aglow_accepts_only_restricted_mana_eligible_for_resolution_payments() {
         .expect("cast Minds Aglow");
     pass_priority_round(&mut engine);
 
-    let mut unavailable = resolution_payment(&engine, PaymentMana::default());
+    let mut unavailable = variable_resolution_payment(&engine, PaymentMana::default());
     unavailable.restricted_mana.push(ManaSpendSelection {
         restriction_group_id: 2,
         c: 1,
@@ -868,7 +840,7 @@ fn minds_aglow_accepts_only_restricted_mana_eligible_for_resolution_payments() {
         PLAYERS[0]
     );
 
-    let mut eligible = resolution_payment(&engine, PaymentMana::default());
+    let mut eligible = variable_resolution_payment(&engine, PaymentMana::default());
     eligible.restricted_mana.push(ManaSpendSelection {
         restriction_group_id: 1,
         c: 1,

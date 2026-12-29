@@ -600,6 +600,7 @@ fn graveyard(filter: &GraveyardFilter, plural: bool, same_graveyard: bool) -> Op
         (GraveyardOwner::Opponent, true, _) => "from a single opponent's graveyard",
         (GraveyardOwner::Opponent, false, true) => "from opponents' graveyards",
         (GraveyardOwner::Opponent, false, false) => "from an opponent's graveyard",
+        (GraveyardOwner::AffectedPlayer, _, _) => "from that player's graveyard",
     };
     let mut phrase = match card {
         Some(card) => zone_card(card, plural, location)?,

@@ -403,8 +403,8 @@ puts it back.
 
 **Private choice kinds** (`isPrivateChoiceKind` in `ruled_utils`): `CHOICE_KIND_HAND_CARDS`,
 `CHOICE_KIND_LIBRARY_SEARCH`, `CHOICE_KIND_OPPONENT_HAND` expose a concealed zone, so their
-candidates reach only the deciding player; `REVEALED`, `TARGET_OBJECTS` and `LEGEND_KEEP` are
-public. Unknown values are treated as private.
+candidates reach only the deciding player; `REVEALED`, `TARGET_OBJECTS`, `LEGEND_KEEP` and
+`CARD_NAME` (a typed name, with no candidates) are public. Unknown values are treated as private.
 
 **Known, accepted exposures:** replays contain both players' hidden information by design (the
 full command log). Before public deployment or replay sharing, verify authenticated sender

@@ -911,6 +911,54 @@ TEST_F(GamePromptWidgetTest, VariableManaContributionRequiresExplicitConfirmatio
     EXPECT_EQ(clearSpy.count(), 1);
 }
 
+TEST_F(GamePromptWidgetTest, AnOfferedVariablePaymentShowsDecline)
+{
+    QSignalSpy declineSpy(widget.get(), &GamePromptWidget::ruledResolutionPaymentDeclineRequested);
+    GamePromptWidget::RuledPromptState state;
+    state.mode = PromptMode::ResolutionPayment;
+    state.variableManaContribution = true;
+    state.canDecline = true;
+    widget->setRuledPromptState(state);
+    EXPECT_FALSE(btn("resolutionPaymentConfirmButton")->isHidden());
+    EXPECT_FALSE(btn("resolutionPaymentDeclineButton")->isHidden());
+    EXPECT_TRUE(btn("declineClickChoiceButton")->isHidden());
+    btn("resolutionPaymentDeclineButton")->click();
+    EXPECT_EQ(declineSpy.count(), 1);
+}
+
+TEST_F(GamePromptWidgetTest, CardNameEntryKeepsTheTypedNameUntilTheEngineAcceptsIt)
+{
+    QSignalSpy nameSpy(widget.get(), &GamePromptWidget::ruledCardNameRequested);
+    widget->setLocalPlayerHasPriority(true);
+    widget->setCardNameSuggestions({"Shock", "Shocker"});
+    auto *edit = widget->findChild<QLineEdit *>("ruledCardNameEdit");
+    ASSERT_NE(edit, nullptr);
+    EXPECT_TRUE(edit->isHidden());
+    GamePromptWidget::RuledPromptState state;
+    state.mode = PromptMode::CardNameEntry;
+    state.text = "Choose a card name.";
+    widget->setRuledPromptState(state);
+    EXPECT_FALSE(edit->isHidden());
+    EXPECT_TRUE(btn("passPriorityButton")->isHidden());
+    EXPECT_FALSE(btn("ruledCardNameConfirm")->isEnabled());
+
+    edit->setText(" Shok ");
+    btn("ruledCardNameConfirm")->click();
+    ASSERT_EQ(nameSpy.count(), 1);
+    EXPECT_EQ(nameSpy.takeFirst().at(0).toString(), "Shok");
+
+    GamePromptWidget::RuledPromptState pending;
+    pending.mode = PromptMode::CommandPending;
+    widget->setRuledPromptState(pending);
+    EXPECT_TRUE(edit->isHidden());
+    widget->setRuledPromptState(state);
+    EXPECT_EQ(edit->text(), " Shok ") << "a refused name can be corrected";
+
+    widget->setRuledPromptState({});
+    EXPECT_TRUE(edit->isHidden());
+    EXPECT_TRUE(edit->text().isEmpty());
+}
+
 TEST_F(GamePromptWidgetTest, GraveyardCostSelectionRequiresExactCountAndCanCancelLocally)
 {
     QSignalSpy confirmSpy(widget.get(), &GamePromptWidget::ruledCostSelectionConfirmRequested);

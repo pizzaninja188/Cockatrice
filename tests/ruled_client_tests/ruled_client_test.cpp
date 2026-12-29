@@ -5699,6 +5699,7 @@ TEST_F(RuledClientTest, MultiZoneSearchCarriesSourceAnnotationsAndMalformedMetad
         EXPECT_EQ(state->pendingChoice->serverCardIdToOid.value(i), static_cast<quint32>(71 + i));
     }
     ASSERT_EQ(started.count(), 1);
+    EXPECT_FALSE(state->pendingChoice->hasSelectableRestriction);
 
     state->clearPendingChoice();
     ruled::v1::RuledEventBatch malformed;
@@ -5707,6 +5708,72 @@ TEST_F(RuledClientTest, MultiZoneSearchCarriesSourceAnnotationsAndMalformedMetad
     bad->mutable_candidate_source_zones()->RemoveLast();
     apply(malformed);
     EXPECT_FALSE(state->isResolutionHandPickActive());
+
+    // "Cards with that name": all seven are shown, and only the engine's matches can be clicked.
+    ruled::v1::RuledEventBatch restricted;
+    auto *named = restricted.add_events()->mutable_resolution_choice_required();
+    named->CopyFrom(*choice);
+    named->clear_resolution_prompt_id();
+    named->set_max(4);
+    for (int i = 0; i < 7; ++i)
+        named->add_candidate_selectable(i == 1 || i == 2);
+    apply(restricted);
+    ASSERT_TRUE(state->isResolutionHandPickActive());
+    for (const int scid : {0, 1, 2, 3})
+        state->toggleResolutionHandPickCard(scid);
+    state->submitResolutionHandPick();
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto &answer = host.sentCommands[0].submit_resolution_choice();
+    ASSERT_EQ(answer.chosen_object_ids_size(), 2);
+    EXPECT_EQ(answer.chosen_object_ids(0), 72u);
+    EXPECT_EQ(answer.chosen_object_ids(1), 73u);
+
+    state->clearPendingChoice();
+    named->mutable_candidate_selectable()->RemoveLast();
+    named->clear_resolution_prompt_id();
+    restricted.clear_resolution_prompt_state();
+    apply(restricted);
+    EXPECT_FALSE(state->isResolutionHandPickActive());
+}
+
+TEST_F(RuledClientTest, CardNameChoiceSendsTheTypedNameAndReturnsWhenTheEngineRefusesIt)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(kLocalPlayer);
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_CARD_NAME);
+    choice->set_prompt_text("Choose a card name.");
+    choice->set_min(1);
+    choice->set_max(1);
+    apply(batch);
+
+    ASSERT_TRUE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CardName));
+    EXPECT_EQ(state->pendingChoicePromptText(RuledClientState::ChoiceKind::CardName),
+              QStringLiteral("Choose a card name."));
+    EXPECT_EQ(host.dialogRequests, 0);
+    state->submitCardName("   ");
+    EXPECT_TRUE(host.sentCommands.isEmpty());
+
+    state->submitCardName(" Shok ");
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    const auto &answer = host.sentCommands[0].submit_resolution_choice();
+    EXPECT_EQ(answer.chosen_card_name(), "Shok");
+    EXPECT_NE(answer.resolution_prompt_id(), 0u);
+    EXPECT_EQ(answer.chosen_object_ids_size(), 0);
+    EXPECT_FALSE(state->pendingChoice.has_value());
+    host.answerPendingAck(false);
+    ASSERT_TRUE(state->hasPendingChoiceOfKind(RuledClientState::ChoiceKind::CardName));
+
+    state->submitCardName("Shock");
+    ASSERT_EQ(host.sentCommands.size(), 2);
+    host.answerPendingAck(true);
+    EXPECT_FALSE(state->pendingChoice.has_value());
+
+    choice->add_candidate_object_ids(7);
+    choice->clear_resolution_prompt_id();
+    batch.clear_resolution_prompt_state();
+    apply(batch);
+    EXPECT_FALSE(state->pendingChoice.has_value()) << "a card name has no candidates";
 }
 
 TEST_F(RuledClientTest, BeholdUsesAnAnnotatedImagePickerAndMalformedMetadataFailsClosed)
@@ -14348,6 +14415,32 @@ TEST_F(RuledClientTest, VariableManaContributionWaitsForPreviewAndCanExplicitlyP
     EXPECT_TRUE(state->payment.pending);
 }
 
+TEST_F(RuledClientTest, AnOfferedVariablePaymentCanBeDeclined)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *rcr = batch.add_events()->mutable_resolution_choice_required();
+    rcr->set_deciding_player_id(kLocalPlayer);
+    rcr->set_choice_kind(ruled::v1::CHOICE_KIND_MANA_PAYMENT);
+    rcr->set_prompt_text("You may pay {X}.");
+    rcr->set_variable_mana_contribution(true);
+    rcr->set_variable_mana_may_decline(true);
+    apply(batch);
+
+    ASSERT_TRUE(state->isVariableManaContribution());
+    EXPECT_TRUE(state->resolutionPaymentMayDecline());
+    state->declineResolutionMana();
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands[0].submit_resolution_choice().decision(),
+              ruled::v1::RESOLUTION_CHOICE_DECISION_DECLINE);
+
+    state->clearPendingChoice();
+    rcr->set_variable_mana_contribution(false);
+    rcr->clear_resolution_prompt_id();
+    batch.clear_resolution_prompt_state();
+    apply(batch);
+    EXPECT_FALSE(state->isResolutionPaymentActive()) << "only a variable payment carries the flag";
+}
+
 TEST_F(RuledClientTest, RejectedManaPaymentRestoresThePrompt)
 {
     ruled::v1::RuledEventBatch batch;
@@ -16066,6 +16159,40 @@ TEST_F(RuledClientTest, VariableTriggerTargetsStageOneGraveyardCohortAndRestoreO
     host.answerPendingAck(false);
     EXPECT_TRUE(state->hasPendingTriggerTarget());
     EXPECT_EQ(state->pendingTriggerSelectedCount(), 2);
+}
+
+TEST_F(RuledClientTest, TriggerTargetsShareTheEnginesTotalManaValue)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *tnt = batch.add_events()->mutable_trigger_needs_target();
+    tnt->set_source_permanent_id(77);
+    tnt->set_ability_text("Put any number of target creature cards onto the battlefield.");
+    tnt->set_controller_player_id(kLocalPlayer);
+    auto *group = tnt->mutable_targets()->add_groups();
+    group->set_min(0);
+    group->set_max(std::numeric_limits<quint32>::max());
+    group->mutable_mana_value_budget()->set_maximum(4);
+    for (const auto &[oid, manaValue] : {std::pair{501u, 0u}, std::pair{502u, 2u}, std::pair{503u, 3u}}) {
+        group->add_valid_graveyard_ids(oid);
+        group->mutable_mana_value_budget()->add_graveyard_mana_values(manaValue);
+    }
+    apply(batch);
+    const auto stage = [this](quint32 oid) {
+        return state->stagePendingTriggerTarget(ruled::v1::TARGET_REF_KIND_GRAVEYARD, oid, kLocalPlayer);
+    };
+    EXPECT_TRUE(stage(502));
+    EXPECT_FALSE(stage(503)) << "2 + 3 is more than 4";
+    EXPECT_TRUE(stage(501));
+    EXPECT_EQ(state->pendingTriggerSelectedCount(), 2);
+    // Dropping the first card leaves room for the other one.
+    EXPECT_TRUE(stage(502));
+    EXPECT_TRUE(stage(503));
+    EXPECT_TRUE(state->isPendingTriggerTargetSelected(503));
+
+    state->clearPendingChoice();
+    group->mutable_mana_value_budget()->mutable_graveyard_mana_values()->RemoveLast();
+    apply(batch);
+    EXPECT_FALSE(stage(501)) << "values that don't match the cards leave nothing to choose";
 }
 
 TEST(RuledTargetRelationTest, DifferentControllersComparesOnlyEnginePublishedKeysWithinTheGroup)

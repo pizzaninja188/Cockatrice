@@ -21,6 +21,7 @@ fn decline_resolution_choice() -> RuledCommand {
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     }
 }

@@ -228,6 +228,7 @@ mod dev;
 mod diagnostics;
 mod discard;
 pub(crate) mod draw;
+mod each_player_permanents;
 mod entry_order;
 mod events;
 mod face_down;
@@ -258,6 +259,7 @@ mod as_foretold_tests;
 mod entry_trigger_suppression_tests;
 #[cfg(test)]
 mod hand_free_cast_tests;
+mod named_card_search;
 mod opening;
 #[cfg(test)]
 mod opening_gemstone_tests;

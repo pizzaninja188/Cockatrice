@@ -20,6 +20,7 @@ fn branch_choice(decision: ResolutionChoiceDecision) -> rv1::RuledCommand {
             payment: None,
             restricted_mana: Vec::new(),
             chosen_player_ids: Vec::new(),
+            ..Default::default()
         })),
     }
 }

@@ -36,6 +36,7 @@ fn select_branch(index: u32) -> RuledCommand {
             payment: None,
             restricted_mana: vec![],
             chosen_player_ids: vec![],
+            ..Default::default()
         })),
     }
 }
