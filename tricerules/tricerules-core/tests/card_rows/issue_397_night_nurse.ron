@@ -1,0 +1,28 @@
+// "Target permanent card in your graveyard that was put there from anywhere this turn" (#397).
+// scenario/issue_397_graveyard_entry_targets.rs has last turn's cards and a target that moved twice.
+[
+  (
+    name: "night nurse returns a land discarded this turn but not a card that was already there",
+    setup: [
+      Hand(card: "night_nurse,_healer_of_heroes"),
+      Hand(card: "tormenting_voice"),
+      Hand(card: "island"),
+      Graveyard(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "tormenting_voice", discard: ["island"]),
+      ResolveAll,
+      Cast(card: "night_nurse,_healer_of_heroes"),
+      Pass,
+      Rejected(TriggerTargets([Object("grizzly_bears")])),
+      Rejected(TriggerTargets([Object("tormenting_voice")])),
+      TriggerTargets([Object("island")]),
+      ResolveAll,
+      Expect([
+        InZone("island", "Hand"),
+        InZone("grizzly_bears", "Graveyard"),
+        Has("night_nurse,_healer_of_heroes", Lifelink),
+      ]),
+    ],
+  ),
+]

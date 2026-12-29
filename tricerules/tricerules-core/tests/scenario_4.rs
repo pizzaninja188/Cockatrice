@@ -1003,3 +1003,6 @@ mod issue_394_myriad_pools;
 
 #[path = "scenario/issue_395_counted_mana.rs"]
 mod issue_395_counted_mana;
+
+#[path = "scenario/issue_397_graveyard_entry_targets.rs"]
+mod issue_397_graveyard_entry_targets;

@@ -1,0 +1,28 @@
+// Oracle e3559565-0512-4525-addb-bf27903bcd13; source checked 2026-12-28 against the pinned
+// Scryfall bulk. No pinned ruling.
+// CR 603.6a (enters trigger), 115.1d (one graveyard-card target), 110.4a (permanent card),
+// 400.7 and 608.2b (a card that left the graveyard and came back is a new object). It may target
+// itself if it died before its trigger was put on the stack.
+(
+  id: "night_nurse,_healer_of_heroes",
+  name: "Night Nurse, Healer of Heroes",
+  face_id: "night_nurse_healer_of_heroes",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Doctor", "Hero"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flash, Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [MoveGraveyardCards(
+      filter: (
+        card: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
+        entered_this_turn_from: Some(Any),
+      ),
+      destination: Hand,
+    )],
+  )],
+)
