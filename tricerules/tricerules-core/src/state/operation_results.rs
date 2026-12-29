@@ -253,6 +253,13 @@ impl OperationResults {
                 self.record_cards([])?;
             }
             E::ExilePermanents { .. } => self.record_exiled_objects([]),
+            E::LibraryPartition {
+                kind: tricerules_card_model::primitives::LibraryPartitionKind::Surveil,
+                ..
+            } => self.record_count(
+                tricerules_card_model::primitives::CountResultKind::SurveilledCardsKeptOnTop,
+                0,
+            ),
             E::Discard { .. }
             | E::ChooseHandCards { .. }
             | E::ChooseLinkedExiledCard { .. }

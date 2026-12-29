@@ -891,7 +891,7 @@ A `Look` partition whose `top_min` equals its `count` ("look at the top N cards,
 any order", Sensei's Divining Top's `LibraryPartition(count: 3, top_min: 3, top_max: Some(3), kind:
 Look)`) asks no graveyard question: two or more looked-at cards go straight to the shared ordering
 choice, and a single card completes without a prompt.
-Surveil (`LibraryPartition(top_min: 0, top_max: None, kind: Surveil)`) is a resultless spell-Program
+Surveil (`LibraryPartition(top_min: 0, top_max: None, kind: Surveil)`) is a Program
 leaf for any fixed positive count; Uncharted Voyage surveils 1 and Drag the Canal surveils 2. The
 controller's private top-N partition uses the same continuation for every count (CR 701.25a).
 `Investigate` is a `Perform` leaf for the controller with a fixed or public-quantity count. Each action
@@ -1495,6 +1495,12 @@ Conditions are evaluated on entry and are not reevaluated after a private choice
 to three results in order: the damaged permanents, the excess damage (CR 120.10), and the part of that
 excess dealt to creatures. "If excess damage was dealt to a creature this way" reads the third with
 `min: Some(1)` (Vikya, Scorching Stalwart).
+
+A Surveil `LibraryPartition` binds one count: the cards it put on top of the library. "For each card
+you put on top of your library, you draw a card and you lose 3 life" (Starving Revenant) repeats the
+steps once per card, the second time inside an `IfResult` with `min: Some(2)`. Do not add them up into
+one draw and one life loss: each loss is its own event (CR 608.2c). The count holds no cards, because
+the cards on top are hidden.
 
 `IfResult(CardResultCount(result: "name", min: ..., max: ..., card_type: ...))` checks a named,
 earlier in-scope `CardResultCohort` or imported `CastPaymentCohort`. Without `card_type` it also reads

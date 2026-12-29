@@ -11991,6 +11991,44 @@ fn program_admits_spell_surveil_of_any_positive_count() {
 }
 
 #[test]
+fn program_surveil_binds_the_count_kept_on_top() {
+    let body = |kind: &str, binds: &str| {
+        format!(
+            r#"(steps: [
+                (id: "surveil", bind: [{binds}], kind: Perform(LibraryPartition(
+                    count: 2, top_min: 0, top_max: None, kind: {kind},
+                ))),
+                (id: "for_first", kind: IfResult(
+                    condition: Count(result: "kept", min: Some(1)),
+                    yes: (steps: [(id: "draw", kind: Perform(Draw(count: 1)))]),
+                    no: (steps: []),
+                )),
+            ], yields: [])"#
+        )
+    };
+    crate::CardRegistry::from_chunks_and_tokens(
+        &[&program_fixture(&body("Surveil", r#""kept""#))],
+        &[],
+    )
+    .expect("a surveil count drives a later condition");
+    for (kind, binds, expected) in [
+        (
+            "Surveil",
+            r#""kept", "other""#,
+            "binds 2 names for 1 results",
+        ),
+        (
+            "Look",
+            r#""kept""#,
+            "resolution-program operation whitelist",
+        ),
+    ] {
+        let error = invalid_program_reason(&program_fixture(&body(kind, binds)));
+        assert!(error.contains(expected), "{kind} [{binds}]: {error}");
+    }
+}
+
+#[test]
 fn program_if_rejects_turn_history_conditions_that_need_bound_context() {
     let fixture = |condition: &str| {
         program_fixture(&format!(

@@ -429,6 +429,9 @@ pub enum CountResultKind {
     ExcessDamageToCreatures,
     /// Permanents whose controller one `TargetPlayerGainsControl` changed.
     PermanentsGained,
+    /// Cards one surveil put on top of the library (CR 701.25a): "for each card you put on top of
+    /// your library" (Starving Revenant). Only how many is public, so the result holds no cards.
+    SurveilledCardsKeptOnTop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -5810,7 +5813,9 @@ fn compile_operation(
                 kind: super::LibraryPartitionKind::Surveil,
             } => {
                 effect.validate(context)?;
-                Ok(Vec::new())
+                Ok(vec![ResultType::Count(
+                    CountResultKind::SurveilledCardsKeptOnTop,
+                )])
             }
             SpellEffectKind::RevealCohort => {
                 dependency.require(&|actual| matches!(actual, ResultType::FoundLibraryCohort))?;

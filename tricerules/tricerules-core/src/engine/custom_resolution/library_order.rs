@@ -69,7 +69,7 @@ impl GameEngine {
             return Err(EngineError::Illegal("stale library-partition cohort"));
         }
 
-        if stage == PendingLibraryPartitionStage::ChooseDestination {
+        let kept_on_top = if stage == PendingLibraryPartitionStage::ChooseDestination {
             let remaining: Vec<ObjectId> = looked_at
                 .iter()
                 .copied()
@@ -157,6 +157,7 @@ impl GameEngine {
             if remaining.len() > 1 {
                 return self.park_library_partition_ordering(pending, remaining, ev);
             }
+            remaining.len()
         } else {
             self.state.players[idx]
                 .library
@@ -175,9 +176,10 @@ impl GameEngine {
                 ),
                 controller,
             ));
-        }
+            chosen.len()
+        };
 
-        self.complete_library_partition(stack, controller, kind, ev)
+        self.complete_library_partition(stack, controller, kind, kept_on_top as u32, ev)
     }
 
     fn park_library_partition_ordering(
@@ -279,7 +281,7 @@ impl GameEngine {
         }
         let (stack, player, kind) = (stack.clone(), pending.deciding_player, *kind);
         self.state.pending_resolution = None;
-        let completed = self.complete_library_partition(stack, player, kind, Vec::new())?;
+        let completed = self.complete_library_partition(stack, player, kind, 0, Vec::new())?;
         events.extend(completed.events);
         Ok(())
     }
@@ -289,12 +291,18 @@ impl GameEngine {
         stack: ParkedStackResolution,
         controller: PlayerId,
         kind: PendingLibraryPartitionKind,
+        kept_on_top: u32,
         mut ev: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
+        let mut results = OperationResults::default();
         if kind == PendingLibraryPartitionKind::Surveil {
+            results.record_count(
+                tricerules_card_model::primitives::CountResultKind::SurveilledCardsKeptOnTop,
+                kept_on_top,
+            );
             self.fire_triggers(&[GameEvent::Surveilled { player: controller }], &mut ev);
         }
-        self.resume_parked_stack_with_completion(stack, OperationResults::default(), ev)
+        self.resume_parked_stack_with_completion(stack, results, ev)
     }
 
     /// Finish either step of a bounded library look. Step 0 moves the selected cohort to hand;
