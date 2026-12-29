@@ -1,0 +1,80 @@
+// Surveil that counts the cards kept on top, then acts once for each of them (#406).
+// scenario/issue_406_surveil_kept_count.rs covers short libraries and the order of the events.
+[
+  (
+    name: "starving revenant draws and loses three for each of two cards kept",
+    setup: [Hand(card: "starving_revenant"), LibraryTop(card: "shock"), LibraryTop(card: "grizzly_bears")],
+    play: [
+      Cast(card: "starving_revenant"),
+      Pass,
+      Pass,
+      Choose([]),
+      Choose(["grizzly_bears", "shock"]),
+      Expect([InZone("grizzly_bears", "Hand"), InZone("shock", "Hand"), Life(0, 14), Life(1, 20), LibraryLost(0, 2), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "starving revenant draws and loses three once for one card kept",
+    setup: [Hand(card: "starving_revenant"), LibraryTop(card: "shock"), LibraryTop(card: "grizzly_bears")],
+    play: [
+      Cast(card: "starving_revenant"),
+      Pass,
+      Pass,
+      Choose(["grizzly_bears"]),
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("shock", "Hand"), Life(0, 17), LibraryLost(0, 2), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "starving revenant draws nothing when both cards go to the graveyard",
+    setup: [Hand(card: "starving_revenant"), LibraryTop(card: "shock"), LibraryTop(card: "grizzly_bears")],
+    play: [
+      Cast(card: "starving_revenant"),
+      Pass,
+      Pass,
+      Choose(["grizzly_bears", "shock"]),
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("shock", "Graveyard"), Life(0, 20), LibraryLost(0, 2), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "starving revenant counts a surveilled permanent card for the draws that follow",
+    setup: [
+      Graveyard(card: "forest", name: "land 1"), Graveyard(card: "forest", name: "land 2"), Graveyard(card: "forest", name: "land 3"), Graveyard(card: "forest", name: "land 4"), Graveyard(card: "forest", name: "land 5"), Graveyard(card: "forest", name: "land 6"), Graveyard(card: "forest", name: "land 7"),
+      Hand(card: "starving_revenant"), LibraryTop(card: "shock"), LibraryTop(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "starving_revenant"),
+      Pass,
+      Pass,
+      Choose(["grizzly_bears"]),
+      Rejected(TriggerTargets([Player(0)])),
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Expect([InZone("shock", "Hand"), Life(0, 18), Life(1, 19)]),
+    ],
+  ),
+  (
+    name: "starving revenant does not count a surveilled instant as a permanent card",
+    setup: [
+      Graveyard(card: "forest", name: "land 1"), Graveyard(card: "forest", name: "land 2"), Graveyard(card: "forest", name: "land 3"), Graveyard(card: "forest", name: "land 4"), Graveyard(card: "forest", name: "land 5"), Graveyard(card: "forest", name: "land 6"), Graveyard(card: "forest", name: "land 7"),
+      Hand(card: "starving_revenant"), LibraryTop(card: "grizzly_bears"), LibraryTop(card: "shock"),
+    ],
+    play: [
+      Cast(card: "starving_revenant"),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard"), InZone("grizzly_bears", "Hand"), Life(0, 17), Life(1, 20), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "starving revenant drains only for its controller's draws",
+    setup: [
+      Battlefield(card: "starving_revenant"),
+      Graveyard(card: "forest", name: "land 1"), Graveyard(card: "forest", name: "land 2"), Graveyard(card: "forest", name: "land 3"), Graveyard(card: "forest", name: "land 4"), Graveyard(card: "forest", name: "land 5"), Graveyard(card: "forest", name: "land 6"), Graveyard(card: "forest", name: "land 7"), Graveyard(card: "forest", name: "land 8"),
+    ],
+    play: [
+      AdvanceTo(1, "Main1"),
+      Expect([HandChange(1, 1), Life(0, 20), Life(1, 20), StackSize(0)]),
+    ],
+  ),
+]

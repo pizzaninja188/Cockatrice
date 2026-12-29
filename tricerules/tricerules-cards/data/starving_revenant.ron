@@ -1,0 +1,66 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle 2ca969eb-3d79-4d1f-8d9d-7b8204ad166a; Scryfall rulings checked 2026-12-29: the cards put
+// into the graveyard while surveilling are there before the draws, so they count for descend 8.
+// CR 701.25 (surveil), 608.2c (draw, then lose life, once for each card), 603.4 (the graveyard is
+// checked at each draw and on resolution), 110.4a (permanent cards include lands).
+(
+  id: "starving_revenant",
+  name: "Starving Revenant",
+  face_id: "starving_revenant",
+  mana_cost: "{2}{B}{B}",
+  types: ["Creature", "Spirit", "Horror"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (
+          id: "surveil_two",
+          bind: ["kept_on_top"],
+          kind: Perform(LibraryPartition(count: 2, top_min: 0, top_max: None, kind: Surveil)),
+        ),
+        (id: "for_first_card", kind: IfResult(
+          condition: Count(result: "kept_on_top", min: Some(1)),
+          yes: (steps: [
+            (id: "draw_for_first", kind: Perform(Draw(count: 1))),
+            (id: "lose_for_first", kind: Perform(LoseLife(amount: Fixed(3)))),
+            (id: "for_second_card", kind: IfResult(
+              condition: Count(result: "kept_on_top", min: Some(2)),
+              yes: (steps: [
+                (id: "draw_for_second", kind: Perform(Draw(count: 1))),
+                (id: "lose_for_second", kind: Perform(LoseLife(amount: Fixed(3)))),
+              ]),
+              no: (steps: []),
+            )),
+          ]),
+          no: (steps: []),
+        )),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerDrawsCard(),
+      intervening_if: Some(Quantity(
+        count: GraveyardCards(
+          owners: Controller,
+          filter: Some((any_of: Some([(card_type: Some(Land)), (card_type: Some(NonlandPermanent))]))),
+        ),
+        min: Some(8),
+      )),
+      effect: [
+        TargetPlayerLosesLife(amount: 1, target: (kind: OpponentPlayer)),
+        GainLife(amount: 1),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target opponent",
+        effect_indices: [0],
+      )])),
+    ),
+  ],
+)

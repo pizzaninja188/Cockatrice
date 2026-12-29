@@ -1015,3 +1015,6 @@ mod issue_399_modified_returns;
 
 #[path = "scenario/issue_403_noncombat_damage.rs"]
 mod issue_403_noncombat_damage;
+
+#[path = "scenario/issue_406_surveil_kept_count.rs"]
+mod issue_406_surveil_kept_count;

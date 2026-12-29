@@ -11,13 +11,9 @@
 #[test]
 fn issue_374_blocked_identities_stay_unregistered() {
     let registry = tricerules_cards::registry::global();
-    for name in [
-        "Starving Revenant",
-        "Trystan, Callous Cultivator // Trystan, Penitent Culler",
-    ] {
-        assert!(
-            registry.id_for_name(name).is_none(),
-            "{name} must stay fail-closed until its narrower blocker lands"
-        );
-    }
+    let name = "Trystan, Callous Cultivator // Trystan, Penitent Culler";
+    assert!(
+        registry.id_for_name(name).is_none(),
+        "{name} must stay fail-closed until its narrower blocker lands"
+    );
 }
