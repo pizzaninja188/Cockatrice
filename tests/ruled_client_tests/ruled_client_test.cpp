@@ -4696,6 +4696,21 @@ TEST_F(RuledClientTest, LibraryTopOffersNameTheirPermissionMinimumXAndPlotCost)
               QStringLiteral("Cast Blaze — Johann, Apprentice Sorcerer ({X}{R})"));
     EXPECT_EQ(faces[1].minimumX, 0);
 
+    // A card that is both a land play and a spell is one menu, with every offer kept whole.
+    RuledFaceOption land;
+    land.faceIndex = 1;
+    land.faceName = QStringLiteral("Khalni Territory");
+    const auto choices = RuledPendingCast::publicPlayChoices({land}, faces);
+    ASSERT_EQ(choices.size(), 3);
+    EXPECT_TRUE(choices[0].isLand);
+    EXPECT_EQ(choices[0].face.faceIndex, 1);
+    EXPECT_EQ(choices[0].label, QStringLiteral("Play Khalni Territory"));
+    for (int i = 0; i < 2; ++i) {
+        EXPECT_FALSE(choices[i + 1].isLand);
+        EXPECT_EQ(choices[i + 1].label, RuledPendingCast::castMenuLabel(faces[i], faces));
+        EXPECT_EQ(choices[i + 1].face.castingPermissionId, faces[i].castingPermissionId);
+    }
+
     const auto plotCost = [&](bool forManaCost) {
         const auto plot = state->permanentActionFor(800u, 12u, ruled::v1::PERMANENT_ACTION_KIND_PLOT, 0u,
                                                     ruled::v1::FACE_UP_PROCEDURE_UNSPECIFIED, forManaCost);

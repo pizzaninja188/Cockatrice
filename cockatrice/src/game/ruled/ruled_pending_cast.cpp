@@ -1344,26 +1344,40 @@ RuledPendingCast::cardActionMenuOptions(const QVector<RuledFaceOption> &castFace
     return options;
 }
 
-std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
-                                                            const QString &cardName,
-                                                            const QVector<RuledFaceOption> &faces,
-                                                            const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource)
+QVector<RuledPendingCast::PublicPlayChoice>
+RuledPendingCast::publicPlayChoices(const QVector<RuledFaceOption> &landFaces, const QVector<RuledFaceOption> &castFaces)
 {
-    if (faces.isEmpty()) {
+    QVector<PublicPlayChoice> choices;
+    choices.reserve(landFaces.size() + castFaces.size());
+    for (const auto &face : landFaces) {
+        choices.append({face, true, QObject::tr("Play %1").arg(face.faceName)});
+    }
+    for (const auto &face : castFaces) {
+        choices.append({face, false, castMenuLabel(face, castFaces)});
+    }
+    return choices;
+}
+
+std::optional<RuledPendingCast::PublicPlayChoice>
+RuledPendingCast::choosePublicPlay(QWidget *parent,
+                                   const QString &cardName,
+                                   const QVector<PublicPlayChoice> &choices,
+                                   const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource)
+{
+    if (choices.isEmpty()) {
         return std::nullopt;
     }
 
     QMenu menu(parent);
     menu.setTitle(cardName);
     QVector<QAction *> actions;
-    actions.reserve(faces.size());
-    for (int i = 0; i < faces.size(); ++i) {
-        auto *action = menu.addAction(castMenuLabel(faces.at(i), faces));
+    actions.reserve(choices.size());
+    for (const auto &choice : choices) {
+        auto *action = menu.addAction(choice.label);
         actions.append(action);
         if (hoverSource)
-            QObject::connect(action, &QAction::hovered, &menu, [hoverSource, source = faces.at(i).alternativeCostSource] {
-                hoverSource(source);
-            });
+            QObject::connect(action, &QAction::hovered, &menu,
+                             [hoverSource, source = choice.face.alternativeCostSource] { hoverSource(source); });
     }
     QAction *chosen = menu.exec(QCursor::pos());
     if (hoverSource)
@@ -1372,7 +1386,16 @@ std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
     if (position < 0) {
         return std::nullopt;
     }
-    return faces.at(position);
+    return choices.at(position);
+}
+
+std::optional<RuledFaceOption> RuledPendingCast::chooseFace(QWidget *parent,
+                                                            const QString &cardName,
+                                                            const QVector<RuledFaceOption> &faces,
+                                                            const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource)
+{
+    const auto choice = choosePublicPlay(parent, cardName, publicPlayChoices({}, faces), hoverSource);
+    return choice ? std::optional(choice->face) : std::nullopt;
 }
 
 std::optional<QVector<int>> RuledPendingCast::chooseModes(QWidget *parent,

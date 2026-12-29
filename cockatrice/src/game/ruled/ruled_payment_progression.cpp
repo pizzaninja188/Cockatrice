@@ -3428,32 +3428,39 @@ bool RuledPaymentUi::tryUndoManaAbility()
 
 bool RuledPaymentUi::startPublicZoneCast(RuledPlayerActions *actions, CardItem *card, bool contextMenu)
 {
-    if (!contextMenu) {
-        return actions->ruledPayment->tryStartRuledSpellCast(card);
-    }
     auto *state = actions->player->getGame()->getGameEventHandler()->ruled();
     const auto source = card->getZone()->getName() == ZoneNames::COMMAND ? RuledCastSource::Command
                         : card->getZone()->getName() == ZoneNames::EXILE ? RuledCastSource::Exile
                                                                          : RuledCastSource::Graveyard;
     const quint32 oid = RuledActions::resolvePublicZoneObjectId(state, card);
-    const bool hasSpecialOffer = state->specialCastObjectForSource(static_cast<int>(oid), source) != 0;
-    const quint64 promptId = hasSpecialOffer ? captureSpecialCastPromptId(state, oid) : 0;
-    if (hasSpecialOffer && promptId == 0)
-        return true;
     const auto options = state->zoneActionFaceOptions(oid, source);
     if (options.isEmpty()) {
         return false;
     }
+    // CR 712.11: a card may be playable as a land and castable as a spell. Both are one choice.
+    const auto lands = state->zoneLandFaceOptions(oid, source);
+    if (!contextMenu && lands.isEmpty()) {
+        return actions->ruledPayment->tryStartRuledSpellCast(card);
+    }
+    const bool hasSpecialOffer = state->specialCastObjectForSource(static_cast<int>(oid), source) != 0;
+    const quint64 promptId = hasSpecialOffer ? captureSpecialCastPromptId(state, oid) : 0;
+    if (hasSpecialOffer && promptId == 0)
+        return true;
     AlternativeCostSourceHover sourceHover(actions->player->getGame());
-    const auto choice = RuledPendingCast::chooseFace(RuledActions::tab(actions->player->getGame()), card->getName(), options,
-                                                    [&](auto source) { sourceHover.show(source); });
-    if (choice) {
-        if (!hasExactCastOffer(state, oid, source, promptId, *choice))
-            return true;
-        actions->ruledPayment->beginRuledSpellCast(card, static_cast<int>(oid), choice->faceIndex, choice->faceName,
-                                                   choice->manaCost, choice->genericCostReduction, source,
-                                                   choice->castMethod, choice->castingPermissionId, choice->prototyped,
-                                                   promptId, choice->zoneChangeGeneration, choice->alternativeCostSource);
+    const auto choice = RuledPendingCast::choosePublicPlay(RuledActions::tab(actions->player->getGame()), card->getName(),
+                                                          RuledPendingCast::publicPlayChoices(lands, options),
+                                                          [&](auto source) { sourceHover.show(source); });
+    if (!choice) {
+        return true;
+    }
+    const RuledFaceOption &face = choice->face;
+    if (choice->isLand) {
+        actions->sendRuledPlayLand(static_cast<int>(oid), face.faceIndex, source, face.zoneChangeGeneration, promptId);
+    } else if (hasExactCastOffer(state, oid, source, promptId, face)) {
+        actions->ruledPayment->beginRuledSpellCast(card, static_cast<int>(oid), face.faceIndex, face.faceName, face.manaCost,
+                                                   face.genericCostReduction, source, face.castMethod,
+                                                   face.castingPermissionId, face.prototyped, promptId,
+                                                   face.zoneChangeGeneration, face.alternativeCostSource);
     }
     return true;
 }

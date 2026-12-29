@@ -466,50 +466,7 @@ bool RuledPlayerActions::tryPlayRuledLand(CardItem *card)
     const QVector<RuledFaceOption> faces =
         fromHand ? geh->handActionFaceOptions(ruled::v1::HAND_ACTION_PLAY_LAND, sourceIndex)
                  : geh->zoneLandFaceOptions(static_cast<quint32>(sourceIndex), publicSource);
-    if (!fromHand) {
-        const QVector<RuledFaceOption> castFaces =
-            geh->zoneActionFaceOptions(static_cast<quint32>(sourceIndex), publicSource);
-        if (!castFaces.isEmpty()) {
-            struct PublicZoneFaceChoice
-            {
-                RuledFaceOption face;
-                bool isLand;
-            };
-            QVector<PublicZoneFaceChoice> choices;
-            choices.reserve(faces.size() + castFaces.size());
-            for (const auto &face : faces) {
-                choices.append({face, true});
-            }
-            for (const auto &face : castFaces) {
-                choices.append({face, false});
-            }
-            std::sort(choices.begin(), choices.end(),
-                      [](const PublicZoneFaceChoice &left, const PublicZoneFaceChoice &right) {
-                          return left.face.faceIndex < right.face.faceIndex;
-                      });
-            QMenu menu(RuledActions::tab(player->getGame()));
-            menu.setTitle(card->getName());
-            QVector<QAction *> actions;
-            actions.reserve(choices.size());
-            for (const auto &choice : choices) {
-                actions.append(menu.addAction(choice.isLand ? tr("Play %1").arg(choice.face.faceName)
-                                                            : tr("Cast %1").arg(choice.face.faceName)));
-            }
-            const int selected = actions.indexOf(menu.exec(QCursor::pos()));
-            if (selected < 0) {
-                return true;
-            }
-            const PublicZoneFaceChoice &choice = choices.at(selected);
-            if (choice.isLand) {
-                return sendRuledPlayLand(sourceIndex, choice.face.faceIndex, publicSource,
-                                         choice.face.zoneChangeGeneration, resolutionPromptId);
-            }
-            return beginRuledSpellCast(card, sourceIndex, choice.face.faceIndex, choice.face.faceName,
-                                       choice.face.manaCost, choice.face.genericCostReduction, publicSource,
-                                       choice.face.castMethod, choice.face.castingPermissionId, choice.face.prototyped,
-                                       resolutionPromptId, choice.face.zoneChangeGeneration);
-        }
-    }
+    // A public-zone card that can also be cast never gets here: startPublicZoneCast offers both.
     if (faces.size() > 1) {
         return tryRuledLandPlayFaceMenu(card);
     }
@@ -734,43 +691,6 @@ bool RuledPlayerActions::sendRuledCleanupDiscardBatchIfComplete()
 bool RuledPlayerActions::tryStartRuledSpellCast(CardItem *card)
 {
     return ruledPayment->tryStartRuledSpellCast(card);
-}
-
-bool RuledPlayerActions::beginRuledSpellCast(CardItem *card,
-                                             int ruledHandIndex,
-                                             int faceIndex,
-                                             const QString &castName,
-                                             const QString &castCost,
-                                             int genericCostReduction,
-                                             RuledCastSource source,
-                                             ruled::v1::CastMethod castMethod,
-                                             quint64 castingPermissionId,
-                                             bool prototyped,
-                                             quint64 resolutionPromptId,
-                                             quint64 expectedZoneChangeGeneration)
-{
-    RuledClientState *const state = RuledActions::stateFor(player ? player->getGame() : nullptr);
-    const quint32 sourceOid = static_cast<quint32>(ruledHandIndex);
-    const bool pendingSpecialCastCandidate =
-        source == RuledCastSource::Exile && state && state->isPendingSpecialCastCandidate(sourceOid);
-    if (resolutionPromptId != 0 || pendingSpecialCastCandidate) {
-        if (source != RuledCastSource::Exile || !state ||
-            !state->isCurrentSpecialCastPrompt(resolutionPromptId, sourceOid)) {
-            return false;
-        }
-        const auto offers = state->zoneActionFaceOptions(sourceOid, source);
-        const bool exactOfferStillLegal = std::any_of(offers.cbegin(), offers.cend(), [&](const auto &offer) {
-            return offer.faceIndex == faceIndex && offer.castMethod == castMethod &&
-                   offer.castingPermissionId == castingPermissionId && offer.prototyped == prototyped &&
-                   offer.zoneChangeGeneration == expectedZoneChangeGeneration;
-        });
-        if (!exactOfferStillLegal) {
-            return false;
-        }
-    }
-    return ruledPayment->beginRuledSpellCast(card, ruledHandIndex, faceIndex, castName, castCost, genericCostReduction,
-                                             source, castMethod, castingPermissionId, prototyped, resolutionPromptId,
-                                             expectedZoneChangeGeneration);
 }
 
 bool RuledPlayerActions::tryRuledSpellCastFaceMenu(CardItem *card)

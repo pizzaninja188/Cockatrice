@@ -2264,6 +2264,20 @@ public:
         const PendingRuledSpellCast *pendingSpell,
         const RuledClientState *state);
 
+    /// One way to play a card from a public zone: play a land face or make a cast offer.
+    struct PublicPlayChoice
+    {
+        RuledFaceOption face;
+        bool isLand;
+        QString label;
+    };
+    /// Menu entries for one card's current offers, land plays first.
+    static QVector<PublicPlayChoice> publicPlayChoices(const QVector<RuledFaceOption> &landFaces,
+                                                       const QVector<RuledFaceOption> &castFaces);
+    static std::optional<PublicPlayChoice>
+    choosePublicPlay(QWidget *parent, const QString &cardName, const QVector<PublicPlayChoice> &choices,
+                     const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource = {});
+
     static std::optional<RuledFaceOption>
     chooseFace(QWidget *parent, const QString &cardName, const QVector<RuledFaceOption> &faces,
                const std::function<void(std::optional<RuledAlternativeCostSource>)> &hoverSource = {});
