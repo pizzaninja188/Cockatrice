@@ -2035,6 +2035,7 @@ graveyards; `card: Some(())` is invalid. Do not use battlefield `ObjectFilter` f
 `Some(OneOf([Battlefield]))` "from the battlefield", and `Some(Except([Battlefield]))` "from
 anywhere other than the battlefield". It asks about the card object now in the graveyard, so a card
 that left and came back answers for its latest entry.
+`max_mana_value_count` bounds the card's mana value by a live count (see `ManaColorsSpentToCast`).
 
 ```ron
 // A land card with the Cave subtype in your graveyard.
@@ -3443,11 +3444,12 @@ effect: [PumpAll(filter: (controller: YouControl), power: 0, toughness: 0, scale
 (Wildgrowth Archaic). It follows that exact spell: a countered spell loses the counters, a copy never
 gets them, and each such effect is its own placement for counter replacements.
 
-"Target ... with mana value less than or equal to the number of colors of mana spent to cast this
-creature" is `max_mana_value_count: Some(ManaColorsSpentToCast)` on an ability's permanent target
-(Sundering Archaic). It is counted when the target is chosen and again on resolution, also after the
-source has left. It takes that count or a public one. A spell's own targets reject it, because they
-are chosen before mana is paid, and so do filters that aren't targets.
+"Target ... with mana value less than or equal to the number of ..." is `max_mana_value_count` on a
+target's `ObjectFilter` or `GraveyardFilter`. It is counted when the target is chosen and again on
+resolution, also after the source has left. It takes a public count, such as the permanent cards in
+your graveyard (Squirming Emergence), or on an ability `ManaColorsSpentToCast` (Sundering Archaic). A
+spell's own targets reject the mana counts, because they are chosen before mana is paid. An Aura's
+enchant restriction and filters that aren't targets reject every such limit.
 
 `Count(ManaSpentToCast)` is the amount of mana spent on the same cast, with the same scope. "If it
 wasn't cast or no mana was spent to cast it" is a quantity of at most zero (Freestrider Commando).

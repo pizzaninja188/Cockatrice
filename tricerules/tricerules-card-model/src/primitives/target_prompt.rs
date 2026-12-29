@@ -3,10 +3,10 @@
 
 use super::presentation::card_type_label;
 use super::{
-    Color, CombatRole, EventZone, EventZoneSet, GraveyardFilter, GraveyardOwner, ObjectFilter,
-    PowerComparison, StackSpellFilter, TargetBinding, TargetChooser, TargetController,
-    TargetGroupDef, TargetKind, TargetObjectExclusion, TargetOwner, TargetRole, UnpaidTargets,
-    ZoneCardFilter,
+    Cohort, CohortAggregate, Color, CombatRole, CountExpression, EventZone, EventZoneSet,
+    GraveyardFilter, GraveyardOwner, ObjectFilter, PowerComparison, RelativePlayerSet,
+    StackSpellFilter, TargetBinding, TargetChooser, TargetController, TargetGroupDef, TargetKind,
+    TargetObjectExclusion, TargetOwner, TargetRole, UnpaidTargets, ZoneCardFilter,
 };
 use std::borrow::Cow;
 
@@ -374,12 +374,7 @@ fn battlefield(
         .qualifiers
         .extend(bounds("mana value", *min_mana_value, *max_mana_value));
     if let Some(count) = max_mana_value_count {
-        phrase.add(match count.as_ref() {
-            super::CountExpression::ManaColorsSpentToCast => {
-                "with mana value no greater than the number of colors of mana spent to cast the source"
-            }
-            _ => return None,
-        });
+        phrase.add(counted_mana_value_limit(count)?);
     }
     for keyword in required_keywords {
         phrase.add(format!("with {}", keyword.as_str().to_ascii_lowercase()));
@@ -594,6 +589,7 @@ fn graveyard(filter: &GraveyardFilter, plural: bool, same_graveyard: bool) -> Op
         card,
         mana_value_less_than_trigger_object,
         entered_this_turn_from,
+        max_mana_value_count,
     } = filter;
     let location = match (owner, same_graveyard, plural) {
         (GraveyardOwner::Controller, _, _) => "from your graveyard",
@@ -622,8 +618,35 @@ fn graveyard(filter: &GraveyardFilter, plural: bool, same_graveyard: bool) -> Op
             entry_origin(origins)?
         ));
     }
+    if let Some(count) = max_mana_value_count {
+        phrase.add(counted_mana_value_limit(count)?);
+    }
     phrase.excludes_source = excluded_objects.contains(&TargetObjectExclusion::Source);
     Some(phrase)
+}
+
+/// Other counts have no reviewed wording, so their card authors its own prompt.
+fn counted_mana_value_limit(count: &CountExpression) -> Option<String> {
+    let counted = match count {
+        CountExpression::ManaColorsSpentToCast => {
+            "colors of mana spent to cast the source".to_owned()
+        }
+        CountExpression::Cohort {
+            cohort:
+                Cohort::Graveyard {
+                    owners: RelativePlayerSet::Controller,
+                    filter,
+                },
+            aggregate: CohortAggregate::Count,
+        } => match filter {
+            Some(filter) => zone_card(filter, true, "in your graveyard")?.text(),
+            None => "cards in your graveyard".to_owned(),
+        },
+        _ => return None,
+    };
+    Some(format!(
+        "with mana value no greater than the number of {counted}"
+    ))
 }
 
 /// Lists of several zones have no reviewed wording, so their card authors its own prompt.

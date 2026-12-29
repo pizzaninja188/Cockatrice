@@ -4787,6 +4787,78 @@ fn graveyard_entry_origins_are_validated_and_named_in_the_prompt() {
 }
 
 #[test]
+fn counted_target_mana_value_limits_need_a_count_known_as_targets_are_chosen() {
+    use super::EffectContext::{Ability, Spell};
+    let permanent_cards = "GraveyardCards(owners: Controller, filter: Some((any_of: Some([\
+        (card_type: Some(NonlandPermanent)), (card_type: Some(Land))]))))";
+    let graveyard = |count: &str| {
+        format!(
+            "MoveGraveyardCards(filter: (card: Some((card_type: Some(NonlandPermanent))), \
+             max_mana_value_count: Some({count})), destination: Battlefield())"
+        )
+    };
+    let permanent = |count: &str| {
+        format!("Destroy(subject: Chosen((kind: Creature, max_mana_value_count: Some({count}))))")
+    };
+    let either = |count: &str| {
+        format!(
+            "ExilePermanentsOrGraveyardCards(permanents: (kind: Creature), graveyard: \
+             (max_mana_value_count: Some({count})), linked_exile_id: \"exiled\")"
+        )
+    };
+    let valid = |effect: &str, context| {
+        ron::from_str::<super::SpellEffectKind>(effect)
+            .unwrap_or_else(|error| panic!("{effect}: {error}"))
+            .validate(context)
+    };
+    for effect in [graveyard(permanent_cards), permanent(permanent_cards)] {
+        for context in [Spell, Ability] {
+            valid(&effect, context).unwrap_or_else(|error| panic!("{effect}: {error}"));
+        }
+    }
+    // A spell's mana is paid after its targets are chosen (CR 601.2c, 601.2h).
+    for effect in [graveyard, permanent].map(|effect| effect("ManaColorsSpentToCast")) {
+        valid(&effect, Ability).unwrap();
+        assert!(
+            valid(&effect, Spell)
+                .unwrap_err()
+                .contains("before the mana"),
+            "{effect}"
+        );
+    }
+    assert!(valid(&either("ManaColorsSpentToCast"), Spell).is_err());
+    assert!(valid(&graveyard("ProgramInputCount"), Ability).is_err());
+    let aura = |count: &str| {
+        format!("AuraAttach(target: (kind: Creature, max_mana_value_count: Some({count})))")
+    };
+    // An enchant restriction holds continuously, not just while the Aura is a spell (CR 303.4c).
+    assert!(valid(&aura(permanent_cards), Spell).is_err());
+    assert!(ron::from_str::<super::TargetMatchFilter>(&format!(
+        "Graveyard((max_mana_value_count: Some({permanent_cards})))"
+    ))
+    .unwrap()
+    .validate()
+    .is_err());
+
+    let prompt = |effect: &str| {
+        let effects = [ron::from_str::<super::SpellEffectKind>(effect).unwrap()];
+        let targeting: super::TargetingDef =
+            ron::from_str("(groups: [(min: 1, max: 1, prompt: \"\", effect_indices: [0])])")
+                .unwrap();
+        super::TargetSchema::compile(&effects, Some(&targeting))
+            .map(|schema| schema.groups[0].prompt.to_string())
+    };
+    assert_eq!(
+        prompt(&graveyard(permanent_cards)).unwrap(),
+        "Choose target nonland permanent card from your graveyard with mana value no greater than \
+         the number of permanent cards in your graveyard"
+    );
+    assert!(prompt(&permanent(permanent_cards))
+        .unwrap()
+        .ends_with("no greater than the number of permanent cards in your graveyard"));
+}
+
+#[test]
 fn graveyard_trigger_object_mana_value_predicate_is_context_scoped() {
     let default_filter = ron::to_string(&super::GraveyardFilter::default()).unwrap();
     assert!(

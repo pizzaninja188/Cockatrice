@@ -4964,32 +4964,17 @@ fn exile_graveyard_cohort(
     Ok(EffectOutcome::Continue)
 }
 
-/// Give flashback, harmonize or embalm to each target card that is still legal (CR 608.2b).
+/// Give flashback, harmonize or embalm to each target card still in its graveyard (CR 608.2b).
 pub(super) fn grant_graveyard_keyword(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::GrantGraveyardKeyword {
-        filter,
-        keyword,
-        cost,
-    } = effect
-    else {
+    let SpellEffectKind::GrantGraveyardKeyword { keyword, cost, .. } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let source = super::super::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top);
-    for &oid in cx.targets {
-        if graveyard_target_legal(
-            cx.engine,
-            &filter,
-            oid,
-            cx.controller,
-            &source,
-            cx.top.trigger_context,
-        ) {
-            cx.engine
-                .grant_graveyard_keyword(oid, keyword, cost.clone(), cx.events);
-        }
+    for oid in cx.current_graveyard_targets() {
+        cx.engine
+            .grant_graveyard_keyword(oid, keyword, cost.clone(), cx.events);
     }
     Ok(EffectOutcome::Continue)
 }
@@ -4999,7 +4984,7 @@ pub(super) fn move_graveyard_cards(
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
     let SpellEffectKind::MoveGraveyardCards {
-        filter,
+        filter: _,
         destination,
         linked_exile_id,
         entry_modifiers,
@@ -5010,21 +4995,7 @@ pub(super) fn move_graveyard_cards(
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     use tricerules_card_model::primitives::GraveyardDestination;
-    let targets: Vec<_> = cx
-        .targets
-        .iter()
-        .copied()
-        .filter(|oid| {
-            graveyard_target_legal(
-                cx.engine,
-                &filter,
-                *oid,
-                cx.controller,
-                &super::super::targeting::TargetSourceIdentity::for_stack_item(cx.engine, cx.top),
-                cx.top.trigger_context,
-            )
-        })
-        .collect();
+    let targets = cx.current_graveyard_targets();
     if destination == GraveyardDestination::Exile {
         let linked_exile_key = linked_exile_id
             .map(|ability_link_id| {

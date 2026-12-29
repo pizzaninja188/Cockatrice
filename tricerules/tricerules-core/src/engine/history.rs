@@ -566,13 +566,15 @@ fn selected_condition_player(
     }
 }
 
-/// Read only the current count of one bound player's hand. An unbound selection fails closed.
+/// Read only the current count of one bound player's hand, without a `spell` still being cast from
+/// it (CR 601.2a). An unbound selection fails closed.
 fn selected_hand_size(
     state: &GameState,
     players: ConditionPlayerSet,
     controller: PlayerId,
     targets: Option<&[StackTarget]>,
     affected_player: Option<PlayerId>,
+    spell: Option<ObjectId>,
 ) -> Option<u32> {
     let selected = match players {
         ConditionPlayerSet::Relative(RelativePlayerSet::Controller) => Some(controller),
@@ -583,7 +585,15 @@ fn selected_hand_size(
         .players
         .iter()
         .find(|player| player.id == selected && !player.has_lost)
-        .map(|player| clamp_public_count(player.hand.len()))
+        .map(|player| {
+            clamp_public_count(
+                player
+                    .hand
+                    .iter()
+                    .filter(|card| Some(**card) != spell)
+                    .count(),
+            )
+        })
 }
 
 /// Quantify `holds` over the selected players still in the game (CR 102.2-102.3, 800.4a).
@@ -1971,6 +1981,7 @@ impl GameEngine {
                 trigger_context
                     .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                     .and_then(|trigger| trigger.affected_player),
+                context.resolving_spell_id,
             )
             .map(i64::from),
             CountExpression::PlayerLifeAggregate { players, aggregate } => {
@@ -2492,6 +2503,7 @@ impl GameEngine {
                 context
                     .stack_item
                     .and_then(|item| item.trigger_context.affected_player),
+                context.resolving_spell_id,
             )
             .map_or(0, i64::from),
             CountExpression::CardsInHandForRecipient => selected_hand_size(
@@ -2500,6 +2512,7 @@ impl GameEngine {
                 context.controller,
                 None,
                 context.affected_player,
+                context.resolving_spell_id,
             )
             .map_or(0, i64::from),
             CountExpression::BattlefieldCreatures { .. } => {

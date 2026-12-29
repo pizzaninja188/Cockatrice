@@ -7602,11 +7602,14 @@ impl SpellEffectKind {
         // A spell chooses its targets before its costs are paid (CR 601.2c, 601.2h), so its own
         // payment cannot bound them.
         if context == EffectContext::Spell
-            && self.target_roles().iter().any(|role| {
-                matches!(role, TargetRole::Filtered(filter) if filter.bounds_mana_value_by_count())
-            })
+            && self
+                .target_roles()
+                .iter()
+                .any(|role| role.any_mana_value_count(CountExpression::reads_own_cast_mana))
         {
-            return Err("a counted mana value limit is supported only on an ability's target".into());
+            return Err(
+                "a spell's targets are chosen before the mana that would limit them is paid".into(),
+            );
         }
         let wrapped_counter = match self {
             Self::Conditional { effect, .. } | Self::ConditionalCastCost { effect, .. } => {
@@ -10421,6 +10424,9 @@ impl SpellEffectKind {
             // CR 303.4a: an Aura may enchant an object or player. Keep mixed AnyTarget out until
             // a real card needs the additional recipient disambiguation surface.
             SpellEffectKind::AuraAttach { target } => {
+                // The enchant restriction also holds while the Aura stays attached (CR 303.4c),
+                // where nothing counts a limit.
+                target.reject_ability_target_constraints()?;
                 let object_only = target.all_terminal_filters_match(|leaf| {
                     matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
                 });

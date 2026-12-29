@@ -844,6 +844,45 @@ fn graveyard_or_and_exclusion_fixtures_publish_and_revalidate_exact_candidates()
     );
 }
 
+/// CR 608.2b checks targets once, before the first instruction. Exiling a card with that instruction
+/// lowers the count below the other target's mana value, and that target still returns (#398).
+#[test]
+fn an_earlier_instruction_cannot_make_a_counted_graveyard_target_illegal() {
+    let mut engine = engine_at_main1(398_114, None);
+    let bears = inject_graveyard_card(&mut engine, 0, "grizzly_bears");
+    let forest = inject_graveyard_card(&mut engine, 0, "forest");
+    let mut ability = graveyard_fixture_ability(GraveyardFilter::default());
+    ability.may = false;
+    ability.effect = ron::from_str(
+        "[MoveGraveyardCards(filter: (), destination: Exile), MoveGraveyardCards(filter: \
+         (max_mana_value_count: Some(GraveyardCards(owners: Controller))), destination: Hand)]",
+    )
+    .unwrap();
+    ability.targeting = Some(
+        ron::from_str(
+            "(groups: [(min: 1, max: 1, prompt: \"exile\", effect_indices: [0]), \
+             (min: 1, max: 1, prompt: \"return\", effect_indices: [1])])",
+        )
+        .unwrap(),
+    );
+    publish_fixture_trigger(&mut engine, ability);
+    let target = |object_id, group_index| TargetRef {
+        object_id,
+        group_index,
+        kind: TargetRefKind::Graveyard as i32,
+        ..Default::default()
+    };
+    engine
+        .apply_scenario_command(
+            0,
+            &issue_176_choose(None, vec![target(forest, 0), target(bears, 1)]),
+        )
+        .unwrap();
+    pass_both_players(&mut engine);
+    assert_eq!(engine.state.objects[&forest].zone, Zone::Exile);
+    assert_eq!(engine.state.objects[&bears].zone, Zone::Hand);
+}
+
 #[test]
 fn battlefield_target_generation_is_revalidated_through_the_recursive_filter() {
     let mut engine = engine_at_main1(

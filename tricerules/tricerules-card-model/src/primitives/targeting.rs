@@ -394,7 +394,42 @@ pub enum TargetRole<'a> {
     },
 }
 
+/// Only targeting knows whose count to read, and when.
+pub(crate) const COUNTED_LIMIT_NEEDS_TARGET: &str =
+    "a counted mana value limit is supported only on a spell or ability's own target";
+
 impl TargetRole<'_> {
+    /// Whether a mana value limit in this role satisfies `predicate`.
+    pub(crate) fn any_mana_value_count(
+        self,
+        predicate: impl Copy + Fn(&super::CountExpression) -> bool,
+    ) -> bool {
+        let permanent = |filter: &ObjectFilter| {
+            filter.any_terminal_filter_matches(|leaf| {
+                leaf.max_mana_value_count.as_deref().is_some_and(predicate)
+            })
+        };
+        let card = |filter: &GraveyardFilter| {
+            filter
+                .max_mana_value_count
+                .as_deref()
+                .is_some_and(predicate)
+        };
+        match self {
+            Self::Filtered(filter) => permanent(filter),
+            Self::GraveyardCard(filter) => card(filter),
+            Self::PermanentOrGraveyardCard(permanents, cards) => {
+                permanent(permanents) || card(cards)
+            }
+            Self::CreaturePermanent
+            | Self::StackSpell(_)
+            | Self::StackAbility
+            | Self::StackSpellOrAbility(_)
+            | Self::StackObjectWithSingleTarget
+            | Self::LinkedExileCard { .. } => false,
+        }
+    }
+
     pub fn targets_an_object(self) -> bool {
         match self {
             Self::Filtered(filter) => !filter.is_player(),
@@ -2353,6 +2388,9 @@ impl TargetMatchFilter {
                             .into(),
                     );
                 }
+                if filter.max_mana_value_count.is_some() {
+                    return Err(COUNTED_LIMIT_NEEDS_TARGET.into());
+                }
                 filter.validate()
             }
         }
@@ -2385,6 +2423,11 @@ pub struct GraveyardFilter {
     /// latest entry only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entered_this_turn_from: Option<super::EventZoneSet>,
+    /// "With mana value less than or equal to the number of ...", in addition to any bound in
+    /// `card`: Squirming Emergence counts the permanent cards in your graveyard. Counted like
+    /// [`ObjectFilter::max_mana_value_count`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_mana_value_count: Option<Box<super::CountExpression>>,
 }
 
 impl GraveyardFilter {
@@ -2399,6 +2442,9 @@ impl GraveyardFilter {
         }
         if let Some(origins) = &self.entered_this_turn_from {
             origins.validate()?;
+        }
+        if let Some(count) = &self.max_mana_value_count {
+            count.validate_target_limit()?;
         }
         self.card.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
     }
@@ -2551,11 +2597,11 @@ pub struct ObjectFilter {
     pub min_mana_value: Option<u32>,
     #[serde(default)]
     pub max_mana_value: Option<u32>,
-    /// "With mana value less than or equal to the number of ...": an ability's target limit that is
-    /// counted live, both as the target is chosen and when CR 608.2b rechecks it. Sundering
-    /// Archaic counts the colors spent to cast its source. The engine narrows it to
-    /// `max_mana_value` where the ability's controller and source are known; anywhere else the
-    /// filter matches nothing.
+    /// "With mana value less than or equal to the number of ...": a target limit that is counted
+    /// live, both as the target is chosen and when CR 608.2b rechecks it. Sundering Archaic counts
+    /// the colors spent to cast its source, which a spell's own targets cannot. The engine narrows
+    /// it to `max_mana_value` where the controller and source are known; anywhere else the filter
+    /// matches nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_mana_value_count: Option<Box<super::CountExpression>>,
     /// Rooftop Assassin / Downwind Ambusher observe actual damage to this incarnation.
@@ -2645,7 +2691,7 @@ impl ObjectFilter {
         })
     }
 
-    /// For selections other than an ability's own targets. Nothing there binds a trigger's
+    /// For selections other than a spell or ability's own targets. Nothing there binds a trigger's
     /// observed object, so its exclusion would silently match everything, or supplies the source
     /// for a counted mana value limit, which would match nothing.
     pub(crate) fn reject_ability_target_constraints(&self) -> Result<(), String> {
@@ -2655,9 +2701,7 @@ impl ObjectFilter {
             );
         }
         if self.bounds_mana_value_by_count() {
-            return Err(
-                "a counted mana value limit is supported only on an ability's target".into(),
-            );
+            return Err(COUNTED_LIMIT_NEEDS_TARGET.into());
         }
         Ok(())
     }

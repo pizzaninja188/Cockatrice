@@ -364,6 +364,8 @@ pub(super) struct TargetSourceIdentity {
     zone_change_generation: Option<u64>,
     expected_zone: Zone,
     locked_qualities: Option<SourceQualities>,
+    /// A spell, even while its card still lies in the zone it is being cast from.
+    is_spell: bool,
 }
 
 /// The characteristic values protection compares for one source (CR 702.16a), captured from
@@ -422,6 +424,7 @@ impl TargetSourceIdentity {
             zone_change_generation: Some(zone_change_generation),
             expected_zone: Zone::Battlefield,
             locked_qualities: None,
+            is_spell: false,
         }
     }
 
@@ -465,6 +468,7 @@ impl TargetSourceIdentity {
             });
         Self {
             locked_qualities,
+            is_spell: true,
             ..Self::current(engine, object_id)
         }
     }
@@ -494,6 +498,7 @@ impl TargetSourceIdentity {
                         .unwrap_or(0)
                 }),
                 locked_qualities,
+                is_spell: true,
             }
         }
     }
@@ -650,6 +655,13 @@ pub(super) fn graveyard_target_legal(
             return false;
         };
         if definition.mana_value_outside_stack() >= event_mana_value {
+            return false;
+        }
+    }
+    if let Some(limit) = &filter.max_mana_value_count {
+        if definition.mana_value_outside_stack()
+            > target_mana_value_limit(engine, limit, caster, source)
+        {
             return false;
         }
     }
@@ -1358,8 +1370,9 @@ fn target_filter_legal_with_context(
     )
 }
 
-/// A counted mana value limit as it stands now, for the exact source incarnation whose ability
-/// chooses or rechecks the target (CR 601.2c, 608.2b).
+/// A counted mana value limit as it stands now, for the spell or exact source incarnation whose
+/// target is chosen or rechecked (CR 601.2c, 608.2b). A spell is already on the stack when its
+/// targets are chosen (CR 601.2a), so its card never counts in the zone it is cast from.
 fn target_mana_value_limit(
     engine: &GameEngine,
     limit: &tricerules_card_model::CountExpression,
@@ -1377,7 +1390,7 @@ fn target_mana_value_limit(
             controller,
             source_object_id: source.object_id,
             source_zone_change: source.zone_change_generation.unwrap_or(0),
-            resolving_spell_id: None,
+            resolving_spell_id: source.is_spell.then_some(source.object_id),
             chosen_x: 0,
             previous_effect_result: None,
         },

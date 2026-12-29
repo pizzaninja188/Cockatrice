@@ -7,7 +7,7 @@
 use super::events::{color_string, ev_log, object_display_name};
 use super::targeting::{
     ability_mode_program, attachment_recipient_for_target, battlefield_objects_matching,
-    effect_has_legal_target_at_resolution, face_mode_program, face_program, graveyard_target_legal,
+    effect_has_legal_target_at_resolution, face_mode_program, face_program,
     object_matches_scoped_mass_filter, runtime_target_schema, stack_target_identity_is_current,
     target_ref_role_legality_error, target_schema_with_program, TargetSourceIdentity,
 };
@@ -647,6 +647,28 @@ impl EffectCx<'_> {
             .find(|&object_id| {
                 self.target_in_zone_is_current_in_role(object_id, role_index, Zone::Graveyard)
             })
+    }
+
+    /// This instruction's targets that are still the same cards in a graveyard. Their filter was
+    /// checked once, before the first instruction (CR 608.2b): an earlier instruction may have
+    /// changed what it counts.
+    fn current_graveyard_targets(&self) -> Vec<ObjectId> {
+        self.targets
+            .iter()
+            .copied()
+            .filter(|&object_id| {
+                self.engine
+                    .state
+                    .objects
+                    .get(&object_id)
+                    .is_some_and(|object| object.zone == Zone::Graveyard)
+                    && self.target_receipts.iter().any(|receipt| {
+                        receipt.object_id == object_id
+                            && receipt.zone_change_generation.is_some()
+                            && stack_target_identity_is_current(self.engine, receipt)
+                    })
+            })
+            .collect()
     }
 
     fn target_token_copy_snapshot_in_role(

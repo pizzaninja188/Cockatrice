@@ -553,9 +553,9 @@ impl CountExpression {
         Ok(())
     }
 
-    /// Validate a count that limits which objects an ability can target. It is read while targets
-    /// are chosen and again on resolution, so it must need only the ability's controller and
-    /// source: the source's own cast, or a public count.
+    /// Validate a count that limits which objects a spell or ability can target. It is read while
+    /// targets are chosen and again on resolution, so it must need only the controller and source:
+    /// a public count, or for an ability, its source's own cast.
     pub(crate) fn validate_target_limit(&self) -> Result<(), String> {
         if self.reads_own_cast_mana() || self.is_static_available() {
             self.validate()

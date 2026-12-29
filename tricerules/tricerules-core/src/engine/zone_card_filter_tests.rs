@@ -648,3 +648,42 @@ fn issue_397_graveyard_entry_origin_follows_the_latest_entry_this_turn() {
     let history = &engine.state.turn_history.current;
     assert_eq!(history.permanent_cards_entered_graveyard().count(), 0);
 }
+
+/// CR 601.2a / 601.2c: a spell being cast is already on the stack when its targets are chosen, so its
+/// card no longer counts in the zone it left. An ability of a card in that zone still counts it.
+#[test]
+fn issue_398_counted_limit_leaves_out_the_spell_being_cast() {
+    let mut engine = fixture();
+    let bears = object(&engine, "grizzly_bears");
+    let source = object(&engine, "forest");
+    let put = |engine: &mut GameEngine, card, zone| {
+        move_object_to_zone(&mut engine.state, engine.registry, card, zone, None).unwrap();
+    };
+    let legal = |engine: &GameEngine, count: &str, source: &TargetSourceIdentity| {
+        graveyard_target_legal(
+            engine,
+            &graveyard_filter(&format!("(max_mana_value_count: Some({count}))")),
+            bears,
+            0,
+            source,
+            TriggerContext::default(),
+        )
+    };
+    put(&mut engine, bears, Zone::Graveyard);
+    put(&mut engine, source, Zone::Graveyard);
+    let spell = |engine: &GameEngine| TargetSourceIdentity::spell_face(engine, source, 0, 0);
+    let ability = |engine: &GameEngine| TargetSourceIdentity::current(engine, source);
+    let graveyard = "GraveyardCards(owners: Controller)";
+    assert!(!legal(&engine, graveyard, &spell(&engine)));
+    assert!(legal(&engine, graveyard, &ability(&engine)));
+
+    for card in engine.state.players[0].hand.clone() {
+        put(&mut engine, card, Zone::Library);
+    }
+    let other = object(&engine, "short_sword");
+    put(&mut engine, source, Zone::Hand);
+    put(&mut engine, other, Zone::Hand);
+    let hand = "CardsInHand(players: Relative(Controller))";
+    assert!(!legal(&engine, hand, &spell(&engine)));
+    assert!(legal(&engine, hand, &ability(&engine)));
+}
