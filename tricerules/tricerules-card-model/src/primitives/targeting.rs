@@ -4085,6 +4085,7 @@ mod tests {
             destination: GraveyardDestination::Hand,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            modified_cards: None,
             one_to_battlefield: None,
             attached_to: None,
         };
@@ -4169,6 +4170,7 @@ mod tests {
             destination: GraveyardDestination::Exile,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            modified_cards: None,
             one_to_battlefield: None,
             attached_to: None,
         }];
@@ -4251,6 +4253,7 @@ mod tests {
             destination: GraveyardDestination::Exile,
             linked_exile_id: None,
             entry_modifiers: Vec::new(),
+            modified_cards: None,
             one_to_battlefield: None,
             attached_to: None,
         }];
@@ -4287,6 +4290,7 @@ mod tests {
                 destination: GraveyardDestination::Exile,
                 linked_exile_id: None,
                 entry_modifiers: Vec::new(),
+                modified_cards: None,
                 one_to_battlefield: None,
                 attached_to: None,
             },

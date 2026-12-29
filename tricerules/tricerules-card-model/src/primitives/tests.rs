@@ -8702,6 +8702,26 @@ fn portal_to_phyrexia_effects_are_representable() {
 }
 
 #[test]
+fn modified_cards_needs_modifiers_and_a_real_filter() {
+    let returns = |rest: &str| {
+        ron::from_str::<crate::primitives::SpellEffectKind>(&format!(
+            "MoveGraveyardCards(filter: (card: Some((card_type: Some(Artifact)))), destination: Battlefield(), {rest})"
+        ))
+        .expect("graveyard return parses")
+        .validate(crate::primitives::EffectContext::Spell)
+    };
+    const ROBOT: &str = "entry_modifiers: [SetCreatureTypes([\"Robot\"])]";
+    const NONCREATURE: &str = "modified_cards: Some((excluded_card_types: [Creature]))";
+    assert_eq!(returns(&format!("{ROBOT}, {NONCREATURE}")), Ok(()));
+    assert!(returns(NONCREATURE)
+        .unwrap_err()
+        .contains("requires entry_modifiers"));
+    assert!(returns(&format!("{ROBOT}, modified_cards: Some(())"))
+        .unwrap_err()
+        .contains("at least one predicate"));
+}
+
+#[test]
 fn choose_permanents_by_type_and_sacrifice_rest_is_typed() {
     const LILIANA: &str = "ChoosePermanentsByTypeAndSacrificeRest(players: EachOpponent, types: [Artifact, Creature, Enchantment, Land, Planeswalker, Battle], scope: AllPermanents)";
     let liliana: crate::primitives::SpellEffectKind =

@@ -4988,6 +4988,7 @@ pub(super) fn move_graveyard_cards(
         destination,
         linked_exile_id,
         entry_modifiers,
+        modified_cards,
         one_to_battlefield,
         attached_to,
     } = effect
@@ -5024,7 +5025,16 @@ pub(super) fn move_graveyard_cards(
             .map(|oid| BattlefieldEntryEvent {
                 deciding_player: cx.engine.state.objects[&oid].owner,
                 tapped,
-                entry_modifiers: entry_modifiers.clone(),
+                entry_modifiers: if zone_card_matches_filter(
+                    &cx.engine.state,
+                    cx.engine.registry,
+                    oid,
+                    modified_cards.as_ref(),
+                ) {
+                    entry_modifiers.clone()
+                } else {
+                    Vec::new()
+                },
                 attach_on_entry: attached_to.clone().map(Box::new),
                 ..BattlefieldEntryEvent::new(oid, cx.controller, cx.engine.player_life_snapshot())
             })

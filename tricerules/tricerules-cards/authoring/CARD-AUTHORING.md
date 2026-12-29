@@ -3397,6 +3397,12 @@ Primitives this family uses that other cards can share:
   You)), ...)` returns an Aura or Equipment attached to a creature chosen as it enters. The creature
   is not a target. An Aura with no legal creature stays in the graveyard; an Equipment enters
   unattached (One Last Job).
+- `MoveGraveyardCards(destination: Battlefield(), entry_modifiers: [...], modified_cards: Some(...))`
+  changes only the returned cards that match (Brilliance Unleashed: "Otherwise, return it to the
+  battlefield and it's a 3/3 Robot artifact creature with flying"). For "it's a [creature type]
+  artifact creature", pair `AddTypes` for the card types with `SetCreatureTypes`, since the new
+  creature type replaces the old ones (CR 205.1b). Entry modifiers apply as the card enters, so they
+  don't fit "it becomes ..." (CR 611.2e).
 - `ExchangeControl(targets: ...)` with one group of exactly two targets exchanges control of them
   permanently, or does nothing if either is illegal or one player controls both (Shifting Grift).
 - `ApplyPermanentModifier(modifier: SetColors([White]), ...)` replaces every color; `[]` makes the

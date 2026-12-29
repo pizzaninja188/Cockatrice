@@ -67,6 +67,7 @@ fn issue_425_decoy_ploy_returns_only_the_printed_subtype() {
                 destination: GraveyardDestination::Hand,
                 linked_exile_id: None,
                 entry_modifiers: Vec::new(),
+                modified_cards: None,
             }],
             "{subtype}"
         );

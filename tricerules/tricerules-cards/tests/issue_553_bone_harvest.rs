@@ -19,6 +19,7 @@ fn issue_553_bone_harvest_maps_its_graveyard_move_and_next_upkeep_draw() {
         destination: GraveyardDestination::LibraryTop,
         linked_exile_id: None,
         entry_modifiers,
+        modified_cards: None,
         one_to_battlefield: None,
         attached_to: None,
     }, SpellEffectKind::CreateDelayedTrigger {

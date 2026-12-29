@@ -2862,6 +2862,13 @@ pub enum SpellEffectKind {
         /// Phyrexia adds Phyrexian to the returned permanent; omitted for other destinations.
         #[serde(default)]
         entry_modifiers: Vec<ResolvingPermanentModifier>,
+        /// Which of the returned cards `entry_modifiers` change; every one when omitted. Each card is
+        /// read in the graveyard as the effect applies (CR 608.2h). "Return it to the battlefield if
+        /// it's an artifact creature card. Otherwise, return it ... and it's a 3/3 Robot artifact
+        /// creature with flying" (Brilliance Unleashed). Only for a permanent that "is" changed: one
+        /// that "becomes" something enters unchanged first (CR 611.2e).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        modified_cards: Option<ZoneCardFilter>,
         /// "You may put one of those cards ... onto the battlefield instead of putting it into
         /// your hand" (Back for Seconds). Requires the hand destination.
         #[serde(default)]
@@ -7871,11 +7878,18 @@ impl SpellEffectKind {
             destination,
             linked_exile_id,
             entry_modifiers,
+            modified_cards,
             one_to_battlefield,
             attached_to,
         } = self
         {
             filter.validate()?;
+            if let Some(modified) = modified_cards {
+                modified.validate()?;
+                if entry_modifiers.is_empty() {
+                    return Err("MoveGraveyardCards.modified_cards requires entry_modifiers".into());
+                }
+            }
             if let Some(host) = attached_to {
                 host.validate_characteristic_constraints()?;
                 if !matches!(destination, GraveyardDestination::Battlefield { .. })

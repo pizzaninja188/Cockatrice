@@ -4835,6 +4835,7 @@ fn compile_operation(
                 destination: GraveyardDestination::Exile,
                 linked_exile_id,
                 entry_modifiers,
+                modified_cards: None,
                 one_to_battlefield: None,
                 attached_to: None,
             } if context == EffectContext::Ability => {
@@ -4883,6 +4884,7 @@ fn compile_operation(
                 destination: GraveyardDestination::Battlefield { tapped: false },
                 linked_exile_id: None,
                 entry_modifiers,
+                modified_cards: None,
                 one_to_battlefield: None,
                 attached_to: None,
             } if context == EffectContext::Ability => {
