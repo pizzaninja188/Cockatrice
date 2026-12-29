@@ -981,3 +981,6 @@ mod vronos_per_opponent;
 
 #[path = "scenario/warped_landscape_batch.rs"]
 mod warped_landscape_batch;
+
+#[path = "scenario/issue_405_sacrifice_or_discard.rs"]
+mod issue_405_sacrifice_or_discard;

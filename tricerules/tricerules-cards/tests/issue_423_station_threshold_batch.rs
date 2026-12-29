@@ -7,10 +7,6 @@
 //! ability that puts charge counters equal to the tapped creature's power on the
 //! source; the threshold striations are continuously reevaluated static
 //! abilities (CR 611.3/613), with CR 721.2a base P/T for the animation.
-//!
-//! The excluded cohort identities (Entropic Battlecruiser, Susurian
-//! Dirgecraft) intentionally have no registry entry here; their unsupported
-//! clauses stay fail-closed. The Seriema shipped with #434's tapped legendary scope.
 
 use tricerules_cards::primitives::{
     Amount, CardSearchZone, CardTypeFilter, CountExpression, CreatureScopeController,
@@ -271,20 +267,4 @@ fn issue_423_companion_abilities_are_registered_exactly() {
             who: PlayerRecipient::DefendingPlayer,
         }]
     );
-}
-
-#[test]
-fn issue_423_excluded_cohort_identities_have_no_registry_entry() {
-    for id in [
-        // Adagia, Windswept Bastion shipped with #393's legendary copy exception.
-        "entropic_battlecruiser",
-        // Infinite Guideline Station shipped with #433's color-count filter.
-        "susurian_dirgecraft",
-        // The Seriema shipped with #434's tapped legendary creature scope.
-    ] {
-        assert!(
-            tricerules_cards::registry::global().get(id).is_none(),
-            "{id} must stay unsupported until its missing capability ships"
-        );
-    }
 }

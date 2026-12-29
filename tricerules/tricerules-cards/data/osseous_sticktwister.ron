@@ -1,0 +1,35 @@
+// Oracle 33c3a81a-6cea-48c9-b966-67084d96e74f; Oracle text and rulings (2024-09-20) checked 2026-12-29:
+// each opponent in turn order chooses to sacrifice, to discard or neither, then every chosen action
+// happens at once. The damage uses this creature's power as the ability resolves, or its last known
+// power if it has left the battlefield.
+// CR 101.4 (APNAP choices), 603.4 (Delirium intervening-if), 608.2h (last known information),
+// 701.9 (discard), 701.21a (sacrifice), 702.15 (lifelink).
+(
+  id: "osseous_sticktwister",
+  name: "Osseous Sticktwister",
+  face_id: "osseous_sticktwister",
+  mana_cost: "{1}{B}",
+  types: ["Artifact", "Creature", "Scarecrow"],
+  power: 2,
+  toughness: 2,
+  keywords: [Lifelink],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfEndStep(),
+    intervening_if: Some(Quantity(count: GraveyardCards(owners: Controller, aggregate: DistinctCardTypes), min: Some(4))),
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "each_opponent_may", bind: ["sacrificed", "outcomes"],
+        kind: Perform(ChooseAndSacrifice(
+          players: EachOpponent,
+          count: 1,
+          filter: (kind: AnyPermanent, excluded_permanent_types: [Land]),
+          optional: true,
+          or_discard: true,
+        ))),
+      (id: "damage_each_who_did_not", input: Some("outcomes"),
+        kind: Perform(DamagePlayer(amount: Count(SourcePower), who: ProgramInputPlayers(DidNot)))),
+    ]))),
+  )],
+)

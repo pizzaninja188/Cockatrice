@@ -1,0 +1,61 @@
+// Susurian Dirgecraft and Entropic Battlecruiser (#405), both station cards. Three players, empty hands and
+// Osseous Sticktwister are in scenario/issue_405_sacrifice_or_discard.rs.
+[
+  (
+    name: "susurian dirgecraft leaves tokens and noncreatures out of the choice",
+    setup: [
+      Hand(card: "susurian_dirgecraft"), Hand(card: "raise_the_alarm", player: 1), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "hill_giant", player: 1), Battlefield(card: "serra_angel", player: 1), Battlefield(card: "megrim", player: 1),
+    ],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      Cast(card: "raise_the_alarm", player: 1),
+      ResolveAll,
+      AdvanceTo(0, "Main1"),
+      Cast(card: "susurian_dirgecraft"),
+      Pass,
+      Pass,
+      Rejected(Choose(["megrim"])),
+      Rejected(Choose(["hill_giant", "serra_angel"])),
+      Choose(["hill_giant"]),
+      ResolveAll,
+      Expect([
+        InZone("hill_giant", "Graveyard"), InZone("serra_angel", "Battlefield"), InZone("megrim", "Battlefield"),
+        InZone("grizzly_bears", "Battlefield"), Tokens(1, "soldier_w_1_1", 2),
+      ]),
+    ],
+  ),
+  (
+    name: "susurian dirgecraft becomes a flying creature at seven charge counters",
+    setup: [Hand(card: "susurian_dirgecraft"), Battlefield(card: "colossal_dreadmaw"), Battlefield(card: "llanowar_elves")],
+    play: [
+      Cast(card: "susurian_dirgecraft"),
+      ResolveAll,
+      Activate(source: "susurian_dirgecraft", tap: ["colossal_dreadmaw"]),
+      ResolveAll,
+      Expect([Counters("susurian_dirgecraft", Charge, 6), Lacks("susurian_dirgecraft", Flying)]),
+      Activate(source: "susurian_dirgecraft", tap: ["llanowar_elves"]),
+      ResolveAll,
+      Expect([Counters("susurian_dirgecraft", Charge, 7), Has("susurian_dirgecraft", Flying), PowerToughness("susurian_dirgecraft", 4, 3)]),
+    ],
+  ),
+  (
+    name: "entropic battlecruiser becomes a flying deathtouch creature at eight charge counters",
+    setup: [
+      Hand(card: "entropic_battlecruiser"), Battlefield(card: "colossal_dreadmaw"), Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "entropic_battlecruiser"),
+      ResolveAll,
+      Activate(source: "entropic_battlecruiser", tap: ["colossal_dreadmaw"]),
+      ResolveAll,
+      Expect([Lacks("entropic_battlecruiser", Flying)]),
+      Activate(source: "entropic_battlecruiser", tap: ["grizzly_bears"]),
+      ResolveAll,
+      Expect([
+        Counters("entropic_battlecruiser", Charge, 8), Has("entropic_battlecruiser", Flying), Has("entropic_battlecruiser", Deathtouch),
+        PowerToughness("entropic_battlecruiser", 3, 10),
+      ]),
+    ],
+  ),
+]

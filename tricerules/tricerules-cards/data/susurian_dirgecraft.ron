@@ -1,0 +1,56 @@
+// Oracle f1d826d1-d2da-46ce-b1db-81393c88d865; Oracle text checked 2026-12-29, no rulings.
+// CR 101.4 (APNAP choices, then one simultaneous sacrifice), 702.184 (station), 721 (station cards).
+// An opponent with no nontoken creature sacrifices nothing, even if they control a token.
+(
+  id: "susurian_dirgecraft",
+  name: "Susurian Dirgecraft",
+  face_id: "susurian_dirgecraft",
+  mana_cost: "{4}{B}",
+  types: ["Artifact", "Spacecraft"],
+  power: 4,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [ChooseAndSacrifice(
+      players: EachOpponent,
+      count: 1,
+      filter: (kind: Creature, token: Some(false)),
+    )],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [PutCounters(
+      counter: Charge,
+      count: Count(CardResultCharacteristicSum(
+        filter: (
+          source: Payment,
+          action: Tap,
+          players: Controller,
+          card_type: Some(Creature),
+        ),
+        characteristic: Power,
+      )),
+      subject: Source,
+    )],
+    timing: SorcerySpeed,
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(7)),
+      add_types: (card_types: [Creature]),
+      base_power: Some(4),
+      base_toughness: Some(3),
+      keywords: [Flying],
+    ),
+  )],
+)

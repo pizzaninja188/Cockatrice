@@ -1,0 +1,69 @@
+// Oracle 90c5ea2b-d004-4219-b60c-d51bc1a5ee6b; Oracle text checked 2026-12-29, no rulings.
+// CR 101.4, 609.3 (an opponent with an empty hand cannot discard), 701.9 (discard),
+// 702.184 (station), 721 (station cards: a level's abilities exist only with that many charge
+// counters). The attack trigger is printed in the 8+ level, below its keywords.
+(
+  id: "entropic_battlecruiser",
+  name: "Entropic Battlecruiser",
+  face_id: "entropic_battlecruiser",
+  mana_cost: "{3}{B}",
+  types: ["Artifact", "Spacecraft"],
+  power: 3,
+  toughness: 10,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerDiscardsCard(player: Opponent),
+      while_condition: Some(Quantity(count: SourceCounterCount(counter: Charge), min: Some(1))),
+      effect: [LoseLife(amount: Fixed(3), who: AffectedPlayer)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([4]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      while_condition: Some(Quantity(count: SourceCounterCount(counter: Charge), min: Some(8))),
+      effect: [],
+      program: Some((body: (steps: [
+        (id: "each_opponent_discards", bind: ["discarded", "outcomes"],
+          kind: Perform(Discard(who: EachOpponent, quantity: Exact(1)))),
+        (id: "each_who_cannot_loses_life", input: Some("outcomes"),
+          kind: Perform(LoseLife(amount: Fixed(3), who: ProgramInputPlayers(CouldNot)))),
+      ]))),
+    ),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [TapPermanents(
+      constraint: ExactCount(1),
+      filter: (kind: Creature, controller: You),
+      exclude_source: true,
+    )],
+    effect: [PutCounters(
+      counter: Charge,
+      count: Count(CardResultCharacteristicSum(
+        filter: (
+          source: Payment,
+          action: Tap,
+          players: Controller,
+          card_type: Some(Creature),
+        ),
+        characteristic: Power,
+      )),
+      subject: Source,
+    )],
+    timing: SorcerySpeed,
+  )],
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([3]),
+    definition: ConditionalSelfModifier(
+      condition: Quantity(count: SourceCounterCount(counter: Charge), min: Some(8)),
+      add_types: (card_types: [Creature]),
+      base_power: Some(3),
+      base_toughness: Some(10),
+      keywords: [Flying, Deathtouch],
+    ),
+  )],
+)
