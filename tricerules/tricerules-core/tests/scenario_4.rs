@@ -1009,3 +1009,6 @@ mod issue_397_graveyard_entry_targets;
 
 #[path = "scenario/issue_398_counted_graveyard_targets.rs"]
 mod issue_398_counted_graveyard_targets;
+
+#[path = "scenario/issue_399_modified_returns.rs"]
+mod issue_399_modified_returns;

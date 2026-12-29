@@ -1,0 +1,39 @@
+// Oracle b047cd3f-9129-41cc-8b91-b0dc970f5068; Scryfall rulings checked 2026-12-28.
+// CR 700.2 (choose one or both). "It's a 3/3 Robot artifact creature with flying" applies as the card
+// enters (CR 611.2e) and has no duration (CR 611.2a). It keeps its other card types and subtypes but
+// not its creature types (CR 205.1b), and the ruling says that it keeps its abilities.
+(
+  id: "brilliance_unleashed",
+  name: "Brilliance Unleashed",
+  face_id: "brilliance_unleashed",
+  mana_cost: "{4}{U}{R}",
+  types: ["Sorcery"],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "damage_creature",
+        presentation: OracleLines([2]),
+        effects: [DamageTarget(amount: 5, target: (kind: Creature))],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "return_artifact",
+        presentation: OracleLines([3]),
+        effects: [MoveGraveyardCards(
+          filter: (owner: Controller, card: Some((card_type: Some(Artifact)))),
+          destination: Battlefield(),
+          entry_modifiers: [
+            AddTypes((card_types: [Artifact, Creature])),
+            SetCreatureTypes(["Robot"]),
+            SetBasePowerToughness(power: 3, toughness: 3),
+            GrantKeywords([Flying]),
+          ],
+          modified_cards: Some((excluded_card_types: [Creature])),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)

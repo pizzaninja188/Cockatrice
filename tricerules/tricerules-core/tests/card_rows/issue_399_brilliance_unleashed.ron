@@ -1,0 +1,76 @@
+// Artifacts returned from a graveyard, changed only if they aren't creature cards (#399). The type
+// line is in scenario/issue_399_modified_returns.rs.
+[
+  (
+    name: "brilliance unleashed does both and a noncreature artifact enters as a 3/3 flying creature",
+    setup: [
+      Hand(card: "brilliance_unleashed"),
+      Battlefield(card: "soul_warden"),
+      Battlefield(card: "serra_angel", player: 1),
+      Graveyard(card: "ichor_wellspring"),
+    ],
+    play: [
+      Cast(card: "brilliance_unleashed", modes: [(0, [Object("serra_angel")]), (1, [Object("ichor_wellspring")])]),
+      ResolveAll,
+      Expect([
+        InZone("serra_angel", "Graveyard"),
+        InZone("ichor_wellspring", "Battlefield"),
+        Untapped("ichor_wellspring"),
+        PowerToughness("ichor_wellspring", 3, 3),
+        Has("ichor_wellspring", Flying),
+        // It is already a creature as it enters.
+        Life(0, 21),
+        // It keeps its own abilities.
+        LibraryLost(0, 1),
+      ]),
+    ],
+  ),
+  (
+    name: "brilliance unleashed returns an artifact creature card unchanged",
+    setup: [Hand(card: "brilliance_unleashed"), Graveyard(card: "frogmite")],
+    play: [
+      Cast(card: "brilliance_unleashed", modes: [(1, [Object("frogmite")])]),
+      ResolveAll,
+      Expect([
+        InZone("frogmite", "Battlefield"),
+        PowerToughness("frogmite", 2, 2),
+        Lacks("frogmite", Flying),
+      ]),
+    ],
+  ),
+  (
+    name: "brilliance unleashed replaces a vehicle's printed power and toughness",
+    setup: [Hand(card: "brilliance_unleashed"), Graveyard(card: "consulate_dreadnought")],
+    play: [
+      Cast(card: "brilliance_unleashed", modes: [(1, [Object("consulate_dreadnought")])]),
+      ResolveAll,
+      Expect([
+        PowerToughness("consulate_dreadnought", 3, 3),
+        Has("consulate_dreadnought", Flying),
+      ]),
+    ],
+  ),
+  (
+    name: "brilliance unleashed damages only creatures and returns only your artifact cards",
+    setup: [
+      Hand(card: "brilliance_unleashed"),
+      Battlefield(card: "sol_ring", player: 1),
+      Battlefield(card: "serra_angel", player: 1),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "frogmite", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "brilliance_unleashed", modes: [(0, [Object("sol_ring")])])),
+      Rejected(Cast(card: "brilliance_unleashed", modes: [(0, [Player(1)])])),
+      Rejected(Cast(card: "brilliance_unleashed", modes: [(1, [Object("grizzly_bears")])])),
+      Rejected(Cast(card: "brilliance_unleashed", modes: [(1, [Object("frogmite")])])),
+      Cast(card: "brilliance_unleashed", modes: [(0, [Object("serra_angel")])]),
+      ResolveAll,
+      Expect([
+        InZone("serra_angel", "Graveyard"),
+        InZone("grizzly_bears", "Graveyard"),
+        InZone("frogmite", "Graveyard"),
+      ]),
+    ],
+  ),
+]
