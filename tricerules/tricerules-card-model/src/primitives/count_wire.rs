@@ -9,7 +9,7 @@
 //! | `BattlefieldPermanents(filter)` | `Battlefield(filter)` | `Count` |
 //! | `BattlefieldMaximum(filter, characteristic)` | `Battlefield(filter)` | `Maximum(characteristic)` |
 //! | `BattlefieldPowerSum(filter)` | `Battlefield(filter)` | `Sum(Power)` |
-//! | `GraveyardCards(owners, filter, aggregate)` | `Graveyard { owners, filter }` | `Count` / `DistinctCardTypes` / `Maximum(c)` |
+//! | `GraveyardCards(owners, filter, aggregate)` | `Graveyard { owners, filter }` | `Count` / `DistinctCardTypes` / `DistinctPermanentTypes` / `Maximum(c)` |
 //!
 //! Every other cohort count is written `Cohort(cohort: .., aggregate: ..)`.
 //!
@@ -38,6 +38,7 @@ pub(crate) enum GraveyardAggregate {
     #[default]
     CardCount,
     DistinctCardTypes,
+    DistinctPermanentTypes,
     Maximum {
         characteristic: ObjectCharacteristic,
     },
@@ -101,6 +102,13 @@ pub(crate) fn cohort_spelling(cohort: Cohort, aggregate: CohortAggregate) -> Coh
                 aggregate: GraveyardAggregate::DistinctCardTypes,
             }
         }
+        (Cohort::Graveyard { owners, filter }, CohortAggregate::DistinctPermanentTypes) => {
+            CohortSpelling::GraveyardCards {
+                owners,
+                filter,
+                aggregate: GraveyardAggregate::DistinctPermanentTypes,
+            }
+        }
         (Cohort::Graveyard { owners, filter }, CohortAggregate::Maximum(characteristic)) => {
             CohortSpelling::GraveyardCards {
                 owners,
@@ -162,6 +170,7 @@ pub(crate) fn graveyard_cohort_aggregate(aggregate: GraveyardAggregate) -> Cohor
     match aggregate {
         GraveyardAggregate::CardCount => CohortAggregate::Count,
         GraveyardAggregate::DistinctCardTypes => CohortAggregate::DistinctCardTypes,
+        GraveyardAggregate::DistinctPermanentTypes => CohortAggregate::DistinctPermanentTypes,
         GraveyardAggregate::Maximum { characteristic } => CohortAggregate::Maximum(characteristic),
     }
 }

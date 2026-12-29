@@ -699,7 +699,7 @@ search continuation completes.
 **Cohort counts.** Battlefield and graveyard counts share one model: `Cohort(cohort, aggregate)`.
 A cohort is `Battlefield(<BattlefieldPermanentFilter>)`, `Graveyard(owners, filter)` or
 `Union([<two or more single-zone cohorts>])`; an aggregate is `Count`, `DistinctNames`,
-`DistinctCardTypes`, `Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
+`DistinctCardTypes`, `DistinctPermanentTypes`, `Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
 shorthand whenever one fits — `BattlefieldPermanents(filter)` (Count), `BattlefieldMaximum(filter,
 characteristic)`, `BattlefieldPowerSum(filter)` (Sum(Power)) and `GraveyardCards(owners, filter,
 aggregate)` — and they serialize back unchanged, so established definitions keep those names. Spell
@@ -708,14 +708,16 @@ among creatures you control and creature cards in your graveyard":
 `Cohort(cohort: Union([Battlefield((controllers: Controller, matching: (kind: Creature))),
 Graveyard(owners: Controller, filter: Some((card_type: Some(Creature))))]), aggregate:
 Maximum(Power))`. Validation admits only pairs a named card uses: battlefield `Count`,
-`DistinctNames`, `Sum(Power)`, `Maximum`; graveyard `Count`, `DistinctCardTypes`, `Maximum`; union
+`DistinctNames`, `Sum(Power)`, `Maximum`; graveyard `Count`, `DistinctCardTypes`, `DistinctPermanentTypes`, `Maximum`; union
 `Maximum`. A union reads what each member reads, so a static consumer checks it against every zone.
 A count that adds two zones is an `Affine` sum with one term per zone, in an amount (Calamitous Cave-In)
 or bounded by `Quantity` ("the number of other Caves you control plus the number of Cave cards in your
 graveyard is three or greater", Cavernous Maw).
 
 Graveyard thresholds are `Quantity(count: GraveyardCards(owners, filter, aggregate))`. The
-`aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`, or
+`aggregate` is `CardCount` (the default, omitted in RON), `DistinctCardTypes`,
+`DistinctPermanentTypes` ("permanent types among cards", which leaves out instant, sorcery and kindred;
+Matzalantli, the Great Door), or
 `Maximum(characteristic: ManaValue | Power | Toughness)`: the greatest value in the cohort, 0 for
 an empty cohort; a negative greatest value stays signed until the consumer's final amount, which
 uses 0 for a negative result (CR 107.1b). Wick's Patrol reads mana value; Carrion
@@ -2750,8 +2752,9 @@ The shared pieces its last cards use work outside max speed too:
 - `MayCastSelfFromGraveyard` is "you may cast this card from your graveyard": an ordinary cast for
   its mana cost at its ordinary timing, and nothing exiles the spell (Lightwheel Enhancements).
 - `ProduceManaForEach(count, options)` makes the chosen one-mana option once per `count`, which is
-  a counter on the source (Everflowing Chalice) or a public count (Howlsquad Heavy's Goblins). Its
-  only cost is `[Tap]`.
+  a counter on the source (Everflowing Chalice) or a public count (Howlsquad Heavy's Goblins, the
+  permanent cards in your graveyard for The Core). Its costs are `[Tap]` or `[Mana(..), Tap]`
+  (Evendo, Waking Haven). "Add X mana of any one color" lists the five one-mana options.
 - `SearchLibrary(count: ...)` takes any `Amount` in an effect list; a Program search still needs a
   fixed count. "Up to X, where X is your speed" is `Count(ControllerSpeed)` (Point the Way), and a
   kicked search is `CastCost(...)` (Grow from the Ashes).

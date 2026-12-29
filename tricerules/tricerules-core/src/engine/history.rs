@@ -209,6 +209,16 @@ pub(super) fn aggregate_characteristics(
                 .collect::<HashSet<_>>()
                 .len(),
         )),
+        CohortAggregate::DistinctPermanentTypes => i64::from(clamp_public_count(
+            members
+                .flat_map(|c| {
+                    PermanentTypeFilter::ALL
+                        .into_iter()
+                        .filter(move |kind| c.has_type(kind.as_str()))
+                })
+                .collect::<HashSet<_>>()
+                .len(),
+        )),
         CohortAggregate::Sum(characteristic) => members
             .filter_map(|c| value(&c, characteristic))
             .fold(0_i64, i64::saturating_add),

@@ -3430,8 +3430,9 @@ pub enum SpellEffectKind {
     },
     /// CR 605 mana ability whose chosen mana option is produced once for each unit of `count`:
     /// Astral Cornucopia and Everflowing Chalice count charge counters on their source, and
-    /// Howlsquad Heavy counts Goblins you control. The count is read as the ability is activated,
-    /// relative to its source's controller. Each option must be exactly one mana unit so the
+    /// Howlsquad Heavy counts Goblins you control. "Add X mana of any one color" lists the five
+    /// colors (The Core). The count is read as the ability is activated, relative to its source's
+    /// controller, so its costs are only `{T}`, or mana and `{T}` (Evendo, Waking Haven). Each option must be exactly one mana unit so the
     /// count is the output amount.
     ProduceManaForEach {
         count: super::CountExpression,

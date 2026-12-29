@@ -24,15 +24,6 @@
 use super::history::{battlefield_quantity_value, cohort_value, relative_player_set_contains};
 use super::*;
 
-/// Card types that make a card a permanent card (CR 110.4).
-const PERMANENT_CARD_TYPES: [&str; 5] = [
-    "Artifact",
-    "Battle",
-    "Creature",
-    "Enchantment",
-    "Planeswalker",
-];
-
 /// The complete rules-visible characteristic snapshot currently modeled for a permanent.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {
@@ -164,9 +155,9 @@ impl Characteristics {
             CardTypeFilter::Nonland => !is_land,
             CardTypeFilter::NonlandPermanent => {
                 !is_land
-                    && PERMANENT_CARD_TYPES
+                    && tricerules_card_model::primitives::PermanentTypeFilter::ALL
                         .iter()
-                        .any(|card_type| self.has_type(card_type))
+                        .any(|kind| self.has_type(kind.as_str()))
             }
             CardTypeFilter::Noncreature => !self.is_creature(),
         }

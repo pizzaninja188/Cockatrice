@@ -7304,6 +7304,26 @@ fn count_scaled_mana_accepts_the_supported_activated_ability_shape() {
             counter: CounterKind::Charge
         })
     );
+
+    let with_costs = |costs: &str| {
+        let mut ability = ability.clone();
+        ability.costs = ron::from_str(costs).unwrap();
+        ability
+    };
+    let filter = with_costs(r#"[Mana("{G}"), Tap]"#);
+    filter
+        .validate_shape()
+        .expect("Evendo, Waking Haven also pays mana");
+    assert!(filter.is_mana_ability());
+    // The count is read before costs are paid, so no cost may change it.
+    for costs in [
+        r#"[Mana("{G}")]"#,
+        r#"[Mana("{X}"), Tap]"#,
+        "[Tap, SacrificeSelf]",
+        "[Tap, RemoveCounters(counter: Some(Charge), count: 1)]",
+    ] {
+        assert!(with_costs(costs).validate_shape().is_err(), "{costs}");
+    }
 }
 
 #[test]
@@ -25754,6 +25774,10 @@ fn graveyard_cards_aggregate_defaults_to_card_count_and_round_trips_distinct_typ
     let round_trip: CountExpression =
         ron::from_str(&ron::ser::to_string(&distinct).unwrap()).unwrap();
     assert_eq!(round_trip, distinct);
+    let permanent_types =
+        "GraveyardCards(owners:Controller,filter:None,aggregate:DistinctPermanentTypes)";
+    let count: CountExpression = ron::from_str(permanent_types).unwrap();
+    assert_eq!(ron::ser::to_string(&count).unwrap(), permanent_types);
     assert!(Amount::Count(distinct.clone()).validate_live().is_ok());
     assert!(distinct
         .validate_static_count(crate::primitives::StaticReadConsumer::BattlefieldPtModifier)

@@ -54,6 +54,9 @@ pub enum CohortAggregate {
     DistinctNames,
     /// How many different card types among them (delirium; Broodspinner, Peer Past the Veil).
     DistinctCardTypes,
+    /// How many different permanent types among them (CR 110.4), so never instant, sorcery or
+    /// kindred (Matzalantli, the Great Door; Korvold, Gleeful Glutton).
+    DistinctPermanentTypes,
     /// The signed total of one characteristic (Ghalta, Primal Hunger; Volcanic Salvo). Negative
     /// values subtract; a consumer clamps the final amount (CR 107.1b).
     Sum(ObjectCharacteristic),
@@ -68,7 +71,10 @@ impl CohortAggregate {
     pub fn characteristic(self) -> Option<ObjectCharacteristic> {
         match self {
             Self::Sum(characteristic) | Self::Maximum(characteristic) => Some(characteristic),
-            Self::Count | Self::DistinctNames | Self::DistinctCardTypes => None,
+            Self::Count
+            | Self::DistinctNames
+            | Self::DistinctCardTypes
+            | Self::DistinctPermanentTypes => None,
         }
     }
 
@@ -86,7 +92,9 @@ impl CohortAggregate {
         match self {
             Self::Count => None,
             Self::DistinctNames => Some(CharacteristicLayer::Text),
-            Self::DistinctCardTypes => Some(CharacteristicLayer::Type),
+            Self::DistinctCardTypes | Self::DistinctPermanentTypes => {
+                Some(CharacteristicLayer::Type)
+            }
             Self::Sum(characteristic) | Self::Maximum(characteristic) => {
                 Some(match characteristic {
                     ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
@@ -103,6 +111,7 @@ impl CohortAggregate {
             Self::Count => "Count",
             Self::DistinctNames => "DistinctNames",
             Self::DistinctCardTypes => "DistinctCardTypes",
+            Self::DistinctPermanentTypes => "DistinctPermanentTypes",
             Self::Sum(ObjectCharacteristic::Power) => "Sum(Power)",
             Self::Sum(ObjectCharacteristic::Toughness) => "Sum(Toughness)",
             Self::Sum(ObjectCharacteristic::ManaValue) => "Sum(ManaValue)",
@@ -185,6 +194,7 @@ impl Cohort {
                 match aggregate {
                     CohortAggregate::Count
                     | CohortAggregate::DistinctCardTypes
+                    | CohortAggregate::DistinctPermanentTypes
                     | CohortAggregate::Maximum(_) => Ok(()),
                     other => Err(unadmitted(other, "a graveyard cohort")),
                 }

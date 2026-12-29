@@ -877,6 +877,16 @@ impl GameEngine {
                 "later mana activation depends on the reversed receipt's source state",
             ));
         }
+        // An output that reads the game (The Core counts your graveyard) stands only while the
+        // ability would still make that much without the reversed activation.
+        if self
+            .active_mana_options(receipt.source.object_id, &receipt.ability)
+            .is_some_and(|options| !options.contains(&receipt.mana_output))
+        {
+            return Err(EngineError::Illegal(
+                "later mana activation counted what the reversed receipt changed",
+            ));
+        }
         let mut cost_plan = receipt.cost_plan.clone();
         cost_plan.remap_restricted_groups(restriction_group_remap);
         let cost_plan = cost_plan.rebase_for_attack_receipt(&self.state)?;

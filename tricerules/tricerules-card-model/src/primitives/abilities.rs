@@ -524,6 +524,17 @@ impl ActivatedAbilityDef {
         }
     }
 
+    /// Whether the costs cannot change what a mana ability that reads the game counts. The engine
+    /// reads it before the costs are paid, so mana from the pool and tapping the source fit
+    /// (Evendo, Waking Haven; Tarnation Vista), and a sacrifice or removed counter does not.
+    fn costs_keep_counted_mana(&self) -> bool {
+        match self.costs.as_slice() {
+            [AbilityCost::Tap] => true,
+            [AbilityCost::Mana(mana), AbilityCost::Tap] => !mana.has_x(),
+            _ => false,
+        }
+    }
+
     /// The count that multiplies each option of a "for each" mana ability.
     pub fn mana_multiplier_count(&self) -> Option<&super::CountExpression> {
         match self.effect.as_slice() {
@@ -838,10 +849,10 @@ impl ActivatedAbilityDef {
             [SpellEffectKind::ProduceManaForEach { .. }]
         ) && self.source_zone
             == AbilitySourceZone::Battlefield
-            && self.costs.as_slice() == [AbilityCost::Tap];
+            && self.costs_keep_counted_mana();
         if has_count_scaled_mana && !is_supported_count_scaled_mana_ability {
             return Err(
-                "ProduceManaForEach must be the sole direct effect of a battlefield activated ability whose only cost is tap"
+                "ProduceManaForEach must be the sole direct effect of a battlefield activated ability that costs only tap, or mana without X and tap"
                     .into(),
             );
         }
@@ -873,14 +884,10 @@ impl ActivatedAbilityDef {
                     .into(),
             );
         }
-        // The colors are read before costs are paid, so only costs that cannot change them fit.
-        if self.each_color_mana_output().is_some()
-            && !matches!(
-                self.costs.as_slice(),
-                [AbilityCost::Tap] | [AbilityCost::Mana(_), AbilityCost::Tap]
-            )
-        {
-            return Err("ProduceManaForEachColorAmong supports only tap and mana costs".into());
+        if self.each_color_mana_output().is_some() && !self.costs_keep_counted_mana() {
+            return Err(
+                "ProduceManaForEachColorAmong supports only tap, or mana without X and tap".into(),
+            );
         }
         let has_storage_counter_split_mana = self
             .effect
@@ -2228,6 +2235,16 @@ pub enum PermanentTypeFilter {
 }
 
 impl PermanentTypeFilter {
+    /// The six permanent types (CR 110.4).
+    pub const ALL: [Self; 6] = [
+        Self::Artifact,
+        Self::Battle,
+        Self::Creature,
+        Self::Enchantment,
+        Self::Land,
+        Self::Planeswalker,
+    ];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Creature => "Creature",
