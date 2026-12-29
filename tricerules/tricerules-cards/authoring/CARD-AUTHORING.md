@@ -3304,7 +3304,7 @@ cast_cost_expansion: Some((
 all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 ```
 
-`unpaid` has four forms:
+`unpaid` has five forms:
 
 - Omitted: the spell has the target only if the option is chosen ("If this spell was bargained,
   target land you control becomes ...", Brave the Wilds; Mind Spiral). The group takes no targets
@@ -3313,6 +3313,9 @@ all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 - `Filter(...)`: the same number of permanents, matching another filter (Into the Flood Maw).
 - `StackSpell(...)`: the same number of spells, matching another spell filter. Long River's Pull
   counters any spell when promised and has `unpaid: StackSpell((card_type: Some(Creature)))`.
+- `GraveyardCard(...)`: the same number of graveyard cards, matching another graveyard filter. Too
+  Evil to Stay Dead returns any creature card with teamwork and has `unpaid: GraveyardCard((card:
+  Some((card_type: Some(Creature), max_mana_value: Some(4)))))`.
 - `Count(min: 1, max: 1)`: another number of the same targets, for "instead destroy two target
   ..." (Wear Down, Peerless Recycling) and "instead return up to three" (Dewdrop Cure).
 

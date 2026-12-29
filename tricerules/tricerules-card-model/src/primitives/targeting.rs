@@ -304,6 +304,8 @@ pub enum UnpaidTargets {
     Filter(Box<ObjectFilter>),
     /// The same number of spells matching another filter (Long River's Pull).
     StackSpell(StackSpellFilter),
+    /// The same number of graveyard cards matching another filter (Too Evil to Stay Dead).
+    GraveyardCard(Box<GraveyardFilter>),
     /// Another number of the same targets (Wear Down, Peerless Recycling, Dewdrop Cure).
     Count { min: u32, max: u32 },
 }
@@ -316,7 +318,9 @@ impl TargetGroupDef {
             .map_or(self.min, |expansion| match expansion.unpaid {
                 UnpaidTargets::None => 0,
                 UnpaidTargets::Count { min, .. } => min.min(self.min),
-                UnpaidTargets::Filter(_) | UnpaidTargets::StackSpell(_) => self.min,
+                UnpaidTargets::Filter(_)
+                | UnpaidTargets::StackSpell(_)
+                | UnpaidTargets::GraveyardCard(_) => self.min,
             })
     }
 
@@ -348,6 +352,10 @@ impl TargetGroupDef {
             UnpaidTargets::StackSpell(_) => match single_role()? {
                 TargetRole::StackSpell(_) => Ok(()),
                 _ => Err("an unpaid spell filter replaces a target spell".into()),
+            },
+            UnpaidTargets::GraveyardCard(filter) => match single_role()? {
+                TargetRole::GraveyardCard(_) => filter.validate_without_effect_context(),
+                _ => Err("an unpaid graveyard filter replaces a target graveyard card".into()),
             },
             UnpaidTargets::Count { min, max } => {
                 if min > max || *max == 0 || (*min, *max) == (self.min, self.max) {
@@ -1181,6 +1189,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 }
                 UnpaidTargets::Filter(filter) => TargetRole::Filtered(filter),
                 UnpaidTargets::StackSpell(filter) => TargetRole::StackSpell(filter),
+                UnpaidTargets::GraveyardCard(filter) => TargetRole::GraveyardCard(filter),
             };
             for binding in &mut group.bindings {
                 binding.role = replacement;
@@ -2381,18 +2390,7 @@ impl TargetMatchFilter {
                 }
                 Ok(())
             }
-            Self::Graveyard(filter) => {
-                if filter.mana_value_less_than_trigger_object {
-                    return Err(
-                        "trigger-object mana value predicates cannot be used by cost reductions"
-                            .into(),
-                    );
-                }
-                if filter.max_mana_value_count.is_some() {
-                    return Err(COUNTED_LIMIT_NEEDS_TARGET.into());
-                }
-                filter.validate()
-            }
+            Self::Graveyard(filter) => filter.validate_without_effect_context(),
         }
     }
 }
@@ -2431,6 +2429,21 @@ pub struct GraveyardFilter {
 }
 
 impl GraveyardFilter {
+    /// For a filter outside an effect, which has no trigger object or counted limit to read: a
+    /// cost reduction's targets, or the unpaid shape of a cost-dependent target.
+    pub(crate) fn validate_without_effect_context(&self) -> Result<(), String> {
+        if self.mana_value_less_than_trigger_object {
+            return Err(
+                "a trigger-object mana value predicate is supported only on a triggered ability's own target"
+                    .into(),
+            );
+        }
+        if self.max_mana_value_count.is_some() {
+            return Err(COUNTED_LIMIT_NEEDS_TARGET.into());
+        }
+        self.validate()
+    }
+
     pub(crate) fn validate(&self) -> Result<(), String> {
         if has_duplicates(&self.excluded_objects)
             || self

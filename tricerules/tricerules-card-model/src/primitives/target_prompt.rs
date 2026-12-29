@@ -708,6 +708,9 @@ fn constrained_prompt(
         Some(UnpaidTargets::StackSpell(filter)) => {
             choice(TargetRole::StackSpell(filter), group.min, group.max)
         }
+        Some(UnpaidTargets::GraveyardCard(filter)) => {
+            choice(TargetRole::GraveyardCard(filter), group.min, group.max)
+        }
         Some(UnpaidTargets::Count { min, max }) => choice(first.role, *min, *max),
     }?;
     text.push_str(&format!(". Without the additional cost, choose {unpaid}."));

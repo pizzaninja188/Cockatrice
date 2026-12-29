@@ -4859,6 +4859,53 @@ fn counted_target_mana_value_limits_need_a_count_known_as_targets_are_chosen() {
 }
 
 #[test]
+fn an_unpaid_graveyard_filter_replaces_only_a_target_graveyard_card() {
+    let compile = |effect: &str, unpaid: &str| {
+        let effects = [ron::from_str::<super::SpellEffectKind>(effect).unwrap()];
+        let targeting: super::TargetingDef = ron::from_str(&format!(
+            "(groups: [(min: 1, max: 1, effect_indices: [0], cast_cost_expansion: Some((\
+             condition: (group_id: \"teamwork\", option_id: \"teamwork_4\"), unpaid: {unpaid})))])"
+        ))
+        .unwrap();
+        super::TargetSchema::compile(&effects, Some(&targeting))
+            .map(|schema| schema.groups[0].prompt.to_string())
+    };
+    let graveyard = "MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature)))), \
+                     destination: Battlefield())";
+    let cheap = "GraveyardCard((card: Some((card_type: Some(Creature), max_mana_value: Some(4)))))";
+    assert_eq!(
+        compile(graveyard, cheap).unwrap(),
+        "Choose target creature card from your graveyard. Without the additional cost, choose \
+         target creature card with mana value 4 or less from your graveyard."
+    );
+    for (effect, unpaid, error) in [
+        (
+            "Destroy(subject: Chosen((kind: Creature)))",
+            cheap,
+            "replaces a target graveyard card",
+        ),
+        (
+            graveyard,
+            "Filter((kind: Creature))",
+            "replaces a permanent-only target",
+        ),
+        (
+            graveyard,
+            "GraveyardCard((mana_value_less_than_trigger_object: true))",
+            "trigger-object mana value",
+        ),
+        (
+            graveyard,
+            "GraveyardCard((max_mana_value_count: Some(GraveyardCards(owners: Controller))))",
+            super::targeting::COUNTED_LIMIT_NEEDS_TARGET,
+        ),
+    ] {
+        let rejected = compile(effect, unpaid).unwrap_err();
+        assert!(rejected.contains(error), "{unpaid}: {rejected}");
+    }
+}
+
+#[test]
 fn graveyard_trigger_object_mana_value_predicate_is_context_scoped() {
     let default_filter = ron::to_string(&super::GraveyardFilter::default()).unwrap();
     assert!(
@@ -4883,7 +4930,7 @@ fn graveyard_trigger_object_mana_value_predicate_is_context_scoped() {
     assert!(super::TargetMatchFilter::Graveyard(filter)
         .validate()
         .unwrap_err()
-        .contains("cost reductions"));
+        .contains("only on a triggered ability's own target"));
 
     let activated = r#"(
         id: "test", name: "Test", face_id: "test", mana_cost: "{3}",
