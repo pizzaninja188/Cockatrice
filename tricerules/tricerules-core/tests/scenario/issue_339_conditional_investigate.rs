@@ -6,7 +6,7 @@ use super::helpers::*;
 use tricerules_core::{TurnStep, Zone};
 use tricerules_proto::ruled::v1 as rv1;
 
-fn game(seed: u64, players: &[i32]) -> GameEngine {
+pub(super) fn game(seed: u64, players: &[i32]) -> GameEngine {
     let mut e = GameEngine::new(
         tricerules_cards::registry::global(),
         seed,
@@ -20,7 +20,7 @@ fn game(seed: u64, players: &[i32]) -> GameEngine {
     e
 }
 
-fn apply(e: &mut GameEngine, player: i32, command: &RuledCommand) -> RuledEventBatch {
+pub(super) fn apply(e: &mut GameEngine, player: i32, command: &RuledCommand) -> RuledEventBatch {
     e.apply_scenario_command(player, command).unwrap()
 }
 
@@ -32,11 +32,16 @@ fn card_id(e: &GameEngine, oid: u32) -> &str {
     &e.state.objects[&oid].card_id
 }
 
-fn zone(e: &GameEngine, oid: u32) -> Zone {
+pub(super) fn zone(e: &GameEngine, oid: u32) -> Zone {
     e.state.objects[&oid].zone
 }
 
-fn cast_from_hand(e: &mut GameEngine, player: usize, card: &str, targets: Vec<TargetRef>) -> u32 {
+pub(super) fn cast_from_hand(
+    e: &mut GameEngine,
+    player: usize,
+    card: &str,
+    targets: Vec<TargetRef>,
+) -> u32 {
     let oid = inject_card_into_hand(e, player, card);
     grant_pool(e, player);
     let slot = hand_index_for_card(e, player, card);
@@ -46,7 +51,7 @@ fn cast_from_hand(e: &mut GameEngine, player: usize, card: &str, targets: Vec<Ta
 }
 
 /// The top of the stack resolves, or stops at a choice.
-fn resolve_top(e: &mut GameEngine) -> RuledEventBatch {
+pub(super) fn resolve_top(e: &mut GameEngine) -> RuledEventBatch {
     let depth = e.state.stack.len();
     let mut last = RuledEventBatch::default();
     for _ in 0..e.state.players.len() {
@@ -371,7 +376,7 @@ fn offered(choice: &ResolutionChoiceRequired) -> Vec<(u32, i32)> {
     offered
 }
 
-fn begin_free_cast(
+pub(super) fn begin_free_cast(
     e: &GameEngine,
     oid: u32,
     face_index: u32,
@@ -399,7 +404,7 @@ fn begin_free_cast(
 }
 
 /// Casts `oid` for the current offer and returns the offer that follows, if any.
-fn free_cast(
+pub(super) fn free_cast(
     e: &mut GameEngine,
     oid: u32,
     face_index: u32,
@@ -421,7 +426,7 @@ fn free_cast(
     find_resolution_choice(&batch)
 }
 
-fn decline() -> RuledCommand {
+pub(super) fn decline() -> RuledCommand {
     submit_resolution_decision(ResolutionChoiceDecision::Decline)
 }
 

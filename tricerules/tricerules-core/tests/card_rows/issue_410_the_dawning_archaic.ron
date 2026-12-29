@@ -1,0 +1,20 @@
+// The Dawning Archaic's cost and the plain use of its attack trigger (#410).
+// scenario/issue_410_cast_target_graveyard_card.rs covers the free cast itself.
+[
+  (
+    name: "the dawning archaic costs one less for each instant and sorcery card in your graveyard only",
+    setup: [
+      Hand(card: "the_dawning_archaic"),
+      Graveyard(card: "shock"),
+      Graveyard(card: "divination"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "opt", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "the_dawning_archaic", mana: "{7}")),
+      Cast(card: "the_dawning_archaic", mana: "{8}"),
+      ResolveAll,
+      Expect([PowerToughness("the_dawning_archaic", 7, 7), Has("the_dawning_archaic", Reach)]),
+    ],
+  ),
+]

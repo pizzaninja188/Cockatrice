@@ -1,0 +1,27 @@
+// Oracle a3e10b9b-9349-4b44-a46c-c825293dbd05; source and Scryfall rulings (2026-03-20) checked
+// 2026-12-29. CR 601.2f (cost reduction), 508.1m (attack trigger), 608.2g (the spell is cast while
+// the ability resolves, ignoring timing), 118.9 (no other alternative cost, X is 0, additional costs
+// are still paid) and 614.1a (the spell is exiled if it would be put into your graveyard).
+(
+  id: "the_dawning_archaic",
+  name: "The Dawning Archaic",
+  face_id: "the_dawning_archaic",
+  mana_cost: "{10}",
+  types: ["Creature", "Avatar"],
+  supertypes: ["Legendary"],
+  power: 7,
+  toughness: 7,
+  keywords: [Reach],
+  cost_modifiers: [GenericReduction(amount: Count(GraveyardCards(
+    owners: Controller,
+    filter: Some((card_type: Some(InstantOrSorcery))),
+  )))],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [CastTargetGraveyardCard(
+      filter: (card: Some((card_type: Some(InstantOrSorcery)))),
+    )],
+  )],
+)

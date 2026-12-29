@@ -1021,3 +1021,6 @@ mod issue_406_surveil_kept_count;
 
 #[path = "scenario/issue_407_transforms_into.rs"]
 mod issue_407_transforms_into;
+
+#[path = "scenario/issue_410_cast_target_graveyard_card.rs"]
+mod issue_410_cast_target_graveyard_card;
