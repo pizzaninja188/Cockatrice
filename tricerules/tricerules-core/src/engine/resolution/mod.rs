@@ -5927,15 +5927,7 @@ mod attached_subject_tests {
             None,
         )
         .unwrap();
-        engine.state.continuous_effects.push(ContinuousEffect {
-            trigger_grant_origin: None,
-            source_id: None,
-            affected: AffectedScope::Player(0),
-            kind: ContinuousEffectKind::PlayLandsFromOwnGraveyard,
-            condition: None,
-            duration: EffectDuration::Indefinite,
-            timestamp: 1,
-        });
+        add_battlefield_object(&mut engine, 0, "crucible_of_worlds");
 
         let (effects, label) = engine.build_resolution_effects(&item);
         engine

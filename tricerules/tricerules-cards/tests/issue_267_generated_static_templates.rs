@@ -3,8 +3,8 @@ use crate::common::draw_discard_program::{
 };
 use tricerules_cards::primitives::{
     Amount, CardTypeFilter, CastTriggerPlayer, CreatureScopeController, GameCondition,
-    GraveyardDestination, Keyword, PermanentTypeFilter, PlayerRecipient, RelativePlayerSet,
-    SearchDestination, SpellEffectKind, StaticAbilityDef, TriggerCondition,
+    GraveyardDestination, GraveyardPlayPermission, Keyword, PermanentTypeFilter, PlayerRecipient,
+    RelativePlayerSet, SearchDestination, SpellEffectKind, StaticAbilityDef, TriggerCondition,
 };
 use tricerules_cards::{AbilityPresentation, Layout};
 
@@ -151,7 +151,10 @@ fn issue_267_static_abilities_keep_typed_conditions_and_presentation() {
     assert_oracle_lines(&icetill.static_abilities[0].presentation, &[1]);
     assert!(matches!(
         &icetill.static_abilities[1].definition,
-        StaticAbilityDef::PlayLandsFromOwnGraveyard
+        StaticAbilityDef::GraveyardPlayPermission(GraveyardPlayPermission {
+            cast_filter: None,
+            play_lands: true,
+        })
     ));
     assert_oracle_lines(&icetill.static_abilities[1].presentation, &[2]);
 }

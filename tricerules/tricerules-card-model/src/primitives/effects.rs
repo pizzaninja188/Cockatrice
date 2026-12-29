@@ -11397,9 +11397,6 @@ pub enum ContinuousEffectKind {
     /// CR 101.2 / 601.3: the players this selects, relative to the affected player who made the
     /// rule, can't cast matching spells.
     ProhibitSpellCasts(super::SpellCastProhibition),
-    /// CR 305.1 / 611.3: the affected player may play lands from their own graveyard while the
-    /// source remains on the battlefield. Covers Icetill Explorer and Crucible of Worlds.
-    PlayLandsFromOwnGraveyard,
 }
 
 #[cfg(test)]

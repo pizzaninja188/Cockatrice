@@ -3126,6 +3126,7 @@ fn legal_zone_cast_actions_for(
     let instant_ok = special || instant_timing_step_allowed(&eng.state);
     let sorcery_ok = special || sorcery_speed_available(&eng.state, pid);
     let mut actions = Vec::new();
+    let graveyard_cast_filters = eng.graveyard_cast_filters(pid);
     for &oid in eng.state.players[player_index]
         .graveyard
         .iter()
@@ -3137,6 +3138,20 @@ fn legal_zone_cast_actions_for(
         let Some(definition) = eng.registry.get(card_id) else {
             continue;
         };
+        if !graveyard_cast_filters.is_empty() || eng.may_cast_self_from_graveyard(oid) {
+            for (form, action) in
+                ordinary_zone_casts(eng, pid, player_index, oid, definition, Zone::Graveyard)
+            {
+                if let Some(min_x_value) =
+                    eng.graveyard_cast_min_x(pid, oid, &form, None, &graveyard_cast_filters)
+                {
+                    actions.push(rv1::LegalZoneCastAction {
+                        min_x_value,
+                        ..action
+                    });
+                }
+            }
+        }
         for (face_index, face) in definition.faces_iter().enumerate() {
             if face.is_land {
                 continue;
@@ -3154,10 +3169,7 @@ fn legal_zone_cast_actions_for(
                     SpellCastMethod::Flashback => rv1::CastMethod::Flashback,
                     SpellCastMethod::Harmonize => rv1::CastMethod::Harmonize,
                     SpellCastMethod::Mayhem => rv1::CastMethod::Mayhem,
-                    SpellCastMethod::Normal => rv1::CastMethod::Normal,
-                    _ => {
-                        unreachable!("a graveyard offer is a graveyard keyword or an ordinary cast")
-                    }
+                    _ => unreachable!("a graveyard offer is a graveyard keyword"),
                 };
                 let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
                 if cast_method == rv1::CastMethod::Harmonize {
@@ -3513,7 +3525,7 @@ fn legal_zone_cast_actions_for(
                     object_id,
                     face_index,
                     face,
-                    Some(Zone::Command),
+                    Zone::Command,
                 ));
             }
         }
@@ -3537,55 +3549,10 @@ fn legal_zone_cast_actions_for(
             let Some(definition) = eng.registry.get(&card_id) else {
                 return actions;
             };
-            for (face_index, face) in definition.faces_iter().enumerate() {
-                // Each form of the spell needs its own permission, and a face-down one is
-                // available even for a land or a creature with too much power.
-                if let Some(cast) = disguise_cast(
-                    eng,
-                    pid,
-                    player_index,
-                    object_id,
-                    face_index,
-                    face,
-                    (
-                        instant_timing_step_allowed(&eng.state),
-                        sorcery_speed_available(&eng.state, pid),
-                    ),
-                ) {
-                    push_library_top_offers(
-                        eng,
-                        pid,
-                        super::face_down::face_down_spell_face(),
-                        cast.zone_action(
-                            rv1::CastSourceZone::Library,
-                            object_id,
-                            eng.payment_object_ref(object_id).zone_change_generation,
-                            face_index,
-                            face,
-                            None,
-                        ),
-                        &mut actions,
-                    );
-                }
-                if face.is_land || !definition.face_available_from_hand(face_index) {
-                    continue;
-                }
-                for action in legal_zone_face_cast_actions(
-                    eng,
-                    pid,
-                    player_index,
-                    object_id,
-                    face_index,
-                    face,
-                    None,
-                ) {
-                    match face.prototyped_face().filter(|_| action.prototyped) {
-                        Some(prototype) => {
-                            push_library_top_offers(eng, pid, &prototype, action, &mut actions)
-                        }
-                        None => push_library_top_offers(eng, pid, face, action, &mut actions),
-                    }
-                }
+            for (form, action) in
+                ordinary_zone_casts(eng, pid, player_index, object_id, definition, Zone::Library)
+            {
+                push_library_top_offers(eng, pid, &form, action, &mut actions);
             }
         }
     }
@@ -3624,6 +3591,65 @@ fn library_action_blocked(eng: &GameEngine, pid: PlayerId) -> bool {
             .is_some_and(|pending| pending.actor_player_id == pid)
 }
 
+/// Every way to cast the card `object_id` from `zone` for its ordinary cost, each with the spell it
+/// would become: a chosen face, a prototyped one, or the face-down 2/2, which is available even for
+/// a land. The caller checks each form against the permission that lets the player cast it.
+fn ordinary_zone_casts(
+    eng: &GameEngine,
+    pid: PlayerId,
+    player_index: usize,
+    object_id: ObjectId,
+    definition: &CardDefinition,
+    zone: Zone,
+) -> Vec<(CardFace, rv1::LegalZoneCastAction)> {
+    let source_zone = cast_source_zone(zone);
+    let timing = (
+        instant_timing_step_allowed(&eng.state),
+        sorcery_speed_available(&eng.state, pid),
+    );
+    let mut casts = Vec::new();
+    for (face_index, face) in definition.faces_iter().enumerate() {
+        if let Some(cast) =
+            disguise_cast(eng, pid, player_index, object_id, face_index, face, timing)
+        {
+            casts.push((
+                super::face_down::face_down_spell_face().clone(),
+                cast.zone_action(
+                    source_zone,
+                    object_id,
+                    eng.payment_object_ref(object_id).zone_change_generation,
+                    face_index,
+                    face,
+                    None,
+                ),
+            ));
+        }
+        if face.is_land || !definition.face_available_from_hand(face_index) {
+            continue;
+        }
+        for action in
+            legal_zone_face_cast_actions(eng, pid, player_index, object_id, face_index, face, zone)
+        {
+            let form = face
+                .prototyped_face()
+                .filter(|_| action.prototyped)
+                .unwrap_or_else(|| (*face).clone());
+            casts.push((form, action));
+        }
+    }
+    casts
+}
+
+fn cast_source_zone(zone: Zone) -> rv1::CastSourceZone {
+    match zone {
+        Zone::Graveyard => rv1::CastSourceZone::Graveyard,
+        Zone::Exile => rv1::CastSourceZone::Exile,
+        Zone::Command => rv1::CastSourceZone::Command,
+        Zone::Library => rv1::CastSourceZone::Library,
+        _ => unreachable!("hand casts use hand actions"),
+    }
+}
+
 /// Offer `action`, a library card cast as `face`, once for each permission worth choosing.
 fn push_library_top_offers(
     eng: &GameEngine,
@@ -3649,7 +3675,7 @@ fn legal_zone_face_cast_actions(
     object_id: ObjectId,
     face_index: usize,
     face: &CardFace,
-    offered_zone: Option<Zone>,
+    zone: Zone,
 ) -> Vec<rv1::LegalZoneCastAction> {
     let generation = eng
         .state
@@ -3657,7 +3683,7 @@ fn legal_zone_face_cast_actions(
         .get(&object_id)
         .copied()
         .unwrap_or(0);
-    let free_cast = matches!(offered_zone, Some(Zone::Graveyard | Zone::Exile));
+    let free_cast = eng.free_cast_offer_for(pid);
     let face_cast_permitted = eng.spell_cast_permitted(pid, face);
     let prototype_cast_permitted = !free_cast
         && face
@@ -3700,13 +3726,7 @@ fn legal_zone_face_cast_actions(
     let mut action = rv1::LegalZoneCastAction {
         alternative_costs: Vec::new(),
         base_cost_unpayable: false,
-        source_zone: match offered_zone {
-            Some(Zone::Graveyard) => rv1::CastSourceZone::Graveyard,
-            Some(Zone::Exile) => rv1::CastSourceZone::Exile,
-            Some(Zone::Command) => rv1::CastSourceZone::Command,
-            None => rv1::CastSourceZone::Library,
-            _ => unreachable!("free hand casts use hand actions"),
-        } as i32,
+        source_zone: cast_source_zone(zone) as i32,
         object_id,
         zone_change_generation: generation,
         card_name: face.name.clone(),
@@ -3719,7 +3739,7 @@ fn legal_zone_face_cast_actions(
         modes: vec![],
         cost: if free_cast {
             ManaCost::default().to_string()
-        } else if offered_zone == Some(Zone::Command) {
+        } else if zone == Zone::Command {
             eng.commander_cost(pid, object_id, face.mana_cost.clone())
                 .to_string()
         } else {
@@ -3856,7 +3876,7 @@ pub(super) fn legal_zone_land_actions(
             });
         }
     }
-    if !special && eng.can_play_lands_from_own_graveyard(pid) {
+    if !special && eng.may_play_graveyard_lands(pid) {
         let Some(player_index) = eng.state.player_idx(pid) else {
             return actions;
         };
@@ -3870,9 +3890,6 @@ pub(super) fn legal_zone_land_actions(
             let Some(definition) = eng.registry.get(&object.card_id) else {
                 continue;
             };
-            if !definition.matches_card_type_outside_stack(CardTypeFilter::Land) {
-                continue;
-            }
             let generation = eng
                 .state
                 .zone_change_generation
@@ -4271,13 +4288,7 @@ fn legal_free_zone_cast_actions(eng: &GameEngine, pid: PlayerId) -> Vec<rv1::Leg
         for (face_index, face) in definition.faces_iter().enumerate() {
             if eng.free_cast_face_allowed(pid, object.id, face_index) {
                 result.extend(legal_zone_face_cast_actions(
-                    eng,
-                    pid,
-                    index,
-                    object.id,
-                    face_index,
-                    face,
-                    Some(zone),
+                    eng, pid, index, object.id, face_index, face, zone,
                 ));
             }
         }

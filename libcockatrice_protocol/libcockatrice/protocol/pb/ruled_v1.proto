@@ -1192,7 +1192,7 @@ message LegalZoneCastAction {
   // Library casts: the permanent whose permission this offer uses. Two permissions for one spell
   // may differ in a once-each-turn limit or in what they add to it.
   string casting_permission_label = 23 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  // Library casts: the smallest X the permission accepts (a minimum mana value counts X).
+  // Library and graveyard casts: the smallest X the permission accepts (a minimum mana value counts X).
   uint32 min_x_value = 24 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // As in LegalHandAction.
   string typed_cost_reduction = 25 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];

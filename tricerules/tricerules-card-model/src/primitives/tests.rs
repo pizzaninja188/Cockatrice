@@ -27175,6 +27175,9 @@ fn plot_cohort_shapes_reject_their_near_misses() {
             fixed("LibraryTopPermission((cast_filter: Some(()), creature_spells_enter_with: Some((PlusOnePlusOne, 1))))"),
             fixed("LibraryTopPermission((cast_filter: Some(()), creature_spells_enter_with: Some((PlusOnePlusOne, 0))))"), "needs a positive count"),
         (
+            fixed("GraveyardPlayPermission((cast_filter: Some(()), play_lands: true))"),
+            fixed("GraveyardPlayPermission(())"), "must allow lands or spells"),
+        (
             fixed("SpecialActionGenericReduction(action: Plot, amount: 2)"),
             fixed("SpecialActionGenericReduction(action: Plot, amount: 0)"), "cost reduction must be positive"),
         (

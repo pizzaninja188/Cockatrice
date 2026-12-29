@@ -1465,6 +1465,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::GraveyardPlayPermission(permission) = ability {
+            permission
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::ControllerMaySpendManaAsThoughAnyTypeOnSpells { spell_filter } =
             ability
         {
@@ -7278,6 +7286,7 @@ mod maximum_hand_size_validation_tests {
             "SpellGenericReduction(casters: Controller, amount: 1)",
             "AdditionalTriggeredAbilityInstances(controllers: Controller, additional_count: 1)",
             "LibraryTopPermission((look_at_top: true))",
+            "GraveyardPlayPermission((play_lands: true))",
             "MaximumHandSize(players: Controller, maximum: Unlimited)",
         ] {
             validate_entry(&format!(

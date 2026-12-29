@@ -1863,7 +1863,7 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
 `SpellGenericReduction`, `SpecialActionGenericReduction`, `ActivatedAbilityGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
-`DoubleControllerDraws`, `ProhibitSpellCasts`, `AttackTax` (Dáin, Lord of the Iron Hills),
+`GraveyardPlayPermission`, `DoubleControllerDraws`, `ProhibitSpellCasts`, `AttackTax` (Dáin, Lord of the Iron Hills),
 `ControllerFirstEquipAlternativeCost`, `MayCastSelfAsThoughFlash` and
 `ControllerMayCastSpellsAsThoughFlash` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
@@ -3060,6 +3060,20 @@ explains missing cards/faces, absent or invalid fingerprints, expected/loaded ha
 invalid line or fragment spans. Identical warnings are emitted once per resolver, with a bounded cache.
 Intentional fallback with no Oracle line selection is silent. Use these diagnostics to repair
 metadata or the external card database; display text never determines legality.
+
+### Playing cards from your graveyard
+
+`GraveyardPlayPermission((...))` is a permanent's "you may play/cast ... from your graveyard" (CR 305.1,
+601.3b), read live like the library-top permission below. Costs, timing and the land limit stay ordinary.
+
+- `play_lands: true` plays lands (Crucible of Worlds), including a modal double-faced card's land face.
+- `cast_filter: Some((...))` casts matching spells, read as they would be cast; `Some(())` is any spell.
+- "Play cards" is both fields. "During your turn" is the wrapper `condition:
+  Some(ActivePlayer(players: Controller))` (Hades, Sorcerer of Eld).
+
+It has no once-each-turn limit. "Would be put into your graveyard from anywhere, exile it instead" is the
+separate `ExileInsteadOfGraveyard(FromAnywhere(graveyards: Controller))`; "a card or token" adds
+`include_tokens: true`. A card's own "you may cast this card" is `MayCastSelfFromGraveyard`.
 
 ### The top card of your library
 

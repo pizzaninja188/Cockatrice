@@ -835,10 +835,6 @@ impl GameEngine {
                             count: ability_count,
                         },
                     ) => effect_count == ability_count,
-                    (
-                        ContinuousEffectKind::PlayLandsFromOwnGraveyard,
-                        StaticAbilityDef::PlayLandsFromOwnGraveyard,
-                    ) => true,
                     _ => false,
                 });
             if !source_still_has_rule_ability {
@@ -881,13 +877,6 @@ impl GameEngine {
     pub(super) fn land_play_available(&self, pid: PlayerId) -> bool {
         self.state.active_player_id() == pid
             && self.state.lands_played_this_turn < self.land_plays_allowed_this_turn(pid)
-    }
-
-    pub(super) fn can_play_lands_from_own_graveyard(&self, pid: PlayerId) -> bool {
-        self.state.continuous_effects.iter().any(|effect| {
-            self.player_rule_effect_applies(effect, pid)
-                && effect.kind == ContinuousEffectKind::PlayLandsFromOwnGraveyard
-        })
     }
 
     /// CR 604.3 / 611.3: when a permanent with static anthem abilities enters the battlefield,
@@ -1688,15 +1677,9 @@ impl GameEngine {
                         None,
                     ));
                 }
-                StaticAbilityDef::PlayLandsFromOwnGraveyard => {
-                    self.state.continuous_effects.push(static_effect(
-                        AffectedScope::Player(controller),
-                        ContinuousEffectKind::PlayLandsFromOwnGraveyard,
-                        None,
-                    ));
-                }
-                // Read live from the permanent by `library_top`.
-                StaticAbilityDef::LibraryTopPermission(_) => {}
+                // Read live from the permanent by `play_permissions`.
+                StaticAbilityDef::LibraryTopPermission(_)
+                | StaticAbilityDef::GraveyardPlayPermission(_) => {}
                 StaticAbilityDef::DuplicantImprint { .. } => {}
                 StaticAbilityDef::BeginGameOnBattlefield(_) => {}
                 StaticAbilityDef::AsForetoldAlternativeCost

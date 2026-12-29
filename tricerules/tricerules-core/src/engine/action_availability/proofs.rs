@@ -165,7 +165,7 @@ fn static_output_bounded(ability: &StaticAbilityDef) -> bool {
         | S::LibraryTopPermission(_)
         | S::Madness { .. }
         | S::ExtraLandPlays { .. }
-        | S::PlayLandsFromOwnGraveyard
+        | S::GraveyardPlayPermission(_)
         | S::SpellGenericReduction { .. }
         | S::SpellManaReduction { .. }
         | S::SpecialActionGenericReduction { .. }

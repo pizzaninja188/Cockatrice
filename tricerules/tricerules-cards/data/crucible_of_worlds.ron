@@ -4,7 +4,7 @@
 // CR 305.1/611.3 (land-play permission from own graveyard) and 400.7. Both pinned 2018-07-13
 // rulings (no graveyard land-ability activations; ordinary land timing and one-land-per-turn
 // limit unchanged) are dispositioned in the family record. Copy of Icetill Explorer's
-// PlayLandsFromOwnGraveyard static with the printed {3} Artifact identity.
+// GraveyardPlayPermission static with the printed {3} Artifact identity.
 (
   id: "crucible_of_worlds",
   name: "Crucible of Worlds",
@@ -15,7 +15,7 @@
     (
       ability_id: "static_01",
       presentation: OracleLines([1]),
-      definition: PlayLandsFromOwnGraveyard,
+      definition: GraveyardPlayPermission((play_lands: true)),
     ),
   ],
 )

@@ -5203,9 +5203,10 @@ pub enum StaticAbilityDef {
     ExtraLandPlays {
         count: u32,
     },
-    /// CR 305.1 / 611.3: the controller may play lands from their own graveyard while this
-    /// permanent is on the battlefield. Icetill Explorer, Crucible of Worlds.
-    PlayLandsFromOwnGraveyard,
+    /// CR 305.1 / 601.3b: what this permanent's controller may play from their own graveyard.
+    /// Crucible of Worlds and Hades, Sorcerer of Eld differ only in these fields; "during your
+    /// turn" is the wrapper condition.
+    GraveyardPlayPermission(GraveyardPlayPermission),
     /// CR 611.3a / 702.1b: every card in the controller's graveyard matching `filter` has the
     /// keyword while this ability applies. Iroh, Grand Lotus grants flashback during your turn
     /// through the wrapper condition; Green Goblin grants mayhem to nonland cards.
@@ -5338,11 +5339,43 @@ impl LibraryTopPermission {
                 return Err("creature_spells_enter_with needs a positive count".into());
             }
         }
-        cast_filter
-            .as_ref()
-            .filter(|filter| **filter != ZoneCardFilter::default())
-            .map_or(Ok(()), ZoneCardFilter::validate)
+        validate_cast_filter(cast_filter.as_ref())
     }
+}
+
+/// The cards one static ability lets its controller play from their graveyard. Costs, timing and the
+/// land limit are the ordinary ones, and nothing here exiles the spell afterwards.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraveyardPlayPermission {
+    /// Cast a spell matching this filter from there. It reads the spell as it would be cast
+    /// (CR 601.3e), like [`LibraryTopPermission::cast_filter`]. An empty filter is any spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_filter: Option<ZoneCardFilter>,
+    /// Play a land from there, counted and timed as any land play. "Play cards" is this and an
+    /// empty `cast_filter`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub play_lands: bool,
+}
+
+impl GraveyardPlayPermission {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        let Self {
+            cast_filter,
+            play_lands,
+        } = self;
+        if cast_filter.is_none() && !play_lands {
+            return Err("graveyard permission must allow lands or spells".into());
+        }
+        validate_cast_filter(cast_filter.as_ref())
+    }
+}
+
+/// A casting permission's filter: the empty one accepts any spell.
+fn validate_cast_filter(filter: Option<&ZoneCardFilter>) -> Result<(), String> {
+    filter
+        .filter(|filter| **filter != ZoneCardFilter::default())
+        .map_or(Ok(()), ZoneCardFilter::validate)
 }
 
 /// The entering permanent that must have caused a triggered ability to trigger
@@ -5476,6 +5509,7 @@ impl StaticAbilityDef {
                 | Self::AttackTax { .. }
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
+                | Self::GraveyardPlayPermission { .. }
                 | Self::GrantGraveyardKeyword { .. }
                 | Self::MayCastSelfFromGraveyard
                 | Self::MayCastSelfAsThoughFlash

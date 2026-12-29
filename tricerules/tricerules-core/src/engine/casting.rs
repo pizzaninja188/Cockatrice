@@ -1368,9 +1368,12 @@ impl GameEngine {
                 {
                     return Err(EngineError::Illegal("card is not in your graveyard"));
                 }
-                // An ordinary cast needs the card's own permission, checked below with its face.
+                // An ordinary cast needs a permission, checked below against the spell it would be.
                 if !(cast_method.is_graveyard_keyword()
-                    || cast_method == SpellCastMethod::Normal
+                    || matches!(
+                        cast_method,
+                        SpellCastMethod::Normal | SpellCastMethod::Disguise
+                    )
                     || free_cast && cast_method == SpellCastMethod::WithoutManaCost)
                 {
                     return Err(EngineError::Illegal(
@@ -1590,12 +1593,24 @@ impl GameEngine {
         {
             return Err(EngineError::Illegal("face cannot be cast from hand"));
         }
-        if cast_method == SpellCastMethod::Normal
+        // CR 702.168a: a permission to cast the card covers casting it face down.
+        if matches!(source, rv1::cast_source::Location::GraveyardObjectId(_))
+            && (disguise
+                || cast_method == SpellCastMethod::Normal
+                    && def.face_available_from_hand(face_index))
+        {
+            self.graveyard_cast_min_x(
+                player,
+                oid,
+                &characteristic_face,
+                Some(x_value),
+                &self.graveyard_cast_filters(player),
+            )
+            .ok_or(EngineError::Illegal(
+                "this spell has no cast-from-graveyard permission",
+            ))?;
+        } else if cast_method == SpellCastMethod::Normal
             && matches!(source, rv1::cast_source::Location::GraveyardObjectId(_))
-            && !self
-                .graveyard_cast_offers(oid, def, face_index)
-                .iter()
-                .any(|offer| offer.method == SpellCastMethod::Normal)
         {
             return Err(EngineError::Illegal(
                 "graveyard casts require an alternative cast method",
@@ -5029,20 +5044,17 @@ impl GameEngine {
             .location
             .as_ref()
             .ok_or(EngineError::Illegal("missing land source"))?;
-        let (oid, require_graveyard_land_card) = match location {
+        let oid = match location {
             rv1::land_source::Location::HandIndex(hand_index) => {
                 if special {
                     return Err(EngineError::Illegal(
                         "resolution-time land play must use the selected exile object",
                     ));
                 }
-                (
-                    *self.state.players[idx]
-                        .hand
-                        .get(*hand_index as usize)
-                        .ok_or(EngineError::Illegal("bad hand index"))?,
-                    false,
-                )
+                *self.state.players[idx]
+                    .hand
+                    .get(*hand_index as usize)
+                    .ok_or(EngineError::Illegal("bad hand index"))?
             }
             rv1::land_source::Location::ExileObjectId(object_id) => {
                 let object = self
@@ -5077,7 +5089,7 @@ impl GameEngine {
                 if object.zone != Zone::Exile || !permitted {
                     return Err(EngineError::Illegal("illegal land play from exile"));
                 }
-                (*object_id, false)
+                *object_id
             }
             rv1::land_source::Location::GraveyardObjectId(object_id) => {
                 if special {
@@ -5102,11 +5114,11 @@ impl GameEngine {
                 if object.zone != Zone::Graveyard
                     || object.owner != player
                     || !self.state.players[idx].graveyard.contains(object_id)
-                    || !self.can_play_lands_from_own_graveyard(player)
+                    || !self.may_play_graveyard_lands(player)
                 {
                     return Err(EngineError::Illegal("illegal land play from graveyard"));
                 }
-                (*object_id, true)
+                *object_id
             }
             rv1::land_source::Location::LibraryObjectId(object_id) => {
                 if special {
@@ -5135,7 +5147,7 @@ impl GameEngine {
                 {
                     return Err(EngineError::Illegal("illegal land play from library"));
                 }
-                (*object_id, false)
+                *object_id
             }
         };
         let card_id = self.state.objects.get(&oid).unwrap().card_id.clone();
@@ -5143,10 +5155,6 @@ impl GameEngine {
             .registry
             .get(&card_id)
             .ok_or_else(|| EngineError::MissingCard(card_id.clone()))?;
-        if require_graveyard_land_card && !def.matches_card_type_outside_stack(CardTypeFilter::Land)
-        {
-            return Err(EngineError::Illegal("not a land card in graveyard"));
-        }
         // CR 712: public-zone land plays use the same face-choice rule as hand land plays.
         let face = def
             .face(face_index)
@@ -5280,7 +5288,7 @@ impl GameEngine {
 }
 
 #[cfg(test)]
-mod cast_snapshot_tests {
+pub(super) mod cast_snapshot_tests {
     use super::*;
 
     #[test]
@@ -6058,7 +6066,7 @@ mod cast_snapshot_tests {
         assert_eq!(e.state.players[0].mana_pool.unrestricted().colorless, 0);
     }
 
-    fn engine_with_extra(spell_fields: &str, extra: &[&str]) -> GameEngine {
+    pub(in crate::engine) fn engine_with_extra(spell_fields: &str, extra: &[&str]) -> GameEngine {
         let spell = format!(
             r#"(id: "snapshot_spell", name: "Snapshot Spell", face_id: "snapshot_spell", mana_cost: "{{B}}", types: ["Instant"], {spell_fields})"#
         );
@@ -6723,7 +6731,12 @@ mod cast_snapshot_tests {
         );
     }
 
-    fn add(e: &mut GameEngine, player: usize, card: &str, zone: Zone) -> ObjectId {
+    pub(in crate::engine) fn add(
+        e: &mut GameEngine,
+        player: usize,
+        card: &str,
+        zone: Zone,
+    ) -> ObjectId {
         let id = e.state.next_object_id;
         e.state.next_object_id += 1;
         let owner = e.state.players[player].id;

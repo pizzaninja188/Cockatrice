@@ -17,6 +17,6 @@
   ],
   static_abilities: [
     (ability_id: "static_01", presentation: OracleLines([1]), definition: ExtraLandPlays(count: 1)),
-    (ability_id: "static_02", presentation: OracleLines([2]), definition: PlayLandsFromOwnGraveyard),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: GraveyardPlayPermission((play_lands: true))),
   ],
 )
