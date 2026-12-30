@@ -172,6 +172,16 @@ pub(super) fn execute_effect(
         SpellEffectKind::ShuffleGraveyardIntoLibrary => {
             hand_graveyard_shuffle::shuffle_graveyard(cx)?
         }
+        SpellEffectKind::LoseGame => {
+            let controller = cx.controller;
+            if let Some(index) = cx.engine.state.player_idx(controller) {
+                cx.engine.state.players[index].has_lost = true;
+                cx.engine.state.instructed_loss = true;
+            }
+            cx.events
+                .push(ev_log(format!("P{controller} loses the game.")));
+            EffectOutcome::Continue
+        }
         SpellEffectKind::NoMaximumHandSizeForRestOfGame => {
             let controller = cx.controller;
             let state = &mut cx.engine.state;

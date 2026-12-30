@@ -431,6 +431,9 @@ pub(super) fn spell_cast_matches(
             .max_mana_value
             .is_none_or(|max| fact.mana_value <= max)
         && filter
+            .mana_value_parity
+            .is_none_or(|parity| parity.matches(fact.mana_value))
+        && filter
             .origin
             .is_none_or(|origin| cast_origin_matches(origin, fact.origin))
         && filter.any_of.as_ref().is_none_or(|branches| {

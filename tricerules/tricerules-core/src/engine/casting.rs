@@ -61,6 +61,8 @@ pub(super) struct AnnouncedAbilityActivation {
     targets: Vec<rv1::TargetRef>,
     stack_targets: Vec<StackTarget>,
     chosen_modes: Vec<ChosenMode>,
+    /// Where the chosen mode is remembered once the activation is committed.
+    mode_memory: Option<crate::state::ModeMemoryKey>,
     reserved_virtual_id: ObjectId,
     crime_events: Vec<GameEvent>,
     /// Recorded in turn history once the activation is committed.
@@ -2887,6 +2889,7 @@ impl GameEngine {
         &self,
         player: PlayerId,
         target_source: &TargetSourceIdentity,
+        occurrence: &ActivatedAbilityOccurrence,
         modal: &ModalDef,
         command: &rv1::ActivateAbility,
     ) -> Result<(Vec<rv1::TargetRef>, Vec<ChosenMode>), EngineError> {
@@ -2897,6 +2900,7 @@ impl GameEngine {
         }
         let ordered =
             ModeAllowance::printed(modal).order_selection(modal, &command.selected_modes)?;
+        let memory = self.activation_mode_memory(target_source.object_id(), occurrence, modal);
         let mut public_targets = Vec::new();
         let mut captured_modes = Vec::with_capacity(ordered.len());
         for selection in ordered {
@@ -2904,6 +2908,9 @@ impl GameEngine {
                 .modes
                 .get(selection.mode_index as usize)
                 .ok_or(EngineError::Illegal("bad activated ability mode index"))?;
+            if self.mode_was_chosen(memory.as_ref(), &mode.mode_id) {
+                return Err(super::modal_choice::MODE_ALREADY_CHOSEN);
+            }
             validate_modal_permanent_target_generations(self, &selection.targets)?;
             validate_ability_targets_with_context_and_program(
                 self,
@@ -3172,7 +3179,13 @@ impl GameEngine {
             TargetSourceIdentity::captured_for_ability(permanent_id, source_zone_change, &ability);
         let program = self.program_for_activation_occurrence(&effective.occurrence);
         let (activation_targets, chosen_modes) = if let Some(modal) = ability.modal.as_ref() {
-            self.validate_and_capture_modal_activation(player, &target_source, modal, command)?
+            self.validate_and_capture_modal_activation(
+                player,
+                &target_source,
+                &effective.occurrence,
+                modal,
+                command,
+            )?
         } else {
             if !selected_modes.is_empty() {
                 return Err(EngineError::Illegal(
@@ -3539,6 +3552,9 @@ impl GameEngine {
             targets: Vec::new(),
             stack_targets: Vec::new(),
             chosen_modes: Vec::new(),
+            mode_memory: ability.modal.as_ref().and_then(|modal| {
+                self.activation_mode_memory(permanent_id, &effective.occurrence, modal)
+            }),
             reserved_virtual_id: self.state.next_object_id,
             crime_events: Vec::new(),
             target_events: Vec::new(),
@@ -3671,6 +3687,7 @@ impl GameEngine {
             targets,
             stack_targets,
             chosen_modes,
+            mode_memory,
             reserved_virtual_id,
             crime_events,
             target_events,
@@ -3723,6 +3740,7 @@ impl GameEngine {
             .expect("announced activated modes remain in their captured definition");
         self.state.undoable_mana_abilities.clear();
         self.record_limited_activations(activation_uses.clone());
+        self.remember_chosen_modes(mode_memory, &chosen_modes);
         if let Some(LoyaltyActivationAuthorization::ChainVeil {
             permission_id,
             walker,
@@ -4118,6 +4136,20 @@ impl GameEngine {
         }
         if !self.activation_limit_allows(permanent_id, ability_index, ability) {
             return false;
+        }
+        if let Some(modal) = ability
+            .modal
+            .as_ref()
+            .filter(|modal| modal.unchosen_modes.is_some())
+        {
+            if !self
+                .activated_ability_occurrence(permanent_id, ability_index, ability)
+                .is_some_and(|occurrence| {
+                    self.activation_has_unchosen_mode(permanent_id, &occurrence, modal)
+                })
+            {
+                return false;
+            }
         }
         if self
             .check_source_tap_state_costs(permanent_id, &ability.costs)

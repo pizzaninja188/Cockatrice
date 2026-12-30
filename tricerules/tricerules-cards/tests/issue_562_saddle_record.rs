@@ -177,7 +177,7 @@ fn issue_562_end_of_combat_and_exile_cohort_programs_are_closed() {
     );
     reject(
         &attack_program(&blink.replace("[Source, PreviousEffectObjects]", "[Source]")),
-        "ExilePermanents requires",
+        "does not accept an input result",
     );
     // Only an `ExilePermanents` result can be returned this way.
     reject(

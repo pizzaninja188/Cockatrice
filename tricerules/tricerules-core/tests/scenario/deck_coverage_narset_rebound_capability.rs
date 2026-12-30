@@ -1581,7 +1581,7 @@ fn narset_phase_b_model_admits_only_the_flat_captured_spell_grant_profile() {
         mode_limit: None,
         mode_budget: None,
         repeatable_modes: false,
-        trigger_mode_selection_restriction: None,
+        unchosen_modes: None,
         modes: vec![ModeDef {
             mode_id: tricerules_card_model::ModeId::new("grant_rebound")
                 .expect("valid fixture mode id"),
@@ -4971,7 +4971,7 @@ fn narset_phase_c2_model_keeps_rebound_grants_and_executor_closed() {
         mode_limit: None,
         mode_budget: None,
         repeatable_modes: false,
-        trigger_mode_selection_restriction: None,
+        unchosen_modes: None,
         modes: vec![ModeDef {
             mode_id: ModeId::new("emblem_01").expect("valid stable model mode ID"),
             presentation: AbilityPresentation::Fallback,

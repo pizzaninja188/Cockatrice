@@ -76,6 +76,7 @@ mod boompile;
 mod chosen_tap_tests;
 #[cfg(test)]
 mod chosen_untap_tests;
+mod cohort_return;
 mod connive;
 mod damage;
 mod destruction;

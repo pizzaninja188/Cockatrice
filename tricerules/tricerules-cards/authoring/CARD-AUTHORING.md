@@ -1297,6 +1297,9 @@ chosen permanents in one event, skipping any that already left. Bind its `Exiled
 to `ReturnExiledCohort(controller: Owner)` for "then return those cards to the battlefield under
 their owner's control" (Fortune, Loyal Steed). Only the exact exiled cards return, all at once; a
 token never does (CR 111.8). A single exile still uses `Exile` and `ReturnTriggeredCard`.
+`controller: OpponentOfYourChoice` returns them "under an opponent's control": with several opponents
+the ability's controller chooses one as the cards return. `ExilePermanents(subjects: [Source])` alone
+is "exile [this permanent], then return" it that way (Zuko, Conflicted).
 
 "At end of combat, ..." inside an ability is `CreateDelayedTrigger(subject: None, ability: (trigger:
 AtEndOfCombat, program: ..))` (Fortune, Loyal Steed; CR 511.2, 603.7). The child Program captures
@@ -2846,7 +2849,7 @@ and a multiplied power (Sulu, Heroic Helmsman) are not supported yet.
 
 Spell "As this permanent enters, choose a [quality]" as the static ability
 `AsEntersChoose(quality: Color, link_id: "chosen_color")` (CR 614.12a, 607.2d). `quality` is
-`Opponent`, `CreatureType` or `Color`. The would-be controller chooses before the permanent enters.
+`Opponent`, `CreatureType`, `Color` or `ManaValueParity` ("choose odd or even"). The would-be controller chooses before the permanent enters.
 Write "enters tapped" on the same line as a separate `EntersTapped(affected: Self_)`. The choice asks
 no replacement-order question, because it commutes with every other entry replacement.
 
@@ -2857,7 +2860,8 @@ the ordinary ability around it:
 - the `matching` filter of `AnthemPt` or `AnthemKeyword`: "Creatures you control of the chosen type
   get +1/+1" (Patchwork Banner; Heraldic Banner for a color);
 - the filter of `WheneverPlayerCastsSpell`: "Whenever you cast a spell of the chosen color" (Diamond
-  Mare), or of the chosen type;
+  Mare), of the chosen type, or with "mana value of the chosen quality" (Gollum, Riddle Master). A
+  printed "odd" or "even" is the filter's `mana_value_parity`;
 - the filter of `WheneverPermanentEntersBattlefield`, for a creature type only (Molten Echoes).
 
 Three readers name the link directly because no filter expresses them:
@@ -3421,6 +3425,18 @@ ability is put on the stack:
 
 `mode_budget` and `repeatable_modes` belong to modal spells only. An activated modal ability has none
 of the three.
+
+"Choose one that hasn't been chosen" is `unchosen_modes` on the `modal` of a triggered or activated
+ability that chooses exactly one mode: `Some(ThisTurn)` when the text says "this turn" (Monument to
+Endurance), otherwise `Some(ThisObject)` (Demonic Pact, Three Bowls of Porridge). A mode counts as
+chosen once the ability is on the stack, even if it is then countered. Each ability of each object has
+its own memory: a control change keeps it, and a new object (CR 400.7) or a new copy effect starts
+without one. With no mode left a trigger is removed (CR 603.3c) and an activated ability can't be
+activated. An instruction printed beside the choice, such as "and you lose 2 life", is the first
+instruction of every mode (Zuko, Conflicted).
+
+`LoseGame` is "you lose the game" (CR 104.3e) for the ability's controller. Use it last in an ordinary
+effect list; Programs reject it.
 
 ```ron
 modal_spell: (

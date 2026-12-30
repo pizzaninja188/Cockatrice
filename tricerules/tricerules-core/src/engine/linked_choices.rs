@@ -5,7 +5,7 @@
 use super::*;
 use crate::state::{LinkedChoiceKey, LinkedChoiceOccurrence};
 use std::borrow::Cow;
-use tricerules_card_model::{AbilityLinkId, Color};
+use tricerules_card_model::{primitives::Parity, AbilityLinkId, Color};
 
 impl LinkedChoiceValue {
     /// The bare public name of the value: a player, a creature type or a color.
@@ -14,6 +14,7 @@ impl LinkedChoiceValue {
             Self::Opponent(player) => format!("P{player}"),
             Self::CreatureType(creature_type) => creature_type.clone(),
             Self::Color(color) => color.label().to_owned(),
+            Self::ManaValueParity(parity) => parity.label().to_owned(),
         }
     }
 
@@ -22,6 +23,7 @@ impl LinkedChoiceValue {
             Self::Opponent(_) => "opponent",
             Self::CreatureType(_) => "creature type",
             Self::Color(_) => "color",
+            Self::ManaValueParity(_) => "mana value",
         };
         format!("Chosen {quality}: {}", self.label())
     }
@@ -29,9 +31,18 @@ impl LinkedChoiceValue {
     pub(super) fn color(&self) -> Option<Color> {
         match self {
             Self::Color(color) => Some(*color),
-            Self::Opponent(_) | Self::CreatureType(_) => None,
+            Self::Opponent(_) | Self::CreatureType(_) | Self::ManaValueParity(_) => None,
         }
     }
+}
+
+/// The registry rejects a chosen parity beside a printed one.
+fn require_parity(parity: &mut Option<Parity>, value: &LinkedChoiceValue) -> bool {
+    let (LinkedChoiceValue::ManaValueParity(chosen), None) = (value, *parity) else {
+        return false;
+    };
+    *parity = Some(*chosen);
+    true
 }
 
 /// CR 607.5a: abilities acquired by a copy effect are a different occurrence of the pair.
@@ -114,6 +125,9 @@ linked_choice_filter!(SpellCastFilter, |filter, value| require_color(
     value
 ) || require_creature_type(
     &mut filter.required_subtypes,
+    value
+) || require_parity(
+    &mut filter.mana_value_parity,
     value
 ));
 linked_choice_filter!(PermanentEventFilter, |filter, value| {

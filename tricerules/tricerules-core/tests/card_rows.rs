@@ -133,6 +133,9 @@ struct Activate {
     /// Creatures tapped together for the first printed cost (saddle, crew).
     #[serde(default)]
     tap: Vec<String>,
+    /// The modes of a modal ability, each with its targets.
+    #[serde(default)]
+    modes: Vec<(u32, Vec<Target>)>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -299,6 +302,26 @@ impl Run {
 
     fn targets(&self, targets: &[Target]) -> Vec<TargetRef> {
         targets.iter().map(|target| self.target(target)).collect()
+    }
+
+    fn selected_modes(&self, modes: &[(u32, Vec<Target>)]) -> Vec<SelectedSpellMode> {
+        // A modal activated ability names the exact permanent.
+        let exact = |target: TargetRef| {
+            let object = self.engine.state.objects.get(&target.object_id);
+            let permanent = target.kind == TargetRefKind::Unspecified as i32
+                && object.is_some_and(|object| object.zone == Zone::Battlefield);
+            TargetRef {
+                expected_zone_change_generation: permanent
+                    .then(|| self.reference(target.object_id).zone_change_generation)
+                    .or(target.expected_zone_change_generation),
+                ..target
+            }
+        };
+        let mode = |(mode_index, targets): &(u32, Vec<Target>)| SelectedSpellMode {
+            mode_index: *mode_index,
+            targets: self.targets(targets).into_iter().map(exact).collect(),
+        };
+        modes.iter().map(mode).collect()
     }
 
     fn reference(&self, object_id: u32) -> CostObjectRef {
@@ -518,6 +541,7 @@ impl Run {
                         _ => AbilitySourceZone::Battlefield,
                     } as i32;
                     ability.x_value = activate.x;
+                    ability.selected_modes = self.selected_modes(&activate.modes);
                     let costs = activate.costs.iter();
                     ability.cost_selections = costs
                         .map(|(index, name)| {
@@ -620,12 +644,8 @@ impl Run {
                 (self.actor(), choose_trigger_targets(self.targets(targets)))
             }
             Step::TriggerModes(modes) => {
-                let mode = |(mode_index, targets): &(u32, Vec<Target>)| SelectedSpellMode {
-                    mode_index: *mode_index,
-                    targets: self.targets(targets),
-                };
                 let choice = ChooseTriggerTarget {
-                    selected_modes: modes.iter().map(mode).collect(),
+                    selected_modes: self.selected_modes(modes),
                     ..Default::default()
                 };
                 let cmd = Some(Cmd::ChooseTriggerTarget(choice));
@@ -748,10 +768,12 @@ impl Run {
                 }
                 let (player, command) = self.command(step);
                 semantic::accepted(&mut self.engine, player, &command);
+                answer_trigger_order_in_engine_order(&mut self.engine);
             }
             _ => {
                 let (player, command) = self.command(step);
                 semantic::accepted(&mut self.engine, player, &command);
+                answer_trigger_order_in_engine_order(&mut self.engine);
             }
         }
     }

@@ -818,7 +818,11 @@ fn ability_payable(
                             ..Default::default()
                         };
                         let Ok((targets, _)) = engine.validate_and_capture_modal_activation(
-                            player, &source, modal, &command,
+                            player,
+                            &source,
+                            &effective.occurrence,
+                            modal,
+                            &command,
                         ) else {
                             continue;
                         };

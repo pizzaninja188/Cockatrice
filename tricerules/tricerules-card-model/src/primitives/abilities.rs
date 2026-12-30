@@ -667,9 +667,6 @@ impl ActivatedAbilityDef {
         if modal.all_modes_cast_cost.is_some() {
             return Err("activated ability modes cannot use all-modes cast costs".into());
         }
-        if modal.trigger_mode_selection_restriction.is_some() {
-            return Err("trigger mode selection restrictions require a triggered ability".into());
-        }
         for mode in &modal.modes {
             if mode.effects.iter().any(|effect| {
                 effect.contains_copy_with_mana_value_x()
@@ -2616,9 +2613,12 @@ pub struct SpellCastFilter {
     pub min_mana_value: Option<u32>,
     #[serde(default)]
     pub max_mana_value: Option<u32>,
+    /// The spell's mana value is odd or even. Gollum, Riddle Master binds the one it chose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mana_value_parity: Option<super::Parity>,
     #[serde(default)]
     pub origin: Option<SpellCastOrigin>,
-    /// CR 607.2d: the spell must have the quality (color or creature type) chosen by this
+    /// CR 607.2d: the spell must have the quality (color, creature type or parity) chosen by this
     /// source's linked [`StaticAbilityDef::AsEntersChoose`] ability: Diamond Mare's "a spell of
     /// the chosen color", Chronicle of Victory's "of the chosen type". The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
@@ -3378,7 +3378,10 @@ impl TriggeredAbilityDef {
             });
         if !has_target
             && self.trigger.may_trigger_from_mana_ability_tap()
-            && effects.iter().any(|effect| effect.could_add_mana_to_pool())
+            && (effects.iter().any(|effect| effect.could_add_mana_to_pool())
+                || self.program.as_ref().is_some_and(|program| {
+                    program_performs_any(program, &SpellEffectKind::could_add_mana_to_pool)
+                }))
         {
             return Err(
                 "targetless triggered mana abilities from mana-ability tap events require CR 605.4a immediate resolution"
@@ -5973,7 +5976,7 @@ mod activated_x_exile_all_owner_tests {
             mode_limit: None,
             mode_budget: None,
             repeatable_modes: false,
-            trigger_mode_selection_restriction: None,
+            unchosen_modes: None,
             modes: vec![
                 mode("exile", vec![effect]),
                 mode("proliferate", vec![SpellEffectKind::Proliferate]),

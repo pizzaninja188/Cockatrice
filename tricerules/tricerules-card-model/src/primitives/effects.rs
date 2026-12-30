@@ -2851,7 +2851,7 @@ pub enum SpellEffectKind {
     /// incarnation in exile (CR 400.7). A token never returns (CR 111.8).
     ReturnExiledCohort {
         #[serde(default)]
-        controller: ReturnController,
+        controller: CohortReturnController,
     },
     /// CR 400.3 / 701.24: move every current permanent-valued subject into its owner's library,
     /// then shuffle each affected library once. Subjects share one simultaneous departure
@@ -3603,6 +3603,9 @@ pub enum SpellEffectKind {
     ShuffleGraveyardIntoLibrary,
     /// "You have no maximum hand size for the rest of the game" (Spirit Water Revival).
     NoMaximumHandSizeForRestOfGame,
+    /// CR 104.3e: "you lose the game" (Demonic Pact, Pact of Negation). The ability's controller loses
+    /// as this instruction is followed, so it is the last one of its list.
+    LoseGame,
     ShuffleHandAndGraveyardIntoLibrary {
         who: PlayerRecipient,
         #[serde(default, skip_serializing_if = "is_false")]
@@ -6400,6 +6403,7 @@ impl SpellEffectKind {
             | SpellEffectKind::ShuffleHandAndGraveyardIntoLibrary { .. }
             | SpellEffectKind::ShuffleGraveyardIntoLibrary
             | SpellEffectKind::NoMaximumHandSizeForRestOfGame
+            | SpellEffectKind::LoseGame
             | SpellEffectKind::ChoosePermanents { .. }
             | SpellEffectKind::ChooseProliferatedPermanents
             | SpellEffectKind::SelectHandCards { .. }
@@ -6823,6 +6827,13 @@ impl SpellEffectKind {
     }
 
     fn validate_list_shape(effects: &[SpellEffectKind]) -> Result<(), String> {
+        // CR 104.3e: a player who has lost follows no further instruction.
+        if effects
+            .split_last()
+            .is_some_and(|(_, earlier)| earlier.contains(&Self::LoseGame))
+        {
+            return Err("LoseGame must be the last instruction of its list".into());
+        }
         if effects
             .iter()
             .any(Self::contains_delayed_planeswalker_phase_out)
@@ -8576,16 +8587,20 @@ impl SpellEffectKind {
                 }
             }
         }
+        if *self == SpellEffectKind::LoseGame && context != EffectContext::Ability {
+            return Err("LoseGame is supported only on an ability".into());
+        }
         if let SpellEffectKind::ExilePermanents { subjects } = self {
             let supported = match subjects.as_slice() {
-                [EffectSubject::PreviousEffectObjects]
+                [EffectSubject::Source]
+                | [EffectSubject::PreviousEffectObjects]
                 | [EffectSubject::Source, EffectSubject::PreviousEffectObjects] => true,
                 [EffectSubject::Chosen(target)] => target.is_permanent_only(),
                 _ => false,
             };
             if context != EffectContext::Ability || !supported {
                 return Err(
-                    "ExilePermanents requires an ability and either chosen permanents or PreviousEffectObjects, optionally after Source"
+                    "ExilePermanents requires an ability and either chosen permanents, Source, PreviousEffectObjects, or Source before PreviousEffectObjects"
                         .into(),
                 );
             }
@@ -11378,6 +11393,17 @@ pub enum ReturnController {
     #[default]
     Owner,
     AbilityController,
+}
+
+/// Who controls the cards [`SpellEffectKind::ReturnExiledCohort`] returns. Separate from
+/// [`ReturnController`] because only that instruction can wait for a choice of player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum CohortReturnController {
+    #[default]
+    Owner,
+    /// "under an opponent's control" (Zuko, Conflicted): the ability's controller chooses one
+    /// opponent as the cards return. The opponent isn't a target.
+    OpponentOfYourChoice,
 }
 
 /// Event-bound returns used by Enduring Curiosity (battlefield), Spine of Ish Sah and Rancor (hand).

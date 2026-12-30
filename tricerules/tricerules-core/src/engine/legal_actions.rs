@@ -147,6 +147,7 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                                 ability_text.clone(),
                             )
                         });
+                        let memory = eng.activation_mode_memory(poid, &effective.occurrence, modal);
                         let modes = modal
                             .modes
                             .iter()
@@ -178,8 +179,10 @@ pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
                                 rv1::LegalSpellMode {
                                     mode_index: mode_index as u32,
                                     label: label.clone(),
-                                    selectable: !needs_target
-                                        || spell_target_groups_are_selectable(&targets),
+                                    selectable: !eng
+                                        .mode_was_chosen(memory.as_ref(), &mode.mode_id)
+                                        && (!needs_target
+                                            || spell_target_groups_are_selectable(&targets)),
                                     needs_target,
                                     targets: Some(targets),
                                     presentation: parent_presentation.as_ref().map(|parent| {

@@ -5280,14 +5280,11 @@ fn activated_modal_shape_rejects_unsupported_owners_and_cost_contexts() {
     linked_mode_cost.modal.as_mut().unwrap().modes[0].linked_cast_cost = Some(cost_ref);
     assert!(linked_mode_cost.validate_shape().is_err());
 
-    let mut trigger_restriction = valid.clone();
-    trigger_restriction
-        .modal
-        .as_mut()
-        .unwrap()
-        .trigger_mode_selection_restriction =
-        Some(crate::TriggerModeSelectionRestriction::OnlyModesNotChosenEarlierThisTurn);
-    assert!(trigger_restriction.validate_shape().is_err());
+    let mut unchosen_modes = valid.clone();
+    unchosen_modes.modal.as_mut().unwrap().unchosen_modes = Some(crate::ModeMemory::ThisObject);
+    unchosen_modes
+        .validate_shape()
+        .expect("an activated ability may remember its chosen modes");
 
     let chosen_opponent_targeting: crate::primitives::TargetingDef = ron::from_str(
         r#"(groups: [(min: 1, max: 1, prompt: "Choose target", effect_indices: [], chooser: ChosenOpponent)])"#,
@@ -27647,4 +27644,62 @@ fn earthbend_cohort_vocabulary_rejects_what_the_engine_cannot_run() {
     assert_eq!(lesson.validate_trigger_condition(), Ok(()));
     lesson.validate_live().unwrap_err();
     spell("").validate_trigger_condition().unwrap_err();
+}
+
+/// "Choose one that hasn't been chosen" (Demonic Pact), and the last instruction of its last mode.
+#[test]
+fn unchosen_modes_and_losing_the_game_accept_only_the_forms_the_engine_runs() {
+    let admitted = |source: &str| crate::CardRegistry::from_chunks_and_tokens(&[source], &[]);
+    let modal = r#"(min_modes: 1, max_modes: 1, unchosen_modes: Some(ThisObject), modes: [
+        (mode_id: "draw", presentation: Fallback, effects: [Draw(count: 1)]),
+        (mode_id: "lose", presentation: Fallback, effects: [GainLife(amount: 1), LoseGame])])"#;
+    let accepted = format!(
+        r#"(id: "f", name: "F", face_id: "f", types: ["Enchantment"], triggered_abilities: [
+        (ability_id: "upkeep", presentation: Fallback, trigger: AtBeginningOfUpkeep(player: Controller),
+        modal: Some({modal}))])"#
+    );
+    admitted(&accepted).unwrap();
+    for (from, to) in [
+        ("max_modes: 1", "max_modes: 2"),
+        ("min_modes: 1", "min_modes: 0"),
+        ("min_modes: 1", "mode_limit: Some(Fixed(1)), min_modes: 1"),
+        (
+            "GainLife(amount: 1), LoseGame",
+            "LoseGame, GainLife(amount: 1)",
+        ),
+        (
+            "effects: [Draw(count: 1)]",
+            r#"program: Some((body: (steps: [(id: "lose", kind: Perform(LoseGame))])))"#,
+        ),
+    ] {
+        let changed = accepted.replacen(from, to, 1);
+        assert_ne!(changed, accepted);
+        assert!(admitted(&changed).is_err(), "{to}");
+    }
+    let spell = format!(
+        r#"(id: "f", name: "F", face_id: "f", mana_cost: "{{B}}", types: ["Sorcery"], modal_spell: {modal})"#
+    );
+    assert!(admitted(&spell).is_err());
+    let spell = spell.replace("unchosen_modes: Some(ThisObject), ", "");
+    assert!(
+        admitted(&spell).is_err(),
+        "only an ability can say you lose"
+    );
+    admitted(&spell.replace(", LoseGame", "")).unwrap();
+}
+
+/// CR 605.4a: a mana trigger on tapping resolves at once, however its body is authored.
+#[test]
+fn a_program_that_adds_mana_is_rejected_on_a_tap_trigger() {
+    let card = |trigger: &str| {
+        let card = format!(
+            r#"(id: "f", name: "F", face_id: "f", types: ["Artifact"], triggered_abilities: [
+            (ability_id: "mana", presentation: Fallback, trigger: {trigger}, program: Some((body: (steps: [
+            (id: "add", kind: Perform(AddMana(amount: (r: 1), retention: EndOfStep)))]))))])"#
+        );
+        crate::CardRegistry::from_chunks_and_tokens(&[&card], &[]).map_err(|e| e.to_string())
+    };
+    card("AtBeginningOfUpkeep(player: Controller)").unwrap();
+    let error = card("WheneverSelfBecomesTapped").unwrap_err();
+    assert!(error.contains("605.4a"), "{error}");
 }

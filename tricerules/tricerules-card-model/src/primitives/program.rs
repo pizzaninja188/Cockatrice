@@ -6384,9 +6384,12 @@ fn compile_operation(
                 }
                 Ok(Vec::new())
             }
-            SpellEffectKind::ExilePermanents { .. } => {
-                dependency
-                    .require(&|actual| matches!(actual, ResultType::PermanentSelection { .. }))?;
+            SpellEffectKind::ExilePermanents { subjects } => {
+                if subjects.contains(&super::EffectSubject::PreviousEffectObjects) {
+                    dependency.require(&|actual| {
+                        matches!(actual, ResultType::PermanentSelection { .. })
+                    })?;
+                }
                 effect.validate(context)?;
                 Ok(vec![ResultType::ExiledCohort])
             }
@@ -7156,6 +7159,11 @@ fn compile_operation(
                 Ok(Vec::new())
             }
             SpellEffectKind::GrantKeywordsAllPermanents { .. } => {
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            // Zuko, Conflicted: one mode adds {R} after its controller loses 2 life.
+            SpellEffectKind::AddMana { .. } => {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }

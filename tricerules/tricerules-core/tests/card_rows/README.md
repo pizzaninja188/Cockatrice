@@ -49,7 +49,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
   Cast a permanent whose static ability counts things too: a placed one starts counting only once it has entered properly.
 - **Play:** `Cast(card, player, mana, x, face, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
-  targets, x, costs, tap)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseName`, `ChooseBranch`, `Decline`, `Pay`,
+  targets, x, costs, tap, modes)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseName`, `ChooseBranch`, `Decline`, `Pay`,
   `TriggerTargets`, `TriggerModes([(0, []), (1, [Player(1)])])`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
   `Cast` adds the printed mana cost unless `mana` says otherwise. `face: 1` casts an Omen or Adventure face. Modes carry their own targets:
   `modes: [(0, [Player(1)]), (2, [])]`. `costs: [(0, 0, ["treasure"])]` chooses option 0 of cost
@@ -61,6 +61,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   or with that hand card (discard) or graveyard card (exile), and naming the source itself removes its counters;
   a source in a graveyard or hand uses its ability there (cycling). `tap: ["a", "b"]` taps those
   creatures together for the first printed cost (saddle, crew).
+  `modes` chooses the modes of a modal activated ability, as on `Cast`.
   `discard: ["shock"]` pays a printed "discard a card". `Pay("{1}")` adds that mana and pays the
   mana cost a resolving ability offers, after `ChooseBranch` where it asks first; for an offered {X} it pays exactly that much,
   `Pay("{0}")` for an X of 0.

@@ -1476,6 +1476,7 @@ impl GameEngine {
         self.refresh_each_opponent_scry_departure(events)?;
         self.refresh_library_partition_departure(events)?;
         self.refresh_chosen_counter_addition_departure(events)?;
+        self.refresh_cohort_return_controller_departure(events)?;
         self.refresh_proliferate_replacement_departure(events)?;
         self.refresh_proliferate_departure(events)?;
         self.refresh_counter_placement_departure(events)?;
@@ -1575,6 +1576,35 @@ impl GameEngine {
         };
     }
 
+    /// The outcome once every loss so far is counted, without checking state-based actions.
+    fn settle_outcome_from_losses(&mut self) {
+        let still_in: Vec<_> = self
+            .state
+            .players
+            .iter()
+            .filter(|player| !player.has_lost)
+            .map(|player| player.id)
+            .collect();
+        self.state.outcome = match still_in.as_slice() {
+            [] => Some(crate::state::GameOutcome::Draw),
+            [winner] => Some(crate::state::GameOutcome::Winner(*winner)),
+            _ => None,
+        };
+    }
+
+    /// CR 104.3e / 800.4a: a player whose spell or ability said they lose has left before
+    /// state-based actions look at the board or anyone receives priority.
+    pub(super) fn settle_instructed_loss(
+        &mut self,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        if !std::mem::take(&mut self.state.instructed_loss) || self.state.is_terminal() {
+            return Ok(());
+        }
+        self.settle_outcome_from_losses();
+        self.reconcile_departed_players(events)
+    }
+
     pub(super) fn concede_batch(
         &mut self,
         player: PlayerId,
@@ -1601,18 +1631,7 @@ impl GameEngine {
         self.reindex_battlefield_control(&mut batch.events)?;
         // Concession takes effect immediately, but a parked instruction/payment must not
         // turn a surviving player's intermediate life value into an early SBA loss.
-        let still_in: Vec<_> = self
-            .state
-            .players
-            .iter()
-            .filter(|player| !player.has_lost)
-            .map(|player| player.id)
-            .collect();
-        self.state.outcome = match still_in.as_slice() {
-            [] => Some(crate::state::GameOutcome::Draw),
-            [winner] => Some(crate::state::GameOutcome::Winner(*winner)),
-            _ => None,
-        };
+        self.settle_outcome_from_losses();
         if self.state.is_terminal() {
             return Ok(self.finish_terminal_batch(batch));
         }
@@ -1750,7 +1769,14 @@ impl GameEngine {
         // resolution that ended the turn grants no priority either (CR 725.1c); the command
         // boundary finishes that process.
         if self.state.pending_resolution.is_none() && self.state.turn_ending.is_none() {
-            ev.push(ev_priority_changed(self));
+            self.settle_instructed_loss(&mut ev)?;
+            if self.state.is_terminal() {
+                return Ok(finish_with_events(self, ev));
+            }
+            // A player who left may have released a permanent whose return asks for a choice.
+            if self.state.blocking_choice().is_none() {
+                ev.push(ev_priority_changed(self));
+            }
             self.apply_sbas(&mut ev)?;
         }
         Ok(finish_with_events(self, ev))
@@ -2185,7 +2211,9 @@ impl GameEngine {
         self.state.once_each_turn_uses.clear();
         self.state.trigger_uses_this_turn.clear();
         self.state.once_each_turn_actions.clear();
-        self.state.trigger_modes_used_this_turn.clear();
+        self.state
+            .modes_chosen
+            .retain(|key, _| key.turn_instance.is_none());
         let ap = self.state.active_player_id();
         // CR 500.4: "until your next turn" effects end as that turn begins, before the untap
         // step or any turn-begin observer sees the new turn. The resolving controller was captured

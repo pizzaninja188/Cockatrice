@@ -6903,7 +6903,7 @@ mod luxior_model_contract_tests {
             mode_limit: None,
             mode_budget: None,
             repeatable_modes: false,
-            trigger_mode_selection_restriction: None,
+            unchosen_modes: None,
             modes: vec![
                 crate::card_def::ModeDef {
                     mode_id: crate::ModeId::new("planeswalker_mode").unwrap(),

@@ -13,8 +13,8 @@ use crate::state::{
     SpecialCastCompletion,
 };
 use tricerules_card_model::primitives::{
-    ExilePlayPermissionDuration, ExilePlayPermissionHolder, LibraryLookRemainderPolicy,
-    LookedTopCardDestination, XManaValueComparison,
+    CohortReturnController, ExilePlayPermissionDuration, ExilePlayPermissionHolder,
+    LibraryLookRemainderPolicy, LookedTopCardDestination, XManaValueComparison,
 };
 use tricerules_card_model::PresentationPathComponent;
 
@@ -4567,57 +4567,68 @@ pub(super) fn return_exiled_cohort_to_owners_battlefield(
     let cohort = cx.top.exiled_cohorts.get(id).ok_or(EngineError::Illegal(
         "retained exile cohort was not captured",
     ))?;
-    return_exiled_incarnations(
-        cx,
-        cohort,
-        ReturnController::Owner,
-        ParkedStackResolution::dedicated(cx.top.clone()),
-    )
+    return_exiled_incarnations(cx, cohort, ParkedStackResolution::dedicated(cx.top.clone()))
 }
 
 /// Return the cards the bound `ExilePermanents` instruction exiled, continuing the Program from
-/// `cx.parked_stack()` when an entry asks for a choice.
+/// `cx.parked_stack()` when the opponent or an entry needs a choice.
 pub(super) fn return_exiled_cohort(
     cx: &mut EffectCx<'_>,
-    controller: ReturnController,
+    controller: CohortReturnController,
 ) -> Result<EffectOutcome, EngineError> {
     let cohort = cx.previous_effect_result.object_refs();
     let stack = cx.parked_stack();
-    return_exiled_incarnations(cx, cohort, controller, stack)
+    match controller {
+        CohortReturnController::Owner => return_exiled_incarnations(cx, cohort, stack),
+        CohortReturnController::OpponentOfYourChoice => {
+            let progress =
+                cx.engine
+                    .return_cohort_under_an_opponent(stack, cohort.to_vec(), cx.events)?;
+            Ok(match progress {
+                Some(_) => EffectOutcome::Continue,
+                None => EffectOutcome::Suspended,
+            })
+        }
+    }
 }
 
-/// Return every card of `cohort` that is still that incarnation in exile, all at once. An exiled
-/// token isn't a card and never returns (CR 111.8).
-fn return_exiled_incarnations(
-    cx: &mut EffectCx<'_>,
+/// The members of `cohort` that are still that incarnation in exile. An exiled token isn't a card
+/// and never returns (CR 111.8).
+pub(super) fn returnable_cohort(
+    engine: &GameEngine,
     cohort: &[TriggerObjectRef],
-    controller: ReturnController,
-    stack: ParkedStackResolution,
-) -> Result<EffectOutcome, EngineError> {
-    let entries = cohort
+) -> Vec<TriggerObjectRef> {
+    let state = &engine.state;
+    cohort
         .iter()
-        .filter(|reference| cx.engine.state.is_card_object(reference.object_id))
         .filter(|reference| {
-            cx.engine
-                .state
-                .objects
-                .get(&reference.object_id)
-                .is_some_and(|object| object.zone == Zone::Exile)
-                && cx
-                    .engine
-                    .state
+            state.is_card_object(reference.object_id)
+                && state
+                    .objects
+                    .get(&reference.object_id)
+                    .is_some_and(|object| object.zone == Zone::Exile)
+                && state
                     .zone_change_generation
                     .get(&reference.object_id)
                     .copied()
                     .unwrap_or(0)
                     == reference.zone_change_generation
         })
+        .copied()
+        .collect()
+}
+
+/// Return every returnable card of `cohort` under its owner's control, all at once.
+fn return_exiled_incarnations(
+    cx: &mut EffectCx<'_>,
+    cohort: &[TriggerObjectRef],
+    stack: ParkedStackResolution,
+) -> Result<EffectOutcome, EngineError> {
+    let entries = returnable_cohort(cx.engine, cohort)
+        .iter()
         .map(|reference| {
-            let destination_controller = match controller {
-                ReturnController::Owner => cx.engine.state.objects[&reference.object_id].owner,
-                ReturnController::AbilityController => cx.controller,
-            };
-            plain_return_entry(cx.engine, reference.object_id, destination_controller)
+            let owner = cx.engine.state.objects[&reference.object_id].owner;
+            plain_return_entry(cx.engine, reference.object_id, owner)
         })
         .collect();
     Ok(

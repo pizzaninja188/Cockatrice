@@ -59,14 +59,16 @@ fn budget_cost_is_unused(cost: &u32) -> bool {
     *cost == 0
 }
 
-/// Cross-trigger restriction on modes for one triggered ability occurrence.
+/// How long "choose one that hasn't been chosen" remembers the modes one ability has had chosen.
 ///
-/// Monument to Endurance and The Vision share this per-turn unchosen-mode rule. Mode identity is
-/// authored by `ModeId`; command indices remain prompt-local coordinates.
+/// The memory belongs to that ability of that object (CR 400.7), whoever chose the mode: a new
+/// object starts with none, and a change of control keeps it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TriggerModeSelectionRestriction {
-    /// Each trigger chooses one mode that this same ability has not chosen earlier this turn.
-    OnlyModesNotChosenEarlierThisTurn,
+pub enum ModeMemory {
+    /// "that hasn't been chosen this turn": Monument to Endurance, The Vision.
+    ThisTurn,
+    /// "that hasn't been chosen": Demonic Pact, Three Bowls of Porridge.
+    ThisObject,
 }
 
 /// The choose-N definition of a modal ability (CR 700.2).
@@ -94,10 +96,10 @@ pub struct ModalDef {
     pub repeatable_modes: bool,
     #[serde(default)]
     pub all_modes_cast_cost: Option<CastCostOptionRef>,
-    /// Additional per-turn mode use tracked for a triggered ability's exact source occurrence.
-    /// This is invalid for modal spells and applies only when exactly one mode is selected.
-    #[serde(default)]
-    pub trigger_mode_selection_restriction: Option<TriggerModeSelectionRestriction>,
+    /// "Choose one that hasn't been chosen": a mode this ability already had chosen can't be chosen
+    /// again. Triggered and activated abilities that choose exactly one mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unchosen_modes: Option<ModeMemory>,
     /// Modes in printed order. Without `repeatable_modes` each may be chosen at most once.
     #[serde(default)]
     pub modes: Vec<ModeDef>,
@@ -204,20 +206,13 @@ impl ModalDef {
             ));
         }
         self.validate_allowance(context)?;
-        if self
-            .trigger_mode_selection_restriction
-            .is_some_and(|_| context != EffectContext::Ability)
-        {
-            return Err(
-                "trigger mode selection restriction is valid only on triggered abilities".into(),
-            );
-        }
-        if self.trigger_mode_selection_restriction.is_some()
-            && (self.min_modes != 1 || self.max_modes != 1)
-        {
-            return Err(
-                "trigger mode selection restriction requires exactly one mode per trigger".into(),
-            );
+        if self.unchosen_modes.is_some() {
+            if context != EffectContext::Ability {
+                return Err("unchosen_modes is valid only on an ability".into());
+            }
+            if self.min_modes != 1 || self.max_modes != 1 || self.mode_limit.is_some() {
+                return Err("unchosen_modes requires choosing exactly one mode".into());
+            }
         }
         let mut mode_ids = HashSet::new();
         for mode in &self.modes {

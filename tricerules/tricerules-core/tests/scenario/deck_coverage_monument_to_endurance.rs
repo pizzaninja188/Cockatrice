@@ -209,14 +209,14 @@ fn monument_each_discard_trigger_excludes_modes_chosen_by_earlier_trigger() {
     );
     assert!(first.modes.iter().all(|mode| mode.selectable));
     let pending_before = pending_trigger_ids(&engine);
-    let history_before = engine.state.trigger_modes_used_this_turn.clone();
+    let history_before = engine.state.modes_chosen.clone();
     let stack_before = stack_ids(&engine);
     let command_index_before = engine.state.command_index;
     engine
         .apply_scenario_command(1, &choose_mode(0))
         .expect_err("an opponent cannot choose Monument's mode");
     assert_eq!(pending_trigger_ids(&engine), pending_before);
-    assert_eq!(engine.state.trigger_modes_used_this_turn, history_before);
+    assert_eq!(engine.state.modes_chosen, history_before);
     assert_eq!(stack_ids(&engine), stack_before);
     assert_eq!(engine.state.command_index, command_index_before);
     let first_choice = engine
@@ -224,8 +224,7 @@ fn monument_each_discard_trigger_excludes_modes_chosen_by_earlier_trigger() {
         .expect("choose the draw mode for the first discard trigger");
     assert!(!engine
         .diagnostic_snapshot()
-        .expect("mode history remains available to diagnostics")["state"]
-        ["trigger_modes_used_this_turn"]
+        .expect("mode history remains available to diagnostics")["state"]["modes_chosen"]
         .get("entries")
         .and_then(serde_json::Value::as_array)
         .expect("composite keys serialize as structured entries")
@@ -239,14 +238,14 @@ fn monument_each_discard_trigger_excludes_modes_chosen_by_earlier_trigger() {
     assert!(second.modes[1].selectable);
     assert!(second.modes[2].selectable);
     let pending_before = pending_trigger_ids(&engine);
-    let history_before = engine.state.trigger_modes_used_this_turn.clone();
+    let history_before = engine.state.modes_chosen.clone();
     let stack_before = stack_ids(&engine);
     let command_index_before = engine.state.command_index;
     engine
         .apply_scenario_command(0, &choose_mode(0))
         .expect_err("an earlier mode cannot be selected again this turn");
     assert_eq!(pending_trigger_ids(&engine), pending_before);
-    assert_eq!(engine.state.trigger_modes_used_this_turn, history_before);
+    assert_eq!(engine.state.modes_chosen, history_before);
     assert_eq!(stack_ids(&engine), stack_before);
     assert_eq!(engine.state.command_index, command_index_before);
     engine
@@ -328,7 +327,7 @@ fn monument_mode_history_starts_fresh_after_source_changes_zone_generation() {
         .apply_scenario_command(0, &choose_mode(0))
         .expect("choose draw for this source generation");
     resolve_entire_stack_two_player(&mut engine);
-    assert_eq!(engine.state.trigger_modes_used_this_turn.len(), 1);
+    assert_eq!(engine.state.modes_chosen.len(), 1);
 
     move_monument(&mut engine, 0, tricerules_proto::ruled::v1::DevZone::Exile);
     move_monument(
@@ -359,7 +358,7 @@ fn monument_mode_history_resets_at_the_next_turn_boundary() {
         .apply_scenario_command(0, &choose_mode(0))
         .expect("choose draw during the first turn");
     resolve_entire_stack_two_player(&mut engine);
-    assert!(!engine.state.trigger_modes_used_this_turn.is_empty());
+    assert!(!engine.state.modes_chosen.is_empty());
     for player in 0..engine.state.players.len() {
         clear_hand_to_library(&mut engine, player);
     }
@@ -375,7 +374,7 @@ fn monument_mode_history_resets_at_the_next_turn_boundary() {
         engine.state.priority_player_id(),
         engine.state.turn_instance,
     );
-    assert!(engine.state.trigger_modes_used_this_turn.is_empty());
+    assert!(engine.state.modes_chosen.is_empty());
     for _ in 0..12 {
         if engine.state.turn_step == tricerules_core::TurnStep::Main1
             && engine.state.active_player_id() == 1
@@ -467,7 +466,7 @@ fn monument_mode_remains_used_after_its_trigger_is_countered() {
     assert_eq!(
         engine
             .state
-            .trigger_modes_used_this_turn
+            .modes_chosen
             .values()
             .map(|modes| modes.len())
             .sum::<usize>(),
@@ -507,8 +506,7 @@ fn monument_mode_history_snapshot_after_three_choices() -> serde_json::Value {
 
     engine
         .diagnostic_snapshot()
-        .expect("diagnostic snapshot after choosing all three modes")["state"]
-        ["trigger_modes_used_this_turn"]
+        .expect("diagnostic snapshot after choosing all three modes")["state"]["modes_chosen"]
         .clone()
 }
 
@@ -610,7 +608,7 @@ fn monument_exhausts_three_modes_without_a_fourth_stack_item_and_resolves_each_m
     assert_eq!(
         engine
             .state
-            .trigger_modes_used_this_turn
+            .modes_chosen
             .values()
             .map(|modes| modes.len())
             .sum::<usize>(),

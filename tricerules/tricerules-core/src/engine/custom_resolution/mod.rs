@@ -1237,6 +1237,12 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
+            ResolutionContinuation::CohortReturnController { .. }
+        ) {
+            return self.finish_cohort_return_controller_choice(pending, answer, decision);
+        }
+        if matches!(
+            pending.continuation,
             ResolutionContinuation::OptionalTriggeredAbility { .. }
         ) {
             return self.finish_optional_triggered_ability_choice(pending, answer, decision);
@@ -1653,6 +1659,9 @@ impl GameEngine {
             }
             ResolutionContinuation::SearchLibrary { .. } => {
                 self.finish_library_search(pending, chosen)
+            }
+            ResolutionContinuation::CohortReturnController { .. } => {
+                unreachable!("return-controller branch handled before object-choice validation")
             }
             ResolutionContinuation::SearchZoneScope { .. } => {
                 unreachable!("search-zone branch handled before object-choice validation")
@@ -3618,6 +3627,7 @@ impl GameEngine {
         if self.state.pending_resolution.is_none() {
             // The original pass-priority call deliberately skipped SBAs while this primitive was
             // parked. Run them only after the resumed effect tail, before granting priority.
+            self.settle_instructed_loss(&mut ev)?;
             self.apply_sbas(&mut ev)?;
         }
         if self.state.pending_resolution.is_none() {
@@ -3736,6 +3746,7 @@ impl GameEngine {
             return Ok(finish_with_events(self, ev));
         }
         if self.state.pending_resolution.is_none() {
+            self.settle_instructed_loss(&mut ev)?;
             self.apply_sbas(&mut ev)?;
         }
         if self.state.pending_resolution.is_none() {

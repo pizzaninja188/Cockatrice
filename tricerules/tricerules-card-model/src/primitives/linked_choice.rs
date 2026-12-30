@@ -21,6 +21,30 @@ pub enum LinkedChoiceQuality {
     CreatureType,
     /// CR 105.4, one of the five colors: Uncharted Haven and Diamond Mare.
     Color,
+    /// Odd or even, as a quality of a mana value: Gollum, Riddle Master.
+    ManaValueParity,
+}
+
+/// Whether a number is odd or even. Zero is even.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Parity {
+    Odd,
+    Even,
+}
+
+impl Parity {
+    pub const ALL: [Self; 2] = [Self::Odd, Self::Even];
+
+    pub fn matches(self, number: u32) -> bool {
+        (number % 2 == 1) == (self == Self::Odd)
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Odd => "odd",
+            Self::Even => "even",
+        }
+    }
 }
 
 /// One place an ability reads a linked choice, and the qualities it has a meaning for.
@@ -33,6 +57,15 @@ pub(crate) struct LinkedChoiceReader<'a> {
 const COLOR_OR_CREATURE_TYPE: &[LinkedChoiceQuality] = &[
     LinkedChoiceQuality::Color,
     LinkedChoiceQuality::CreatureType,
+];
+const ANY_SPELL_QUALITY: &[LinkedChoiceQuality] = &[
+    LinkedChoiceQuality::Color,
+    LinkedChoiceQuality::CreatureType,
+    LinkedChoiceQuality::ManaValueParity,
+];
+const CREATURE_TYPE_OR_PARITY: &[LinkedChoiceQuality] = &[
+    LinkedChoiceQuality::CreatureType,
+    LinkedChoiceQuality::ManaValueParity,
 ];
 const CREATURE_TYPE: &[LinkedChoiceQuality] = &[LinkedChoiceQuality::CreatureType];
 const COLOR: &[LinkedChoiceQuality] = &[LinkedChoiceQuality::Color];
@@ -65,10 +98,17 @@ impl ObjectFilter {
 
 impl SpellCastFilter {
     fn collect_linked_choices<'a>(&'a self, readers: &mut Vec<LinkedChoiceReader<'a>>) {
+        // Like a printed color, a printed parity leaves no room for a chosen one.
+        let readable = match (self.is_color, self.mana_value_parity) {
+            (None, None) => ANY_SPELL_QUALITY,
+            (Some(_), None) => CREATURE_TYPE_OR_PARITY,
+            (None, Some(_)) => COLOR_OR_CREATURE_TYPE,
+            (Some(_), Some(_)) => CREATURE_TYPE,
+        };
         readers.extend(
             self.source_chosen_quality
                 .iter()
-                .map(|link| characteristic_reader(link, self.is_color.is_some())),
+                .map(|link_id| LinkedChoiceReader { link_id, readable }),
         );
         for branch in self.any_of.iter().flatten() {
             branch.collect_linked_choices(readers);

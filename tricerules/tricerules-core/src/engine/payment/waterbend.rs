@@ -163,6 +163,7 @@ impl GameEngine {
                     command.expected_zone_change_generation,
                     &ability,
                 ),
+                &effective.occurrence,
                 modal,
                 command,
             )?

@@ -123,6 +123,20 @@ fn issue_566_unmatched_or_unreadable_links_are_rejected() {
         &[],
         "cannot read a chosen Color",
     );
+    // Only a spell's mana value is odd or even, and a printed parity leaves nothing to choose.
+    let parity = choice("a", "ManaValueParity");
+    let cast = |filter: &str| {
+        let filter = format!("WheneverPlayerCastsSpell(filter: ({filter}{LINK}))");
+        trigger("cast", &filter)
+    };
+    load(std::slice::from_ref(&parity), &[cast("")]).expect("a spell of the chosen parity");
+    let unreadable = "cannot read a chosen ManaValueParity";
+    reject(&[parity.clone(), anthem("one", LINK)], &[], unreadable);
+    reject(
+        &[parity],
+        &[cast("mana_value_parity: Some(Odd), ")],
+        unreadable,
+    );
 }
 
 /// Nothing binds the link in these places, so they would silently match nothing.

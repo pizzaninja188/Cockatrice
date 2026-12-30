@@ -72,7 +72,7 @@ pub(crate) enum LinkedChoiceOccurrence {
 }
 
 /// CR 607.5: each acquired copy of a linked exile pair has its own exact occurrence.
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum LinkedExileOccurrence {
     NativeOrTokenBase,
     AcquiredCopy(u64),
@@ -98,6 +98,7 @@ pub enum LinkedChoiceValue {
     Opponent(PlayerId),
     CreatureType(String),
     Color(Color),
+    ManaValueParity(tricerules_card_model::primitives::Parity),
 }
 
 /// What a waiting as-enters choice offers. The opponents are fixed when the prompt is made, so a
@@ -107,6 +108,7 @@ pub enum LinkedChoiceOptions {
     Opponent(Vec<PlayerId>),
     CreatureType,
     Color,
+    ManaValueParity,
 }
 
 /// One made choice. It belongs to one ability occurrence on one permanent incarnation, is not a
@@ -539,6 +541,27 @@ pub struct TriggerUseKey {
     pub object_id: ObjectId,
     pub zone_change_generation: u64,
     pub ability_origin: TriggerAbilityOrigin,
+}
+
+/// The ability that remembers which of its modes have been chosen.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ModalAbilityOrigin {
+    Triggered(TriggerAbilityOrigin),
+    Activated(ActivatedAbilityOccurrence),
+}
+
+/// One ability of one object that says "choose one that hasn't been chosen". Control isn't part of
+/// it, so an opponent who gains Demonic Pact can't choose a mode chosen before.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ModeMemoryKey {
+    pub object_id: ObjectId,
+    pub zone_change_generation: u64,
+    pub ability: ModalAbilityOrigin,
+    /// Which copy effect gave the object this ability. A new copy effect gives it new abilities,
+    /// and the earlier ones are the same abilities again when it ends (CR 707.2).
+    pub(crate) copy_occurrence: Option<LinkedExileOccurrence>,
+    /// The turn a "this turn" memory belongs to. `None` lasts as long as the object.
+    pub turn_instance: Option<u64>,
 }
 
 /// Generation-aware identity for the distinct permanent observed by a trigger event. The
@@ -2852,6 +2875,12 @@ pub enum ResolutionContinuation {
         candidate_generations: Vec<(ObjectId, u64)>,
         spell_label: String,
     },
+    /// Which opponent the exiled `cohort` returns under the control of.
+    CohortReturnController {
+        stack: ParkedStackResolution,
+        cohort: Vec<TriggerObjectRef>,
+        opponents: Vec<PlayerId>,
+    },
     /// Which card in exile a permanent becomes a copy of.
     CopyCardChoice {
         stack: ParkedStackResolution,
@@ -3336,6 +3365,7 @@ impl ResolutionContinuation {
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
             | Self::CopyCardChoice { stack, .. }
+            | Self::CohortReturnController { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }
@@ -3419,6 +3449,7 @@ impl ResolutionContinuation {
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
             | Self::CopyCardChoice { stack, .. }
+            | Self::CohortReturnController { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }
@@ -5937,9 +5968,9 @@ pub struct GameState {
     /// player is part of the key because the rule asks about the source's current controller.
     #[serde(serialize_with = "crate::diagnostic_json::serialize_set")]
     pub(crate) once_each_turn_actions: HashSet<(PlayerId, TriggerUseKey)>,
-    /// CR 700.2b: modes already chosen for a restricted triggered ability in each turn instance.
-    /// Source generation and ability origin isolate separate objects and independent abilities.
-    pub trigger_modes_used_this_turn: HashMap<(u64, TriggerUseKey), BTreeSet<ModeId>>,
+    /// The modes chosen so far for each ability that says "choose one that hasn't been chosen".
+    /// A mode counts as soon as it is chosen, whatever becomes of the ability.
+    pub modes_chosen: HashMap<ModeMemoryKey, BTreeSet<ModeId>>,
     pub next_trigger_grant_id: u64,
     /// Internal committed tap instruction identity; shared by simultaneous transitions only.
     pub next_tap_action_id: u64,
@@ -5952,6 +5983,9 @@ pub struct GameState {
     /// has changed zones is inert (CR 400.7); cleanup removes every entry (CR 514.2).
     pub graveyard_keyword_grants: Vec<ActiveGraveyardKeywordGrant>,
     pub turn_history: TurnHistory,
+    /// An instruction made a player lose the game. The player leaves as soon as that spell or
+    /// ability is finished, before state-based actions and priority (CR 104.3e, 800.4a).
+    pub(crate) instructed_loss: bool,
     /// Active combat, if in declare/damage
     pub combat: Option<CombatState>,
     /// The authoritative terminal result, including a draw with no winning player.

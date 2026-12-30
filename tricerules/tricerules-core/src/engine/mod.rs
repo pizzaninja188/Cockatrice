@@ -1473,6 +1473,7 @@ struct BattlefieldViewSnapshot {
     activation_uses_this_turn: HashMap<ActivationUseKey, u32>,
     chain_veil_permissions: Vec<ChainVeilPermission>,
     activation_uses_per_object: HashMap<PersistentActivationUseKey, u32>,
+    modes_chosen: HashMap<crate::state::ModeMemoryKey, BTreeSet<tricerules_card_model::ModeId>>,
     activated_ability_slots: BTreeMap<ObjectId, ActivatedAbilitySlotLedger>,
     turn_history: TurnHistory,
     active_player: PlayerId,
@@ -2124,7 +2125,7 @@ impl GameEngine {
             triggered_once: HashSet::new(),
             trigger_uses_this_turn: HashMap::new(),
             once_each_turn_actions: Default::default(),
-            trigger_modes_used_this_turn: HashMap::new(),
+            modes_chosen: HashMap::new(),
             next_trigger_grant_id: 0,
             next_tap_action_id: 0,
             active_exile_play_permissions: Vec::new(),
@@ -2132,6 +2133,7 @@ impl GameEngine {
             next_exile_play_permission_group_id: 1,
             graveyard_keyword_grants: Vec::new(),
             turn_history: TurnHistory::default(),
+            instructed_loss: false,
             combat: None,
             outcome: None,
             cleanup_discard_player: None,
@@ -3485,6 +3487,7 @@ impl GameEngine {
             if self.state.is_terminal() {
                 return Ok(self.finish_terminal_batch(b));
             }
+            self.settle_instructed_loss(&mut b.events)?;
             self.commit_pending_library_losses();
             self.sweep_life();
             if self.state.is_terminal() {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::engine::modal_choice::MODE_ALREADY_CHOSEN;
 use crate::engine::presentation::child_presentation_ref;
 use crate::engine::targeting::{
     ability_mode_program, ability_program, validate_ability_targets_with_context_and_program,
@@ -43,29 +44,13 @@ impl GameEngine {
         let card_name = pending.source_label.clone();
         let target_source =
             TargetSourceIdentity::captured(pending.source_permanent_id, pending.source_zone_change);
-        let mode_history_key = pending
-            .ability
-            .modal
-            .as_ref()
-            .filter(|modal| modal.trigger_mode_selection_restriction.is_some())
-            .and_then(|_| {
-                pending.ability_origin.clone().map(|ability_origin| {
-                    (
-                        self.state.turn_instance,
-                        TriggerUseKey {
-                            object_id: pending.source_permanent_id,
-                            zone_change_generation: pending.source_zone_change,
-                            ability_origin,
-                        },
-                    )
-                })
-            });
-        let mode_history_origin_missing = pending
-            .ability
-            .modal
-            .as_ref()
-            .is_some_and(|modal| modal.trigger_mode_selection_restriction.is_some())
-            && pending.ability_origin.is_none();
+        let mode_memory = match self.trigger_mode_memory(&pending) {
+            Ok(memory) => memory,
+            Err(error) => {
+                self.state.pending_triggers.push_front(pending);
+                return Err(error);
+            }
+        };
         let authored_definition = pending
             .ability_origin
             .as_ref()
@@ -77,11 +62,6 @@ impl GameEngine {
             });
         let ability_program =
             authored_definition.and_then(|definition| ability_program(self, definition));
-        let used_modes = mode_history_key
-            .as_ref()
-            .and_then(|key| self.state.trigger_modes_used_this_turn.get(key))
-            .cloned()
-            .unwrap_or_default();
         // The X the trigger's stack item resolves with (an entering X-cost spell's, otherwise 0).
         let trigger_x = pending.trigger_context.source_chosen_x.unwrap_or(0);
         let mut chosen_modes = Vec::new();
@@ -89,11 +69,7 @@ impl GameEngine {
         let mut chosen_mode_indices = Vec::new();
         let mut chosen_mode_labels = Vec::new();
         let validation = if let Some(modal) = &pending.ability.modal {
-            if mode_history_origin_missing {
-                Err(EngineError::Illegal(
-                    "restricted trigger mode choice requires ability provenance",
-                ))
-            } else if !targets.is_empty() {
+            if !targets.is_empty() {
                 Err(EngineError::Illegal("illegal triggered mode selection"))
             } else {
                 let (ordered, mut result) = match self
@@ -108,12 +84,8 @@ impl GameEngine {
                         result = Err(EngineError::Illegal("bad triggered mode index"));
                         break;
                     };
-                    if modal.trigger_mode_selection_restriction.is_some()
-                        && used_modes.contains(&mode.mode_id)
-                    {
-                        result = Err(EngineError::Illegal(
-                            "trigger mode was already selected this turn",
-                        ));
+                    if self.mode_was_chosen(mode_memory.as_ref(), &mode.mode_id) {
+                        result = Err(MODE_ALREADY_CHOSEN);
                         break;
                     }
                     let program = authored_definition.and_then(|definition| {
@@ -278,13 +250,7 @@ impl GameEngine {
                 chosen_cast_costs: vec![],
             },
         );
-        if let Some(history_key) = mode_history_key {
-            self.state
-                .trigger_modes_used_this_turn
-                .entry(history_key)
-                .or_default()
-                .extend(chosen_modes.iter().map(|mode| mode.mode_id.clone()));
-        }
+        self.remember_chosen_modes(mode_memory, &chosen_modes);
         self.state.stack.push(StackItem {
             phyrexian_symbols_paid_with_life: 0,
             mana_spent_to_cast: Default::default(),

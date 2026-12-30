@@ -4436,32 +4436,8 @@ impl GameEngine {
             ability_program,
         )
         .has_targets();
-        let mode_history_key = ability
-            .modal
-            .as_ref()
-            .filter(|modal| modal.trigger_mode_selection_restriction.is_some())
-            .and_then(|_| {
-                ability_origin.clone().map(|ability_origin| {
-                    (
-                        self.state.turn_instance,
-                        TriggerUseKey {
-                            object_id: source_id,
-                            zone_change_generation: source_zone_change,
-                            ability_origin,
-                        },
-                    )
-                })
-            });
-        let mode_history_origin_missing = ability
-            .modal
-            .as_ref()
-            .is_some_and(|modal| modal.trigger_mode_selection_restriction.is_some())
-            && ability_origin.is_none();
-        let used_modes = mode_history_key
-            .as_ref()
-            .and_then(|key| self.state.trigger_modes_used_this_turn.get(key))
-            .cloned()
-            .unwrap_or_default();
+        // An ability without provenance can't tell what it remembers, so it offers no mode.
+        let mode_memory = self.trigger_mode_memory(trigger);
         let modal_modes = ability.modal.as_ref().map(|modal| {
             modal
                 .modes
@@ -4486,8 +4462,9 @@ impl GameEngine {
                     let selectable = !mode_needs_target
                         || targets.groups.iter().all(legal_target_group_has_minimum);
                     let selectable = selectable
-                        && !mode_history_origin_missing
-                        && !used_modes.contains(&mode.mode_id);
+                        && mode_memory
+                            .as_ref()
+                            .is_ok_and(|key| !self.mode_was_chosen(key.as_ref(), &mode.mode_id));
                     rv1::LegalSpellMode {
                         mode_index: mode_index as u32,
                         label: mode_fallback(ability_text, &mode.mode_id),

@@ -5,7 +5,10 @@
 //! filter reads that value in `engine::linked_choices`.
 use super::*;
 use crate::state::{LinkedChoiceKey, LinkedChoiceOptions, LinkedChoiceValue};
-use tricerules_card_model::{primitives::LinkedChoiceQuality, Color, CREATURE_TYPES};
+use tricerules_card_model::{
+    primitives::{LinkedChoiceQuality, Parity},
+    Color, CREATURE_TYPES,
+};
 
 /// The object of "choose ...", for prompts and replacement labels.
 pub(super) fn quality_noun(quality: LinkedChoiceQuality) -> &'static str {
@@ -13,6 +16,7 @@ pub(super) fn quality_noun(quality: LinkedChoiceQuality) -> &'static str {
         LinkedChoiceQuality::Opponent => "an opponent",
         LinkedChoiceQuality::CreatureType => "a creature type",
         LinkedChoiceQuality::Color => "a color",
+        LinkedChoiceQuality::ManaValueParity => "odd or even",
     }
 }
 
@@ -22,6 +26,7 @@ impl LinkedChoiceOptions {
             Self::Opponent(_) => LinkedChoiceQuality::Opponent,
             Self::CreatureType => LinkedChoiceQuality::CreatureType,
             Self::Color => LinkedChoiceQuality::Color,
+            Self::ManaValueParity => LinkedChoiceQuality::ManaValueParity,
         }
     }
 
@@ -48,6 +53,10 @@ impl LinkedChoiceOptions {
                 .into_iter()
                 .map(LinkedChoiceValue::Color)
                 .collect(),
+            Self::ManaValueParity => Parity::ALL
+                .into_iter()
+                .map(LinkedChoiceValue::ManaValueParity)
+                .collect(),
         }
     }
 }
@@ -55,6 +64,7 @@ impl LinkedChoiceOptions {
 fn branch_label(value: &LinkedChoiceValue) -> String {
     match value {
         LinkedChoiceValue::Color(color) => format!("{color:?}"),
+        LinkedChoiceValue::ManaValueParity(parity) => format!("{parity:?}"),
         other => other.label(),
     }
 }
@@ -110,6 +120,7 @@ impl GameEngine {
             ),
             LinkedChoiceQuality::CreatureType => LinkedChoiceOptions::CreatureType,
             LinkedChoiceQuality::Color => LinkedChoiceOptions::Color,
+            LinkedChoiceQuality::ManaValueParity => LinkedChoiceOptions::ManaValueParity,
         };
         (!options.values().is_empty()).then_some((key, options))
     }
@@ -130,7 +141,9 @@ impl GameEngine {
     ) -> bool {
         match value {
             LinkedChoiceValue::Opponent(player) => self.entry_opponent_is_live(event, *player),
-            LinkedChoiceValue::CreatureType(_) | LinkedChoiceValue::Color(_) => true,
+            LinkedChoiceValue::CreatureType(_)
+            | LinkedChoiceValue::Color(_)
+            | LinkedChoiceValue::ManaValueParity(_) => true,
         }
     }
 
