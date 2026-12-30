@@ -1,0 +1,36 @@
+// Blade of the Swarm (#436): counters, or an exiled card with warp to the bottom of its owner's library.
+[
+  (
+    name: "blade of the swarm puts two counters on itself",
+    setup: [Hand(card: "blade_of_the_swarm"), Exile(card: "knight_luminary")],
+    play: [
+      Cast(card: "blade_of_the_swarm"), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([
+        Counters("blade_of_the_swarm", PlusOnePlusOne, 2), PowerToughness("blade_of_the_swarm", 5, 3),
+        InZone("knight_luminary", "Exile"),
+      ]),
+    ],
+  ),
+  (
+    name: "blade of the swarm returns only an exiled card with warp",
+    setup: [
+      Hand(card: "blade_of_the_swarm"), Hand(card: "mechanozoa", name: "in hand"),
+      Battlefield(card: "mechanozoa", name: "on the battlefield"), Graveyard(card: "mechanozoa", name: "in a graveyard"),
+      Exile(card: "grizzly_bears"), Exile(card: "mechanozoa", player: 1),
+    ],
+    play: [
+      Cast(card: "blade_of_the_swarm"), Pass,
+      Rejected(TriggerModes([(1, [Object("grizzly_bears")])])),
+      Rejected(TriggerModes([(1, [Object("in hand")])])),
+      Rejected(TriggerModes([(1, [Object("on the battlefield")])])),
+      Rejected(TriggerModes([(1, [Object("in a graveyard")])])),
+      Rejected(TriggerModes([(1, [])])),
+      Rejected(TriggerModes([(0, []), (1, [Object("mechanozoa")])])),
+      TriggerModes([(1, [Object("mechanozoa")])]), ResolveAll,
+      Expect([
+        InZone("mechanozoa", "Library"), LibraryLost(0, 0),
+        Counters("blade_of_the_swarm", PlusOnePlusOne, 0), InZone("grizzly_bears", "Exile"),
+      ]),
+    ],
+  ),
+]

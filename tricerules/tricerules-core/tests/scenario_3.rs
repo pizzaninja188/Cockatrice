@@ -987,3 +987,6 @@ mod issue_405_sacrifice_or_discard;
 
 #[path = "scenario/issue_432_unchosen_modes.rs"]
 mod issue_432_unchosen_modes;
+
+#[path = "scenario/issue_436_exiled_card_targets.rs"]
+mod issue_436_exiled_card_targets;

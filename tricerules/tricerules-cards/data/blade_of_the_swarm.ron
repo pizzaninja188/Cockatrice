@@ -1,0 +1,33 @@
+// Oracle 33042d12-f08b-4b3e-b106-c424ef868c13 and its ruling checked 2026-12-30 against the pinned
+// Scryfall snapshot. The ruling lets mode_02 target any card in exile that has warp, not only one a
+// warp trigger exiled (CR 702.185a-b). CR 400.7, 406.3a, 603.3c and 608.2b also apply.
+(
+  id: "blade_of_the_swarm",
+  name: "Blade of the Swarm",
+  face_id: "blade_of_the_swarm",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Insect", "Assassin"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1, 2, 3]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      modes: [
+        (
+          mode_id: "mode_01",
+          presentation: OracleLines([2]),
+          effects: [PutCounters(counter: PlusOnePlusOne, count: 2, subject: Source)],
+        ),
+        (
+          mode_id: "mode_02",
+          presentation: OracleLines([3]),
+          effects: [MoveExiledCards(filter: (card: (has_warp: true)), destination: LibraryBottom)],
+        ),
+      ],
+    )),
+  )],
+)
