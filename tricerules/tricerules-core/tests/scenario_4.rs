@@ -1030,3 +1030,6 @@ mod issue_411_targeted_discards;
 
 #[path = "scenario/issue_419_saga_transforms.rs"]
 mod issue_419_saga_transforms;
+
+#[path = "scenario/issue_442_linked_exile_casts.rs"]
+mod issue_442_linked_exile_casts;

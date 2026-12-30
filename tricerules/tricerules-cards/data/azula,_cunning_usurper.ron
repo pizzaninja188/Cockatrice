@@ -1,0 +1,58 @@
+// CR 607.2a links the exiled cards, CR 609.4b lets any mana pay for them.
+(
+  id: "azula,_cunning_usurper",
+  name: "Azula, Cunning Usurper",
+  face_id: "azula_cunning_usurper",
+  mana_cost: "{2}{U}{B}{B}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Noble", "Rogue"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "firebending",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Firebending(amount: 2)],
+  ), (
+    ability_id: "opponent_exiles",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "choose_creature", bind: ["creature"], kind: Perform(ChoosePermanents(
+        chooser: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+        filter: (kind: Creature, controller: You, token: Some(false)),
+        min: 1,
+        max: 1,
+      ))),
+      (id: "exile_creature", input: Some("creature"), kind: Perform(
+        Exile(subject: PreviousEffectObject, linked_exile_id: Some("exiled_cards")))),
+      (id: "exile_graveyard_card", kind: Perform(ChooseCard(
+        source: WholeCurrentGraveyard,
+        filter: (card_type: Some(Nonland)),
+        destination: Exile,
+        chooser: TargetedPlayer(group_index: 0, kind: OpponentPlayer),
+        linked_exile_id: Some("exiled_cards"),
+      ))),
+    ]), target_bindings: [
+      (instruction_id: "choose_creature", role: Target, target_group_index: 0),
+      (instruction_id: "exile_graveyard_card", role: Target, target_group_index: 0),
+    ])),
+    targeting: Some((groups: [(
+      min: 1,
+      max: 1,
+      effect_indices: [],
+    )])),
+  )],
+  static_abilities: [(
+    ability_id: "cast_exiled_cards",
+    presentation: OracleLines([3]),
+    condition: Some(ActivePlayer(players: Controller)),
+    definition: LinkedExileCastPermission((
+      producer_ability_id: "opponent_exiles",
+      linked_exile_id: "exiled_cards",
+      as_though_flash: true,
+      mana: AnyType,
+    )),
+  )],
+)

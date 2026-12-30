@@ -7430,3 +7430,81 @@ mod effect_amount_vocabulary_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod linked_exile_cast_tests {
+    use super::*;
+
+    const RIOTER: &str = include_str!("../../tricerules-cards/data/boiling_rock_rioter.ron");
+    const AZULA: &str = include_str!("../../tricerules-cards/data/azula,_cunning_usurper.ron");
+
+    fn rejects(card: &str, from: &str, to: &str, reason: &str) {
+        assert!(card.contains(from), "{from}");
+        let error = CardRegistry::from_chunks_and_tokens(&[&card.replacen(from, to, 1)], &[])
+            .err()
+            .unwrap_or_else(|| panic!("accepted {to}"))
+            .to_string();
+        assert!(error.contains(reason), "{to}: {error}");
+    }
+
+    /// CR 607.2a: a reader names the ability that exiles its cards.
+    #[test]
+    fn a_linked_cast_names_its_producer() {
+        for card in [RIOTER, AZULA] {
+            CardRegistry::from_chunks_and_tokens(&[card], &[]).expect("the printed card");
+        }
+        let producer = "producer_ability_id: \"";
+        let wrong = "producer_ability_id: \"firebending\", linked_exile_id: \"exiled_cards\"";
+        let rioter =
+            format!("{producer}exile_graveyard_card\",\n      linked_exile_id: \"exiled_cards\"");
+        rejects(
+            RIOTER,
+            &rioter,
+            wrong,
+            "must name the ability that exiles them",
+        );
+        let azula =
+            format!("{producer}opponent_exiles\",\n      linked_exile_id: \"exiled_cards\"");
+        rejects(
+            AZULA,
+            &azula,
+            wrong,
+            "must name the ability that exiles them",
+        );
+        // One ability may exile twice under its link; two abilities may not share one.
+        rejects(
+            AZULA,
+            "effect: [Firebending(amount: 2)]",
+            "effect: [Exile(subject: Source, linked_exile_id: Some(\"exiled_cards\"))]",
+            "exactly one producer",
+        );
+    }
+
+    #[test]
+    fn linked_casts_and_opponent_card_choices_reject_what_the_engine_cannot_do() {
+        rejects(
+            RIOTER,
+            "(required_subtypes: [\"Ally\"]),\n    )],\n  )],",
+            "(max_mana_value: Some(3)),\n    )],\n  )],",
+            "cannot limit mana value",
+        );
+        rejects(
+            AZULA,
+            "source: WholeCurrentGraveyard",
+            "source: EveryGraveyard",
+            "ChooseCard.chooser",
+        );
+        rejects(
+            AZULA,
+            "destination: Exile,",
+            "destination: Exile, count: 2,",
+            "requires exiling exactly one card",
+        );
+        rejects(
+            AZULA,
+            "(instruction_id: \"exile_graveyard_card\", role: Target, target_group_index: 0),",
+            "",
+            "ChooseCard",
+        );
+    }
+}

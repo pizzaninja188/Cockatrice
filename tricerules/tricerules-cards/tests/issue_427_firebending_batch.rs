@@ -136,12 +136,7 @@ fn issue_427_tundra_tank_registers_crew_etb_and_the_keyword() {
 
 #[test]
 fn issue_427_excluded_cohort_identities_stay_unregistered() {
-    for card_id in [
-        "boiling_rock_rioter",
-        "jeong_jeong,_the_deserter",
-        "azula,_cunning_usurper",
-        "fire_lord_azula",
-    ] {
+    for card_id in ["jeong_jeong,_the_deserter", "fire_lord_azula"] {
         assert!(
             tricerules_cards::registry::global().get(card_id).is_none(),
             "{card_id} must stay unregistered while a companion clause is unsupported"
