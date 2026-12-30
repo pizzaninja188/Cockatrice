@@ -1,0 +1,53 @@
+// Oracle ba557e19-a409-4c02-a9ac-a8fb77762e43 checked 2026-12-30 against the pinned Scryfall
+// snapshot; it has no rulings. The count reads the turn's committed departures as each creature
+// last existed on the battlefield (CR 603.10a, 608.2h-i). CR 603.3c, 603.3d and 608.2b also apply.
+(
+  id: "kutzils_flanker",
+  name: "Kutzil's Flanker",
+  face_id: "kutzil_s_flanker",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Cat", "Warrior"],
+  power: 3,
+  toughness: 1,
+  keywords: [Flash],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2, 3, 4, 5]),
+    trigger: WhenSelfEntersBattlefield,
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      modes: [
+        (
+          mode_id: "mode_01",
+          presentation: OracleLines([3]),
+          effects: [PutCounters(
+            counter: PlusOnePlusOne,
+            count: Count(PermanentsLeftBattlefieldThisTurn(
+              controllers: Controller,
+              filter: (permanent_type: Some(Creature)),
+            )),
+            subject: Source,
+          )],
+        ),
+        (
+          mode_id: "mode_02",
+          presentation: OracleLines([4]),
+          effects: [GainLife(amount: 2), Scry(count: 2)],
+        ),
+        (
+          mode_id: "mode_03",
+          presentation: OracleLines([5]),
+          effects: [ExileGraveyards(players: TargetedPlayer(group_index: 0, kind: AnyPlayer))],
+          targeting: Some((groups: [(
+            min: 1,
+            max: 1,
+            prompt: "Choose target player to exile their graveyard",
+            effect_indices: [0],
+            player: Some(AnyPlayer),
+          )])),
+        ),
+      ],
+    )),
+  )],
+)

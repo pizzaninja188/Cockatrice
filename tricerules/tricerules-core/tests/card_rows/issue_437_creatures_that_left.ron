@@ -1,0 +1,109 @@
+// Kutzil's Flanker (#437): a counter for each creature that left under your control this turn, life
+// and scry, or a player's whole graveyard.
+[
+  (
+    name: "kutzil's flanker counts creatures that died, were exiled or returned to hand",
+    setup: [
+      Hand(card: "kutzils_flanker"), Hand(card: "shock"), Hand(card: "swords_to_plowshares"),
+      Hand(card: "unsummon"), Hand(card: "unsummon", name: "second unsummon"), Hand(card: "disperse"),
+      Battlefield(card: "bear_cub", name: "dies"), Battlefield(card: "grizzly_bears", name: "exiled"),
+      Battlefield(card: "ornithopter", name: "bounced"),
+      Battlefield(card: "grizzly_bears", name: "theirs", player: 1), Battlefield(card: "short_sword"),
+    ],
+    play: [
+      Cast(card: "shock", targets: [Object("dies")]), ResolveAll,
+      Cast(card: "swords_to_plowshares", targets: [Object("exiled")]), ResolveAll,
+      Cast(card: "unsummon", targets: [Object("bounced")]), ResolveAll,
+      Cast(card: "second unsummon", targets: [Object("theirs")]), ResolveAll,
+      Cast(card: "disperse", targets: [Object("short_sword")]), ResolveAll,
+      Cast(card: "kutzils_flanker"), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([
+        Counters("kutzils_flanker", PlusOnePlusOne, 3), PowerToughness("kutzils_flanker", 6, 4),
+        InZone("theirs", "Hand"), InZone("short_sword", "Hand"),
+      ]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker counts a stolen creature its controller lost",
+    setup: [
+      Hand(card: "kutzils_flanker"), Hand(card: "control_magic"), Hand(card: "unsummon"),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "control_magic", targets: [Object("grizzly_bears")]), ResolveAll,
+      Cast(card: "unsummon", targets: [Object("grizzly_bears")]), ResolveAll,
+      Cast(card: "kutzils_flanker"), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([Counters("kutzils_flanker", PlusOnePlusOne, 1)]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker ignores its controller's own creature that left under another player's control",
+    setup: [
+      Hand(card: "control_magic"), Hand(card: "kutzils_flanker", player: 1), Hand(card: "unsummon", player: 1),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "control_magic", targets: [Object("grizzly_bears")]), ResolveAll,
+      AdvanceTo(1, "Main1"),
+      Cast(card: "unsummon", player: 1, targets: [Object("grizzly_bears")]), ResolveAll,
+      Cast(card: "kutzils_flanker", player: 1), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([InZone("grizzly_bears", "Hand"), Counters("kutzils_flanker", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker counts its own earlier departure when it is blinked",
+    setup: [Hand(card: "kutzils_flanker"), Hand(card: "cloudshift")],
+    play: [
+      Cast(card: "kutzils_flanker"), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([Counters("kutzils_flanker", PlusOnePlusOne, 0)]),
+      Cast(card: "cloudshift", targets: [Object("kutzils_flanker")]), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([Counters("kutzils_flanker", PlusOnePlusOne, 1)]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker ignores a creature that left on the previous turn",
+    setup: [
+      Hand(card: "unsummon"), Hand(card: "kutzils_flanker", player: 1), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "unsummon", targets: [Object("grizzly_bears")]), ResolveAll,
+      AdvanceTo(1, "Main1"),
+      Cast(card: "kutzils_flanker", player: 1), Pass, TriggerModes([(0, [])]), ResolveAll,
+      Expect([InZone("grizzly_bears", "Hand"), Counters("kutzils_flanker", PlusOnePlusOne, 0)]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker gains 2 life and scries 2",
+    setup: [
+      Hand(card: "kutzils_flanker"), Hand(card: "divination"), LibraryTop(card: "opt"), LibraryTop(card: "shock"),
+      Graveyard(card: "bear_cub", player: 1),
+    ],
+    play: [
+      Cast(card: "kutzils_flanker"), Pass, TriggerModes([(1, [])]), Pass, Choose(["shock"]), ResolveAll,
+      Expect([
+        Life(0, 22), Life(1, 20), LibraryLost(0, 0), Counters("kutzils_flanker", PlusOnePlusOne, 0),
+        InZone("bear_cub", "Graveyard"),
+      ]),
+      Cast(card: "divination"), ResolveAll,
+      Expect([InZone("opt", "Hand"), InZone("shock", "Library")]),
+    ],
+  ),
+  (
+    name: "kutzil's flanker exiles only the target player's whole graveyard",
+    setup: [
+      Hand(card: "kutzils_flanker"), Graveyard(card: "shock"),
+      Graveyard(card: "bear_cub", player: 1), Graveyard(card: "forest", name: "their land", player: 1),
+    ],
+    play: [
+      Cast(card: "kutzils_flanker"), Pass,
+      Rejected(TriggerModes([(2, [])])),
+      Rejected(TriggerModes([(2, [Player(0), Player(1)])])),
+      Rejected(TriggerModes([(2, [Object("bear_cub")])])),
+      Rejected(TriggerModes([(1, []), (2, [Player(1)])])),
+      TriggerModes([(2, [Player(1)])]), ResolveAll,
+      Expect([
+        InZone("bear_cub", "Exile"), InZone("their land", "Exile"), InZone("shock", "Graveyard"), Life(0, 20),
+      ]),
+    ],
+  ),
+]
