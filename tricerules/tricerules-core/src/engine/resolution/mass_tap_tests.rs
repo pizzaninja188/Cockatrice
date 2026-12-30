@@ -128,6 +128,7 @@ fn resolve_with_source_and_target(
         cast_cost_receipts: vec![],
         payment_result: CardResultCohort::default(),
         exiled_cohorts: Default::default(),
+        copy_exceptions: Vec::new(),
         chaos_warp_owner_instructions: Default::default(),
         resolution_branch_choices: Default::default(),
         blight_receipts: vec![],

@@ -1,6 +1,6 @@
 //! "[A permanent] becomes a copy of ..." (CR 707.2, 613.2a): one layer-1 copy effect on a permanent
 //! already on the battlefield. The copied values are read once, as the instruction resolves.
-use super::stack_ops::take_triggering_spell;
+use super::stack_ops::{spell_cannot_be_copied, take_triggering_spell};
 use super::zones::{
     choice_candidate_source_zone, choose_card_filter_matches, linked_exile_key,
     live_choose_card_candidate,
@@ -81,6 +81,7 @@ pub(super) fn become_copy(
             token_copy_snapshot_from(&cx.engine.state, cx.engine.registry, target)
         }
         CopiedObject::TriggeringSpell => take_triggering_spell(cx)
+            .filter(|spell| !spell_cannot_be_copied(cx.engine.registry, spell))
             .and_then(|spell| spell_copy_snapshot(cx.engine.registry, &spell)),
         CopiedObject::LinkedExiledCard {
             producer_ability_id,
@@ -231,7 +232,8 @@ impl GameEngine {
         spell_label: &str,
     ) -> Result<rv1::RuledEvent, EngineError> {
         if let Some(exception) = &copy.copy_exception {
-            apply_token_copy_exception(&mut snapshot, exception)?;
+            let applied = AppliedCopyException::by(self.registry, item, exception.clone());
+            apply_token_copy_exception(&mut snapshot, &applied)?;
         }
         if copy.keeps_this_ability {
             retain_resolving_ability(&mut snapshot.values, item);

@@ -670,21 +670,9 @@ pub(super) fn stack_spell_characteristics(
     if item.ability_text.is_some() {
         return None;
     }
-    // CR 708.4: a disguise spell has only its face-down characteristics (colorless).
-    let printed_face = if item.cast_method == SpellCastMethod::Disguise {
-        super::face_down::face_down_spell_face()
-    } else {
-        registry.get(&item.card_id)?.face(item.face_index)?
-    };
-    let prototype_face;
-    let face = if item.prototyped {
-        prototype_face = printed_face.prototyped_face()?;
-        &prototype_face
-    } else {
-        printed_face
-    };
+    let face = super::copying::stack_spell_face(registry, item)?;
     let mut characteristics =
-        spell_cast_characteristics(state, registry, item.id, item.controller, face);
+        spell_cast_characteristics(state, registry, item.id, item.controller, &face);
     characteristics.mana_value = face.mana_cost.mana_value_on_stack(item.chosen_x);
     Some(characteristics)
 }

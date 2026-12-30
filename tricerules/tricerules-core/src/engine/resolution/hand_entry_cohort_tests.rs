@@ -77,6 +77,7 @@ fn hand_entry_stack_item(
         cast_by: None,
         payment_result: Default::default(),
         exiled_cohorts: Default::default(),
+        copy_exceptions: Vec::new(),
         chaos_warp_owner_instructions: Default::default(),
         resolution_branch_choices: Default::default(),
         blight_receipts: Vec::new(),

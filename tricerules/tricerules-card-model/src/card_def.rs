@@ -742,6 +742,14 @@ pub struct RetainedActivatedAbility {
     pub ability: ActivatedAbilityDef,
 }
 
+/// A triggered ability a copy effect added to a copy (CR 707.9a), under the identity of the card
+/// face whose effect added it. Choreographed Sparks adds an end-step sacrifice.
+#[derive(Debug, Clone, Serialize)]
+pub struct AddedTriggeredAbility {
+    pub definition: crate::AbilityDefinitionId,
+    pub ability: TriggeredAbilityDef,
+}
+
 /// One face of a card (CR 712.4: a card has the characteristics of its current face only) — the
 /// single home for every per-card characteristic. The whole-card fields (`id`, `name`, and
 /// `layout`) live on [`CardDefinition`].
@@ -870,6 +878,10 @@ pub struct CardFace {
     /// with none.
     #[serde(default)]
     pub triggered_abilities: Vec<TriggeredAbilityDef>,
+    /// Triggered abilities a copy effect gave this face beside the copied ones (CR 707.9a).
+    /// Copiable like the rest of the face; never authored in card RON.
+    #[serde(skip_deserializing, skip_serializing_if = "Vec::is_empty")]
+    pub added_triggered_abilities: Vec<AddedTriggeredAbility>,
     /// Static abilities (CR 604): anthems and lords (Glorious Anthem, Crusade, Bad Moon). Omit or
     /// leave empty for faces with none. Emitted as a continuous effect on ETB, drained at LTB.
     #[serde(default)]

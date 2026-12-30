@@ -1,5 +1,6 @@
 //! Owned copy values and token construction identity (CR 707 / 608.2h).
 use super::*;
+use tricerules_card_model::CardFaceDefinitionId;
 
 pub(super) fn double_faced_values(definition: &CardDefinition) -> Option<Box<DoubleFacedToken>> {
     if !matches!(definition.layout, Layout::Transform | Layout::ModalDfc) {
@@ -25,21 +26,51 @@ pub(super) fn double_faced_values(definition: &CardDefinition) -> Option<Box<Dou
 /// The physical source is never mutated; later copies read these modified owned values.
 pub(super) fn apply_token_copy_exception(
     snapshot: &mut TokenCopySnapshot,
-    exception: &tricerules_card_model::TokenCopyException,
+    applied: &AppliedCopyException,
 ) -> Result<(), EngineError> {
-    apply_token_copy_exception_to_face(&mut snapshot.values.face, exception)?;
+    apply_token_copy_exception_to_face(&mut snapshot.values.face, applied)?;
     if let Some(faces) = snapshot.faces.as_mut() {
         for face in &mut faces.faces {
-            apply_token_copy_exception_to_face(&mut face.face, exception)?;
+            apply_token_copy_exception_to_face(&mut face.face, applied)?;
         }
     }
     Ok(())
 }
 
+impl AppliedCopyException {
+    /// The exception as the resolving `item` applies it.
+    pub(super) fn by(
+        registry: &CardRegistry,
+        item: &StackItem,
+        exception: tricerules_card_model::TokenCopyException,
+    ) -> Self {
+        let granting_face = item
+            .ability_program_owner()
+            .and_then(|owner| match owner {
+                tricerules_card_model::ProgramOwnerId::Ability(ability) => {
+                    Some(CardFaceDefinitionId::new(ability.card_id, ability.face_id))
+                }
+                _ => None,
+            })
+            .or_else(|| {
+                let face = registry.get(&item.card_id)?.face(item.face_index)?;
+                Some(CardFaceDefinitionId::new(
+                    item.card_id.clone(),
+                    face.face_id.clone(),
+                ))
+            });
+        Self {
+            exception,
+            granting_face,
+        }
+    }
+}
+
 fn apply_token_copy_exception_to_face(
     face: &mut CardFace,
-    exception: &tricerules_card_model::TokenCopyException,
+    applied: &AppliedCopyException,
 ) -> Result<(), EngineError> {
+    let exception = &applied.exception;
     if exception.power.is_some() != exception.toughness.is_some() {
         return Err(EngineError::Illegal(
             "token copy exception power and toughness must be specified together",
@@ -107,6 +138,23 @@ fn apply_token_copy_exception_to_face(
         if !face.keywords.contains(keyword) {
             face.keywords.push(*keyword);
         }
+    }
+    for ability in &exception.added_triggered_abilities {
+        let owner = applied
+            .granting_face
+            .as_ref()
+            .ok_or(EngineError::ProgramInvariant(
+                "a copy exception that adds an ability needs the face that grants it",
+            ))?;
+        face.added_triggered_abilities
+            .push(tricerules_card_model::AddedTriggeredAbility {
+                definition: AbilityDefinitionId {
+                    card_id: owner.card_id.clone(),
+                    face_id: owner.face_id.clone(),
+                    ability_path: vec![ability.ability_id.clone()],
+                },
+                ability: ability.clone(),
+            });
     }
     if exception.remove_legendary {
         face.supertypes.retain(|supertype| supertype != "Legendary");
@@ -412,11 +460,60 @@ fn face_down_values(
     }
 }
 
-/// The card values of the face a spell was cast as, with the choice to cast it prototyped.
-pub(super) fn cast_face_values(
+/// The characteristics a spell on the stack has before continuous effects: the face it was cast as
+/// or copies, the choice to cast it prototyped or face down (CR 708.4), and what the effects that
+/// copied it changed (CR 707.9).
+pub(super) fn stack_spell_face(
     registry: &'static CardRegistry,
     item: &StackItem,
-) -> Option<CopiableValues> {
+) -> Option<Cow<'static, CardFace>> {
+    let printed = if item.cast_method == crate::state::SpellCastMethod::Disguise {
+        super::face_down::face_down_spell_face()
+    } else {
+        registry.get(&item.card_id)?.face(item.face_index)?
+    };
+    let mut face = if item.prototyped {
+        Cow::Owned(printed.prototyped_face()?)
+    } else {
+        Cow::Borrowed(printed)
+    };
+    for applied in &item.copy_exceptions {
+        apply_token_copy_exception_to_face(face.to_mut(), applied).ok()?;
+    }
+    Some(face)
+}
+
+/// The values of a permanent spell copy and the token it becomes, with every change the effects
+/// that copied it made. CR 707.10g: a copy of a double-faced spell has both faces.
+pub(super) fn permanent_spell_copy_snapshot(
+    registry: &'static CardRegistry,
+    item: &StackItem,
+) -> Result<Option<TokenCopySnapshot>, EngineError> {
+    let Some(definition) = registry.get(&item.card_id) else {
+        return Ok(None);
+    };
+    let Some(mut values) = cast_face_values(registry, item) else {
+        return Ok(None);
+    };
+    if item.cast_method == crate::state::SpellCastMethod::Disguise {
+        // CR 707.2 / 708.2: the copied values are the face-down ones, which include no name.
+        values.face.name.clear();
+        values.display_name = "Face-down creature".into();
+    }
+    let mut snapshot = TokenCopySnapshot {
+        token_id: item.card_id.clone(),
+        values,
+        faces: double_faced_values(definition),
+        face_up_index: item.face_index,
+    };
+    for applied in &item.copy_exceptions {
+        apply_token_copy_exception(&mut snapshot, applied)?;
+    }
+    Ok(Some(snapshot))
+}
+
+/// The card values of the face a spell was cast as, with the choice to cast it prototyped.
+fn cast_face_values(registry: &'static CardRegistry, item: &StackItem) -> Option<CopiableValues> {
     let definition = registry.get(&item.card_id)?;
     let face = definition.face(item.face_index)?;
     Some(CopiableValues {
@@ -542,7 +639,14 @@ mod tests {
             copy.values.face.mana_cost,
             definition.primary_face().mana_cost
         );
-        apply_token_copy_exception(&mut copy, exception).expect("embalm exceptions");
+        apply_token_copy_exception(
+            &mut copy,
+            &AppliedCopyException {
+                exception: exception.clone(),
+                granting_face: None,
+            },
+        )
+        .expect("embalm exceptions");
         assert_eq!(copy.values.face.mana_cost, ManaCost::default());
         let faces = copy.faces.expect("both faces");
         assert_eq!(faces.faces[0].face.mana_cost, ManaCost::default());
@@ -646,10 +750,15 @@ mod tests {
             added_card_types: Vec::new(),
             creature_subtypes: None,
             added_keywords: Vec::new(),
+            added_triggered_abilities: Vec::new(),
+        };
+        let applied = AppliedCopyException {
+            exception,
+            granting_face: None,
         };
 
         assert!(matches!(
-            apply_token_copy_exception(&mut snapshot, &exception),
+            apply_token_copy_exception(&mut snapshot, &applied),
             Err(EngineError::Illegal(
                 "token copy exception power and toughness must be specified together"
             ))

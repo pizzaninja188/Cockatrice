@@ -4765,6 +4765,9 @@ pub enum StaticAbilityDef {
     /// spells and abilities can still legally target it and any optional payment still occurs.
     /// Surrak, Elusive Hunter and Abrupt Decay share this intrinsic stack-active prohibition.
     SpellCannotBeCountered,
+    /// CR 113.6g / 707.10: this spell can't be copied while it is on the stack. It is still a legal
+    /// target, and the rest of the copying effect still happens. Choreographed Sparks, See Double.
+    SpellCannotBeCopied,
     /// CR 610.5: qualifying spells gain the selected keyword as they're put on the stack. This
     /// covers Wildsear's hand-enchantment Cascade grant and Imoti's creature-spell Cascade grant.
     GrantSpellKeyword {

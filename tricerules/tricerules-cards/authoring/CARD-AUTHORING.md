@@ -2359,7 +2359,10 @@ counters, attachments and status, and the copied values are read once, on resolu
   ability printed on the permanent. Copies of the result have the ability too.
 - `copy_exception` is the same record token copies use: `added_keywords: [Flying]`,
   `remove_legendary: true` ("except it isn't legendary"), `add_legendary: true` ("except it's
-  legendary"; Adagia, Windswept Bastion).
+  legendary"; Adagia, Windswept Bastion). `added_triggered_abilities: [..]` gives the copy an
+  untargeted trigger that sacrifices it or draws a fixed number of cards; use
+  `AtBeginningOfEndStep(player: AnyPlayer)` for "At the beginning of the end step, sacrifice this
+  token" (Choreographed Sparks).
 - Every copy effect gives the permanent new abilities, so a copied "activate only once each turn"
   ability can be activated again after the same card is copied again.
 
@@ -3634,6 +3637,11 @@ Primitives this family uses that other cards can share:
   triggered ability, and its controller may choose new targets for the copy; `spell_filter` limits
   only spells. `ChangeTargetOfSpellOrAbility` targets a spell or ability with a single target and
   makes the controller choose a different legal one if there is one (Return the Favor).
+- `CopyTargetSpell(copy_exception: Some((..)))` is "copy target spell, except ..." or "the copy gains
+  ...", with the record described under [becoming a copy](#becoming-a-copy). A permanent spell's copy
+  keeps the changes as a token, and so do copies of it (CR 707.9a). "You may choose new targets" needs
+  nothing. "This spell can't be copied" is the static `SpellCannotBeCopied`; the spell stays a legal
+  target (Choreographed Sparks).
 - `CreateRepeatingDelayedTrigger(damaged_player: Some(TargetedPlayer(..)), ...)` watches combat damage
   to the targeted player only; the trigger itself keeps `damaged_player: AnyPlayer` (Great Train
   Heist). With `duration: UntilEndOfYourNextTurn` it lasts past this turn, and its trigger may be

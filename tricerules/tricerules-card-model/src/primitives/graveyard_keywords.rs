@@ -96,6 +96,7 @@ impl ActivatedAbilityDef {
                         subtypes: vec!["Zombie".into()],
                     }),
                     added_keywords: Vec::new(),
+                    added_triggered_abilities: Vec::new(),
                 }),
             }],
             program: None,

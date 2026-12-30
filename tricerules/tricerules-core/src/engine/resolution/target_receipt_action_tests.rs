@@ -191,6 +191,7 @@ fn kaya_copy_exception(
             subtypes: vec!["Spirit".into()],
         }),
         added_keywords: vec![tricerules_card_model::primitives::Keyword::Flying],
+        added_triggered_abilities: Vec::new(),
     }
 }
 
@@ -210,6 +211,7 @@ fn optional_copy_exception(
         added_card_types: vec![],
         creature_subtypes: None,
         added_keywords: vec![],
+        added_triggered_abilities: Vec::new(),
     }
 }
 
@@ -505,6 +507,7 @@ fn item(targets: Vec<StackTarget>) -> StackItem {
         cast_cost_receipts: Vec::new(),
         payment_result: CardResultCohort::default(),
         exiled_cohorts: Default::default(),
+        copy_exceptions: Vec::new(),
         chaos_warp_owner_instructions: Default::default(),
         resolution_branch_choices: Default::default(),
         blight_receipts: Vec::new(),

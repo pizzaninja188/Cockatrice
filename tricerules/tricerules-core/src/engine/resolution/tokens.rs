@@ -35,6 +35,8 @@ pub(super) fn create_token_copies(
     );
     let recipients = player_recipients(cx, who);
     let parked_stack = cx.parked_stack();
+    let copy_exception = copy_exception
+        .map(|exception| AppliedCopyException::by(cx.engine.registry, cx.top, exception));
     let snapshot = match &source {
         TokenCopySource::Source => cx.engine.source_token_copy_snapshot(cx.top),
         TokenCopySource::SourceCard => {

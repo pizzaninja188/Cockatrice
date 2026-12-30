@@ -1583,33 +1583,15 @@ pub(super) fn stack_spell_target_legal(
     ) {
         return false;
     }
-    // CR 708.4: a face-down spell has only its face-down characteristics.
-    let printed_face = if item.cast_method == SpellCastMethod::Disguise {
-        Some(super::face_down::face_down_spell_face())
-    } else {
-        registry
-            .get(&item.card_id)
-            .and_then(|d| d.face(item.face_index))
-    };
-    let Some(printed_face) = printed_face else {
+    let Some(face) = super::copying::stack_spell_face(registry, item) else {
         return false;
-    };
-    let prototype_face;
-    let face = if item.prototyped {
-        let Some(selected) = printed_face.prototyped_face() else {
-            return false;
-        };
-        prototype_face = selected;
-        &prototype_face
-    } else {
-        printed_face
     };
     let current_characteristics = super::characteristics::spell_cast_characteristics(
         state,
         registry,
         item.id,
         item.controller,
-        face,
+        &face,
     );
     if spell_filter
         .card_type
@@ -3056,6 +3038,7 @@ mod tests {
             cast_cost_receipts: Vec::new(),
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

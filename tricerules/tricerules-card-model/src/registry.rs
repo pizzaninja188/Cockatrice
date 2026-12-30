@@ -4505,6 +4505,7 @@ fn validate_class_level_bars(
                     | StaticAbilityDef::EntersWithCounters { .. }
                     | StaticAbilityDef::TurnedFaceUpWithCounters { .. }
                     | StaticAbilityDef::SpellCannotBeCountered
+                    | StaticAbilityDef::SpellCannotBeCopied
                     | StaticAbilityDef::Madness { .. }
                     | StaticAbilityDef::GraveyardAnthemKeyword { .. }
             )
@@ -5095,6 +5096,7 @@ impl CardRegistry {
                         !matches!(
                             ability.definition,
                             StaticAbilityDef::SpellCannotBeCountered
+                                | StaticAbilityDef::SpellCannotBeCopied
                                 | StaticAbilityDef::Madness { .. }
                         )
                     })

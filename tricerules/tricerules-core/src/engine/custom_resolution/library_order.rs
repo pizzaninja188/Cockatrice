@@ -1025,6 +1025,7 @@ mod library_look_choose_battlefield_tests {
             cast_by: Some(0),
             payment_result: Default::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

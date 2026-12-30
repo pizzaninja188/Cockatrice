@@ -200,13 +200,9 @@ impl GameEngine {
             .ok_or(EngineError::ProgramInvariant(
                 "spell-copy occurrence requires a committed spell copy",
             ))?;
-        let face = self
-            .registry
-            .get(&item.card_id)
-            .and_then(|definition| definition.face(item.face_index))
-            .ok_or(EngineError::ProgramInvariant(
-                "committed spell copy has no selected face",
-            ))?;
+        let face = super::copying::stack_spell_face(self.registry, item).ok_or(
+            EngineError::ProgramInvariant("committed spell copy has no selected face"),
+        )?;
         Ok(GameEvent::SpellCopied {
             fact: SpellCopyFact {
                 occurrence: StackObjectRef {
@@ -3974,15 +3970,15 @@ impl GameEngine {
             self.registry,
             source_id,
         );
-        let mut printed = Vec::new();
-        if !face_down
+        let has_rules_text = !face_down
             && removed_at.is_none()
             && super::characteristics::printed_rules_text_is_present(
                 &self.state,
                 self.registry,
                 source_id,
-            )
-        {
+            );
+        let mut printed = Vec::new();
+        if has_rules_text {
             if let Some(faces) = self.room_faces(source_id) {
                 for door in self
                     .state
@@ -4031,6 +4027,15 @@ impl GameEngine {
                     ));
                 }
             }
+        }
+        if has_rules_text {
+            // CR 707.9a / 305.7: what a copy effect added comes and goes with the copied text.
+            printed.extend(self.effective_face(source_id).into_iter().flat_map(|face| {
+                face.added_triggered_abilities
+                    .iter()
+                    .map(|added| (added.ability.clone(), added.definition.clone()))
+                    .collect::<Vec<_>>()
+            }));
         }
         if face_down && removed_at.is_none() {
             // CR 708.2 / 702.168a: the characteristics a face-down effect lists include ward {2}
@@ -4725,6 +4730,7 @@ impl GameEngine {
                 cast_cost_receipts: vec![],
                 payment_result: CardResultCohort::default(),
                 exiled_cohorts: Default::default(),
+                copy_exceptions: Vec::new(),
                 chaos_warp_owner_instructions: Default::default(),
                 resolution_branch_choices: Default::default(),
                 blight_receipts: Vec::new(),
@@ -6828,6 +6834,7 @@ mod tests {
             cast_cost_receipts: Vec::new(),
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

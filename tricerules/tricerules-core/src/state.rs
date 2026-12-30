@@ -4696,6 +4696,14 @@ impl SpellCastMethod {
     }
 }
 
+/// A copy exception together with the card face whose effect applies it.
+#[derive(serde::Serialize, Debug, Clone)]
+pub(crate) struct AppliedCopyException {
+    pub(crate) exception: tricerules_card_model::TokenCopyException,
+    /// Owns the identity and the printed text of the abilities the exception adds.
+    pub(crate) granting_face: Option<tricerules_card_model::CardFaceDefinitionId>,
+}
+
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct StackItem {
     /// Own committed cast payment; uncast spell copies explicitly carry an empty receipt.
@@ -4778,6 +4786,9 @@ pub struct StackItem {
     /// Server-only exact post-exile incarnations from this resolution; fresh spell copies
     /// start empty and parked continuations retain the same map.
     pub(crate) exiled_cohorts: BTreeMap<ExiledCohortId, Vec<TriggerObjectRef>>,
+    /// How this spell copy differs from the card it copies (CR 707.9), oldest first. A copy of the
+    /// copy has them too, and so does the token a permanent copy becomes. Empty unless `is_copy`.
+    pub(crate) copy_exceptions: Vec<AppliedCopyException>,
     /// Unfinished Chaos Warp owner instructions after committed movement/shuffle. The original
     /// primitive index survives immediate observer choices; fresh spell copies start empty.
     pub(crate) chaos_warp_owner_instructions: BTreeMap<u32, PlayerId>,
@@ -4872,6 +4883,7 @@ impl StackItem {
             cast_cost_receipts: Vec::new(),
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

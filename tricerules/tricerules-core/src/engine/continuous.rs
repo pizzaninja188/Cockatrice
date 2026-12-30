@@ -1049,6 +1049,7 @@ impl GameEngine {
                 | StaticAbilityDef::ZurWeirding
                 | StaticAbilityDef::MaximumHandSize { .. }
                 | StaticAbilityDef::SpellCannotBeCountered
+                | StaticAbilityDef::SpellCannotBeCopied
                 | StaticAbilityDef::GrantSpellKeyword { .. }
                 | StaticAbilityDef::GrantGraveyardKeyword { .. }
                 | StaticAbilityDef::MayCastSelfFromGraveyard

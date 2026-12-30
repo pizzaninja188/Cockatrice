@@ -513,6 +513,11 @@ pub struct TokenCopyException {
     /// Copiable keyword abilities added to the copy.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added_keywords: Vec<Keyword>,
+    /// Copiable triggered abilities added to the copy (CR 707.9a), as in "The copy gains haste and
+    /// 'At the beginning of the end step, sacrifice this token.'" (Choreographed Sparks). Each
+    /// publishes on the face that authored the exception, like one of that face's own abilities.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub added_triggered_abilities: Vec<TriggeredAbilityDef>,
 }
 
 impl TokenCopyException {
@@ -579,6 +584,41 @@ impl TokenCopyException {
             .any(|(index, keyword)| self.added_keywords[..index].contains(keyword))
         {
             return Err("token copy exception keywords must be distinct".into());
+        }
+        for ability in &self.added_triggered_abilities {
+            ability.reject_unowned_authored_program()?;
+            ability.validate_shape()?;
+            // The registry's walks over nested abilities (tokens, mana, linked cards) do not enter
+            // copy exceptions, so an added ability holds only effects with none of those.
+            if ability.modal.is_some()
+                || ability.targeting.is_some()
+                || ability.intervening_if.is_some()
+                || ability.while_condition.is_some()
+                || ability.trigger.is_delayed_only()
+                || matches!(ability.trigger, TriggerCondition::SagaChapter { .. })
+                // Two copy effects can add the same ability twice, and its uses are not told apart.
+                || ability.triggers_only_once
+                || ability.max_triggers_per_turn.is_some()
+                || ability.once_each_turn_action
+                || ability.effect.is_empty()
+                || !ability.effect.iter().all(|effect| {
+                    matches!(
+                        effect,
+                        SpellEffectKind::Sacrifice {
+                            subject: EffectSubject::Source
+                        } | SpellEffectKind::Draw {
+                            who: PlayerRecipient::Controller,
+                            count: Amount::Fixed(_),
+                        }
+                    )
+                })
+            {
+                return Err(
+                    "a copy exception adds only untargeted triggered abilities that sacrifice the \
+                     copy or draw a fixed number of cards"
+                        .into(),
+                );
+            }
         }
         Ok(())
     }
@@ -2386,9 +2426,9 @@ pub enum SpellEffectKind {
     CopyTriggeringActivatedAbility,
     /// CR 707.10: put `count` copies of target spell on the stack, each controlled by this
     /// spell's controller. A copy is **not cast** (no mana, no cast triggers, no storm count) and
-    /// ceases to exist after it resolves (CR 707.10d). The copy uses the original's chosen modes,
-    /// X, and targets; CR 707.10c lets the copy's controller choose new targets (deferred — copies
-    /// keep the original's targets for now). `count` covers Twincast / Fork / Reverberate (1) and
+    /// ceases to exist after it resolves, or becomes a token if it is a permanent spell (CR
+    /// 707.10f). The copy uses the original's chosen modes, X, and targets, and its controller may
+    /// choose new targets (CR 707.10c). `count` covers Twincast / Fork / Reverberate (1) and
     /// "copy it twice" effects without a new variant. `spell_filter` restricts the legal target
     /// the same way as [`Self::CounterTargetSpell`] — `card_type: Some(InstantOrSorcery)` for
     /// Twincast / Reverberate ("copy target instant or sorcery spell"); only spells (not
@@ -2398,6 +2438,10 @@ pub enum SpellEffectKind {
         count: u32,
         #[serde(default)]
         spell_filter: StackSpellFilter,
+        /// How each copy differs from the original (CR 707.9), as a spell and as the token it
+        /// becomes: Choreographed Sparks; Double Major's "except it isn't legendary".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        copy_exception: Option<TokenCopyException>,
     },
     /// A permanent already on the battlefield becomes a copy of something else (CR 707.2, layer
     /// 1). It keeps its counters, attachments and status, and the copied values are read once, as
@@ -8001,6 +8045,13 @@ impl SpellEffectKind {
         | SpellEffectKind::CopyTargetSpell { spell_filter, .. } = self
         {
             spell_filter.validate()?;
+        }
+        if let SpellEffectKind::CopyTargetSpell {
+            copy_exception: Some(exception),
+            ..
+        } = self
+        {
+            exception.validate()?;
         }
         if let SpellEffectKind::GrantGraveyardKeyword { filter, cost, .. } = self {
             filter.validate()?;

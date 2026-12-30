@@ -1468,8 +1468,10 @@ pub(super) fn exile_target_and_copy_unless_aura(
             subtypes: vec!["Spirit".into()],
         }),
         added_keywords: vec![Keyword::Flying],
+        added_triggered_abilities: Vec::new(),
     };
-    super::copying::apply_token_copy_exception(&mut snapshot, &exception)?;
+    let applied = AppliedCopyException::by(cx.engine.registry, cx.top, exception);
+    super::copying::apply_token_copy_exception(&mut snapshot, &applied)?;
     let parked_stack = cx.parked_stack();
     let Some(produced_objects) = cx.engine.create_tokens(
         TokenCreationRequest::copies_of(&snapshot, 1, vec![cx.controller], cx.spell_label),
@@ -10365,6 +10367,7 @@ mod tests {
             cast_cost_receipts: Vec::new(),
             payment_result: Default::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

@@ -766,6 +766,7 @@ fn local_legacy_proliferate_item(source: ObjectId, generation: u64) -> crate::st
         cast_cost_receipts: vec![],
         payment_result: crate::state::CardResultCohort::default(),
         exiled_cohorts: Default::default(),
+        copy_exceptions: Vec::new(),
         chaos_warp_owner_instructions: Default::default(),
         resolution_branch_choices: Default::default(),
         blight_receipts: Vec::new(),

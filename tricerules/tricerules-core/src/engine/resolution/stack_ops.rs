@@ -553,19 +553,33 @@ fn stack_object_label(engine: &GameEngine, target: &StackItem) -> String {
         })
 }
 
+/// CR 113.6g: whether this spell itself has the stack-active static ability. A face-down spell has
+/// none of its card's abilities (CR 708.4).
+fn spell_has_static(
+    registry: &'static CardRegistry,
+    spell: &StackItem,
+    wanted: &StaticAbilityDef,
+) -> bool {
+    spell.ability_text.is_none()
+        && copying::stack_spell_face(registry, spell).is_some_and(|face| {
+            face.static_abilities
+                .iter()
+                .any(|ability| ability.definition == *wanted)
+        })
+}
+
+/// CR 101.2 / 707.10: whether "This spell can't be copied" applies to this spell.
+pub(super) fn spell_cannot_be_copied(registry: &'static CardRegistry, spell: &StackItem) -> bool {
+    spell_has_static(registry, spell, &StaticAbilityDef::SpellCannotBeCopied)
+}
+
 /// CR 101.2 / 701.6a: whether a "can't be countered" effect protects this stack object.
 fn stack_object_cannot_be_countered(engine: &GameEngine, target: &StackItem) -> bool {
-    target.ability_text.is_none()
-        && engine
-            .registry
-            .get(&target.card_id)
-            .and_then(|definition| definition.face(target.face_index))
-            .is_some_and(|face| {
-                face.static_abilities.iter().any(|ability| {
-                    matches!(ability.definition, StaticAbilityDef::SpellCannotBeCountered)
-                })
-            })
-        || controller_static_protects_spell(engine, target)
+    spell_has_static(
+        engine.registry,
+        target,
+        &StaticAbilityDef::SpellCannotBeCountered,
+    ) || controller_static_protects_spell(engine, target)
         || engine
             .state
             .players
@@ -938,7 +952,7 @@ pub(super) fn copy_target_spell_or_ability(
     };
     if original.ability_text.is_none() {
         let parent = Some(Box::new(cx.parked_stack()));
-        return copy_spell(cx, original, 1, parent);
+        return copy_spell(cx, original, 1, None, parent);
     }
     let presentation = cx
         .engine
@@ -1084,20 +1098,29 @@ pub(super) fn copy_target_spell(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let (count, original) = match effect {
-        SpellEffectKind::CopyTargetSpell { count, .. } => (
+    match effect {
+        SpellEffectKind::CopyTargetSpell {
             count,
-            cx.targets
+            copy_exception,
+            ..
+        } => {
+            let Some(original) = cx
+                .targets
                 .first()
                 .and_then(|id| cx.engine.state.stack.iter().find(|spell| spell.id == *id))
-                .cloned(),
-        ),
-        SpellEffectKind::CopyTriggeringSpell { count } => (count, take_triggering_spell(cx)),
-        _ => return Err(EngineError::Illegal("resolution dispatch mismatch")),
-    };
-    match original {
-        Some(original) => copy_spell(cx, original, count, None),
-        None => Ok(EffectOutcome::Continue),
+                .cloned()
+            else {
+                return Ok(EffectOutcome::Continue);
+            };
+            // Later instructions wait until this copy is on the stack (CR 608.2c).
+            let parent = Some(Box::new(cx.parked_stack()));
+            copy_spell(cx, original, count, copy_exception, parent)
+        }
+        SpellEffectKind::CopyTriggeringSpell { count } => match take_triggering_spell(cx) {
+            Some(original) => copy_spell(cx, original, count, None, None),
+            None => Ok(EffectOutcome::Continue),
+        },
+        _ => Err(EngineError::Illegal("resolution dispatch mismatch")),
     }
 }
 
@@ -1107,8 +1130,20 @@ fn copy_spell(
     cx: &mut EffectCx<'_>,
     mut src: StackItem,
     count: u32,
+    copy_exception: Option<tricerules_card_model::TokenCopyException>,
     parent: Option<Box<ParkedStackResolution>>,
 ) -> Result<EffectOutcome, EngineError> {
+    if spell_cannot_be_copied(cx.engine.registry, &src) {
+        cx.events.push(ev_log(format!(
+            "{} can't be copied.",
+            stack_object_label(cx.engine, &src)
+        )));
+        return Ok(EffectOutcome::Continue);
+    }
+    src.copy_exceptions.extend(
+        copy_exception
+            .map(|exception| AppliedCopyException::by(cx.engine.registry, cx.top, exception)),
+    );
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
     let controller = cx.controller;
@@ -1220,6 +1255,7 @@ fn copy_spell(
             cast_cost_receipts: src.cast_cost_receipts.clone(),
             payment_result: src.payment_result.clone(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: src.copy_exceptions.clone(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: src.blight_receipts.clone(),
@@ -1416,6 +1452,7 @@ mod cast_color_tests {
             &mut cx,
             SpellEffectKind::CopyTargetSpell {
                 count: 1,
+                copy_exception: None,
                 spell_filter: Default::default(),
             },
         )
@@ -1547,6 +1584,7 @@ mod cast_color_tests {
             &mut cx,
             SpellEffectKind::CopyTargetSpell {
                 count: 1,
+                copy_exception: None,
                 spell_filter: Default::default(),
             },
         )

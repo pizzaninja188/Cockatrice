@@ -25078,6 +25078,7 @@ fn token_copy_exception_rejects_negative_base_power_or_toughness() {
         added_card_types: vec![],
         creature_subtypes: None,
         added_keywords: vec![],
+        added_triggered_abilities: vec![],
     };
 
     for exception in [
@@ -25121,6 +25122,31 @@ fn token_copy_exception_accepts_explicit_colorless_override() {
         effect.validate(crate::primitives::EffectContext::Ability),
         Ok(())
     );
+}
+
+#[test]
+fn copy_exceptions_add_only_self_contained_triggered_abilities() {
+    let validate = |trigger: &str, rest: &str| {
+        let effect: crate::primitives::SpellEffectKind = ron::from_str(&format!(
+            "CopyTargetSpell(copy_exception: Some((added_triggered_abilities: [(
+                ability_id: \"added\", presentation: Fallback, trigger: {trigger}, {rest})])))"
+        ))
+        .expect("a copy exception");
+        effect.validate(crate::primitives::EffectContext::Spell)
+    };
+    let end_step = "AtBeginningOfEndStep(player: AnyPlayer)";
+    let sacrifice = "effect: [Sacrifice(subject: Source)]";
+    assert_eq!(validate(end_step, sacrifice), Ok(()));
+    assert_eq!(validate("WhenSelfDies", "effect: [Draw(count: 1)]"), Ok(()));
+    for rest in [
+        "effect: []",
+        "effect: [CreateTokens(token: \"soldier\", count: 1)]",
+        "effect: [Sacrifice(subject: Source)], max_triggers_per_turn: Some(1)",
+        "effect: [Sacrifice(subject: Source)], triggers_only_once: true",
+        "effect: [Sacrifice(subject: Source)], source_zone: Graveyard",
+    ] {
+        assert!(validate(end_step, rest).is_err(), "{rest}");
+    }
 }
 
 fn phase_out_profile_fixture() -> crate::primitives::SpellEffectKind {

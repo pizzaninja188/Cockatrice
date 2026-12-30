@@ -40,7 +40,7 @@ impl GameEngine {
             .player_idx(progress.stack.item.controller)
             .is_none_or(|index| self.state.players[index].has_lost);
         if controller_left {
-            // Every parent-bearing producer makes one copy.
+            // One copying effect makes every copy in the queue, all under its controller.
             // Fail closed if another producer ever queues a surviving player's copy here.
             if progress.remaining.iter().any(|copy| {
                 self.state

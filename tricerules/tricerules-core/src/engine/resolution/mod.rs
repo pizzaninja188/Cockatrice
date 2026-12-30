@@ -786,36 +786,35 @@ fn target_receipt_is_current_in_role(
 impl GameEngine {
     /// CR 707.10f / 608.3f: a resolving permanent spell copy becomes a token. This is
     /// not a token-creation instruction: use normal entry replacements, never creation multipliers.
-    fn materialize_permanent_spell_copy(&mut self, item: &StackItem) -> bool {
+    fn materialize_permanent_spell_copy(&mut self, item: &StackItem) -> Result<bool, EngineError> {
         if !item.is_copy || item.ability_text.is_some() {
-            return false;
+            return Ok(false);
         }
         let Some(definition) = self.registry.get(&item.card_id) else {
-            return false;
+            return Ok(false);
         };
-        let Some(face) = definition
+        if !definition
             .face(item.face_index)
-            .filter(|face| face.is_permanent())
-        else {
-            return false;
-        };
-        let Some(mut values) = copying::cast_face_values(self.registry, item) else {
-            return false;
-        };
-        if item.cast_method == crate::state::SpellCastMethod::Disguise {
-            // CR 707.2 / 708.2: the copied values are the face-down ones, which include no name.
-            values.face.name.clear();
-            values.display_name = "Face-down creature".into();
+            .is_some_and(|face| face.is_permanent())
+        {
+            return Ok(false);
         }
-        let mut object =
-            new_object_from_card(item.id, item.controller, &item.card_id, Zone::Stack, face);
+        let Some(snapshot) = copying::permanent_spell_copy_snapshot(self.registry, item)? else {
+            return Ok(false);
+        };
+        let mut object = new_object_from_card(
+            item.id,
+            item.controller,
+            &item.card_id,
+            Zone::Stack,
+            &snapshot.values.face,
+        );
         object.face_up_index = item.face_index;
         object.prototyped = item.prototyped;
-        object.token_origin = Some(values);
-        // CR 707.10g: a copy of a double-faced permanent spell also has both faces.
-        object.token_faces = copying::double_faced_values(definition);
+        object.token_origin = Some(snapshot.values);
+        object.token_faces = snapshot.faces;
         self.state.objects.insert(item.id, object);
-        true
+        Ok(true)
     }
 
     pub(in crate::engine) fn finish_permanent_spell_entry(
@@ -1033,13 +1032,22 @@ pub(super) fn token_identity(values: &CopiableValues) -> rv1::TokenIdentity {
                     std::slice::from_ref(&ability.ability_id),
                 )
             })
-            .chain(face.triggered_abilities.iter().map(|ability| {
-                tricerules_card_model::ability_fallback(
-                    &values.display_name,
-                    "triggered ability",
-                    std::slice::from_ref(&ability.ability_id),
-                )
-            }))
+            .chain(
+                face.triggered_abilities
+                    .iter()
+                    .chain(
+                        face.added_triggered_abilities
+                            .iter()
+                            .map(|added| &added.ability),
+                    )
+                    .map(|ability| {
+                        tricerules_card_model::ability_fallback(
+                            &values.display_name,
+                            "triggered ability",
+                            std::slice::from_ref(&ability.ability_id),
+                        )
+                    }),
+            )
             .collect(),
         mana_cost: face.mana_cost.to_string(),
         mana_value: face.mana_cost.mana_value(),
@@ -1858,7 +1866,7 @@ impl GameEngine {
         // only a genuinely cast spell has a backing card that moves to a zone. A copy has no
         // `GameObject` in `objects`, so it must take the same no-zone-move path as an ability.
         let is_ability = top.ability_text.is_some();
-        let permanent_copy = self.materialize_permanent_spell_copy(&top);
+        let permanent_copy = self.materialize_permanent_spell_copy(&top)?;
         let leaves_no_object = is_ability || (top.is_copy && !permanent_copy);
         let defer_soft_counter_exit = self.build_resolution_effects(&top).0.iter().any(|entry| {
             matches!(
@@ -3508,6 +3516,7 @@ mod attached_subject_tests {
             cast_cost_receipts: vec![],
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),
@@ -13215,6 +13224,7 @@ mod source_keyword_tests {
             cast_cost_receipts: vec![],
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),
@@ -13254,6 +13264,7 @@ mod source_keyword_tests {
             cast_cost_receipts: vec![],
             payment_result: CardResultCohort::default(),
             exiled_cohorts: Default::default(),
+            copy_exceptions: Vec::new(),
             chaos_warp_owner_instructions: Default::default(),
             resolution_branch_choices: Default::default(),
             blight_receipts: Vec::new(),

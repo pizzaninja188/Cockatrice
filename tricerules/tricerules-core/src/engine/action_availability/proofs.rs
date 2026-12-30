@@ -156,6 +156,7 @@ fn static_output_bounded(ability: &StaticAbilityDef) -> bool {
         | S::AdditionalTriggeredAbilityInstances { .. }
         | S::EnteringDoesntCauseTriggers { .. }
         | S::SpellCannotBeCountered
+        | S::SpellCannotBeCopied
         | S::ControllerSpellsCannotBeCountered { .. }
         | S::SpellsAndAbilitiesCannotBeCountered
         | S::ProhibitSpellCasts(_)

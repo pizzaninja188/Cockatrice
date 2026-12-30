@@ -330,6 +330,23 @@ impl<'a, F: FnMut(PresentationNode<'_, 'a>)> FaceVisitor<'_, F> {
             SpellEffectKind::GrantTriggeredAbility { ability, .. } => {
                 self.triggered(owner, ability)
             }
+            // A copy has these as its own abilities, whichever object the effect came from.
+            SpellEffectKind::CopyTargetSpell {
+                copy_exception: Some(exception),
+                ..
+            }
+            | SpellEffectKind::CreateTokenCopies {
+                copy_exception: Some(exception),
+                ..
+            }
+            | SpellEffectKind::BecomeCopy {
+                copy_exception: Some(exception),
+                ..
+            } => {
+                for ability in &exception.added_triggered_abilities {
+                    self.triggered(&PresentationPath::default(), ability);
+                }
+            }
             SpellEffectKind::CreateReflexiveTrigger { ability, .. } => {
                 let path = ability_child(owner, &ability.ability_id);
                 self.emit(&path, PresentationSubject::Reflexive(ability));
