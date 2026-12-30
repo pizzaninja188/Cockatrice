@@ -1120,8 +1120,19 @@ impl CharacteristicsEvaluator<'_> {
             CountExpression::PermanentsEnteredThisTurn {
                 controllers,
                 filter,
-            } => Some(i64::from(super::history::permanents_entered_count(
+            } => Some(i64::from(super::history::permanent_facts_count(
                 self.state,
+                &self.state.turn_history.current.permanents_entered,
+                *controllers,
+                filter,
+                context,
+            ))),
+            CountExpression::PermanentsLeftBattlefieldThisTurn {
+                controllers,
+                filter,
+            } => Some(i64::from(super::history::permanent_facts_count(
+                self.state,
+                &self.state.turn_history.current.permanents_left_battlefield,
                 *controllers,
                 filter,
                 context,

@@ -177,6 +177,14 @@ pub enum CountExpression {
         #[serde(default)]
         filter: Box<PermanentEventFilter>,
     },
+    /// Permanents that left the battlefield this turn, to any zone, each matched as it last
+    /// existed there and counted for whoever controlled it then (CR 603.10a, 608.2i). Kutzil's
+    /// Flanker counts creatures; Tale of Momo and That's Rough Buddy ask whether there is one.
+    PermanentsLeftBattlefieldThisTurn {
+        controllers: RelativePlayerSet,
+        #[serde(default)]
+        filter: Box<PermanentEventFilter>,
+    },
     /// CR 702.122b / 702.171c: the distinct creatures tapped this turn to pay the cost of this
     /// source incarnation's `keyword` ability, each read as it was when it was tapped. Rideable
     /// Mantis asks whether a creature of one color saddled it.
@@ -441,6 +449,7 @@ impl CountExpression {
                 ..
             } => true,
             Self::PermanentsEnteredThisTurn { filter, .. }
+            | Self::PermanentsLeftBattlefieldThisTurn { filter, .. }
             | Self::DeclaredAttackers { filter, .. } => filter.reads_source(),
             _ => self.sub_quantities().any(Self::requires_source_context),
         }
@@ -621,6 +630,10 @@ impl CountExpression {
                 controllers: players,
                 ..
             }
+            | Self::PermanentsLeftBattlefieldThisTurn {
+                controllers: players,
+                ..
+            }
             | Self::UnlockedRoomDoorCount {
                 controllers: players,
             } => relative(players),
@@ -741,6 +754,7 @@ impl CountExpression {
             } => Err("PlayersMatching does not support TargetedPlayer".into()),
             Self::SpellsCastLastTurn { filter, .. } => filter.validate(),
             Self::PermanentsEnteredThisTurn { filter, .. }
+            | Self::PermanentsLeftBattlefieldThisTurn { filter, .. }
             | Self::TappedForSourceKeywordThisTurn { filter, .. } => filter.validate(),
             Self::PlayersInGame { .. }
             | Self::PlayersMatching { .. }
@@ -2041,6 +2055,7 @@ mod history_count_leaf_tests {
         "SpellsCastLastTurn(players: All, aggregate: Maximum)",
         "CrimesCommittedThisTurn(players: Controller)",
         "PermanentsEnteredThisTurn(controllers: Controller, filter: (permanent_type: Some(Land)))",
+        "PermanentsLeftBattlefieldThisTurn(controllers: Controller, filter: (permanent_type: Some(Creature)))",
         "SourceTotalCounterCount",
         "Devotion(color: Red)",
         "UnlockedRoomDoorCount(controllers: Controller)",
@@ -2127,6 +2142,7 @@ mod history_count_leaf_tests {
         for leaf in [
             "SourceTotalCounterCount",
             "PermanentsEnteredThisTurn(controllers: Controller, filter: (source_only: true))",
+            "PermanentsLeftBattlefieldThisTurn(controllers: Controller, filter: (exclude_source: true))",
         ] {
             let amount = Amount::Count(ron::from_str(leaf).unwrap());
             assert!(amount.validate_source_context(false).is_err(), "{leaf}");

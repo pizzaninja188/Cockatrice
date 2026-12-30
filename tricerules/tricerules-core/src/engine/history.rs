@@ -661,7 +661,10 @@ pub(super) fn player_predicate_holds(
         PlayerPredicate::HasMaxSpeed => player.has_max_speed(),
         PlayerPredicate::LacksMaxSpeed => !player.has_max_speed(),
         PlayerPredicate::AttackedThisTurn => record.attacked,
-        PlayerPredicate::PermanentLeftBattlefieldThisTurn => record.permanent_left_battlefield,
+        PlayerPredicate::PermanentLeftBattlefieldThisTurn => state
+            .turn_history
+            .current
+            .permanent_left_battlefield(player.id),
         PlayerPredicate::BentAllElementsThisTurn => record.bends == [true; 4],
         PlayerPredicate::LifeChangedThisTurn { change } => match change {
             LifeChangeKind::Gain => record.life_gained > 0,
@@ -777,18 +780,17 @@ pub(super) fn crimes_committed_count(
         })
 }
 
-/// Permanent-entry facts this turn whose event-time characteristics match `filter`.
-pub(super) fn permanents_entered_count(
+/// Permanent facts from this turn's entries or departures whose event-time controller and
+/// characteristics match.
+pub(super) fn permanent_facts_count(
     state: &GameState,
+    facts: &[TurnObjectFact],
     controllers: RelativePlayerSet,
     filter: &PermanentEventFilter,
     context: ConditionContext<'_>,
 ) -> u32 {
     clamp_public_count(
-        state
-            .turn_history
-            .current
-            .permanents_entered
+        facts
             .iter()
             .filter(|fact| {
                 relative_player_set_contains(
@@ -1146,32 +1148,18 @@ impl GameEngine {
     pub(super) fn record_committed_events(&mut self, events: &[GameEvent]) {
         // Record the whole committed cohort before inspecting any characteristics or triggers.
         // Pre-move derived types distinguish animated lands from actual nonland permanents.
-        self.state
-            .turn_history
-            .current
-            .nonland_permanent_left_battlefield |= events.iter().any(|event| {
-            matches!(event, GameEvent::ZoneChanges(batch) if batch.moves.iter().any(|movement|
+        for event in events {
+            let GameEvent::ZoneChanges(batch) = event else {
+                continue;
+            };
+            for movement in batch.moves.iter().filter(|movement| {
                 movement.origin == Zone::Battlefield && movement.destination != Zone::Battlefield
-                    && !movement.before.has_type("Land")))
-        });
-        let departed_controllers = events.iter().flat_map(|event| match event {
-            GameEvent::ZoneChanges(batch) => batch
-                .moves
-                .iter()
-                .filter(|movement| {
-                    movement.origin == Zone::Battlefield
-                        && movement.destination != Zone::Battlefield
-                })
-                .map(|movement| movement.before.controller)
-                .collect::<Vec<_>>(),
-            _ => Vec::new(),
-        });
-        for controller in departed_controllers {
-            self.state
-                .turn_history
-                .current
-                .player_mut(controller)
-                .permanent_left_battlefield = true;
+            }) {
+                self.state
+                    .turn_history
+                    .current
+                    .record_battlefield_departure(movement.before.clone());
+            }
         }
         let deaths = events
             .iter()
@@ -2735,8 +2723,19 @@ impl GameEngine {
             CountExpression::PermanentsEnteredThisTurn {
                 controllers,
                 filter,
-            } => i64::from(permanents_entered_count(
+            } => i64::from(permanent_facts_count(
                 &self.state,
+                &self.state.turn_history.current.permanents_entered,
+                *controllers,
+                filter,
+                condition_context,
+            )),
+            CountExpression::PermanentsLeftBattlefieldThisTurn {
+                controllers,
+                filter,
+            } => i64::from(permanent_facts_count(
+                &self.state,
+                &self.state.turn_history.current.permanents_left_battlefield,
                 *controllers,
                 filter,
                 condition_context,
@@ -3133,14 +3132,11 @@ mod tests {
 
         engine.state.turn_history.finish_turn();
         assert!(!holds(&engine, RelativePlayerSet::All));
-        assert!(
-            engine
-                .state
-                .turn_history
-                .previous
-                .player(0)
-                .permanent_left_battlefield
-        );
+        assert!(engine
+            .state
+            .turn_history
+            .previous
+            .permanent_left_battlefield(0));
 
         let token = move_to_battlefield(&mut engine, 0, "grizzly_bears");
         let token_face = engine
@@ -3182,14 +3178,11 @@ mod tests {
         engine
             .commit_observed_zone_move(nontoken, Zone::Graveyard, None, &mut Vec::new())
             .unwrap();
-        assert!(
-            engine
-                .state
-                .turn_history
-                .current
-                .player(2)
-                .permanent_left_battlefield
-        );
+        assert!(engine
+            .state
+            .turn_history
+            .current
+            .permanent_left_battlefield(2));
         assert!(holds(&engine, RelativePlayerSet::Opponents));
         assert!(holds(&engine, RelativePlayerSet::All));
     }

@@ -5538,9 +5538,6 @@ pub struct PlayerTurnRecord {
     /// This player activated an equip ability this turn, at any cost (Kíli the Resourceful's "the
     /// first equip ability you activate each turn").
     pub activated_equip: bool,
-    /// A permanent this player controlled immediately before departure left the battlefield.
-    /// Identity and destination are intentionally not retained for this public boolean fact.
-    pub permanent_left_battlefield: bool,
     /// Creatures this player controlled as they died.
     pub creatures_died: u32,
     /// The bending actions this player has completed, indexed by [`BendKind`].
@@ -5604,7 +5601,6 @@ impl TurnObjectFact {
 
 #[derive(serde::Serialize, Debug, Clone, Default, PartialEq, Eq)]
 pub struct TurnRecord {
-    pub nonland_permanent_left_battlefield: bool,
     pub spells_cast: u32,
     pub spell_casts: Vec<SpellCastFact>,
     pub creatures_died: u32,
@@ -5615,6 +5611,9 @@ pub struct TurnRecord {
     pub by_player: BTreeMap<PlayerId, PlayerTurnRecord>,
     pub declared_attackers: Vec<TurnObjectFact>,
     pub permanents_entered: Vec<TurnObjectFact>,
+    /// Every permanent that left the battlefield this turn, to any zone or with its owner, as it
+    /// last existed there (CR 603.10a). An incarnation leaves once, so none is listed twice.
+    pub permanents_left_battlefield: Vec<TurnObjectFact>,
     /// Positive damage events sourced by each physical object incarnation this turn.
     pub dealt_damage_objects: Vec<(ObjectId, u64)>,
     pub damaged_objects: Vec<(ObjectId, u64)>,
@@ -5759,11 +5758,33 @@ impl TurnRecord {
     }
 
     pub fn void_holds(&self) -> bool {
-        self.nonland_permanent_left_battlefield
+        self.permanents_left_battlefield
+            .iter()
+            .any(|permanent| !permanent.has_type("Land"))
             || self
                 .spell_casts
                 .iter()
                 .any(|cast| cast.cast_method == SpellCastMethod::Warp)
+    }
+
+    /// Whether a permanent left the battlefield under `player`'s control this turn.
+    pub fn permanent_left_battlefield(&self, player: PlayerId) -> bool {
+        self.permanents_left_battlefield
+            .iter()
+            .any(|permanent| permanent.controller == player)
+    }
+
+    /// Record one departure. Nested instructions can each report the same one, so an incarnation
+    /// already listed is not added again.
+    pub(crate) fn record_battlefield_departure(&mut self, permanent: TurnObjectFact) {
+        let identity = |fact: &TurnObjectFact| (fact.object_id, fact.zone_change_generation);
+        if !self
+            .permanents_left_battlefield
+            .iter()
+            .any(|recorded| identity(recorded) == identity(&permanent))
+        {
+            self.permanents_left_battlefield.push(permanent);
+        }
     }
 
     pub fn player(&self, player: PlayerId) -> PlayerTurnRecord {

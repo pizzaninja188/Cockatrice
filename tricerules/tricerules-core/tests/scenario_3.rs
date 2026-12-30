@@ -990,3 +990,6 @@ mod issue_432_unchosen_modes;
 
 #[path = "scenario/issue_436_exiled_card_targets.rs"]
 mod issue_436_exiled_card_targets;
+
+#[path = "scenario/issue_437_battlefield_departures.rs"]
+mod issue_437_battlefield_departures;

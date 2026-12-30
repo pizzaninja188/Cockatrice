@@ -153,14 +153,11 @@ fn west_wind_entry_sacrifices_a_token_and_enables_its_disappear_draw() {
         .expect("sacrifice the token");
     assert_eq!(engine.state.players[0].life, 23);
     assert!(!engine.state.players[0].battlefield.contains(&token));
-    assert!(
-        engine
-            .state
-            .turn_history
-            .current
-            .player(0)
-            .permanent_left_battlefield
-    );
+    assert!(engine
+        .state
+        .turn_history
+        .current
+        .permanent_left_battlefield(0));
 
     let library_before = engine.state.players[0].library.len();
     advance_to_end_step(&mut engine);
@@ -216,14 +213,11 @@ fn west_wind_attack_accepts_a_land_rejects_a_creature_and_can_be_declined() {
                 .apply_scenario_command(0, &submit_resolution_choice(vec![land]))
                 .expect("sacrifice the land");
             assert_eq!(engine.state.players[0].life, 23);
-            assert!(
-                engine
-                    .state
-                    .turn_history
-                    .current
-                    .player(0)
-                    .permanent_left_battlefield
-            );
+            assert!(engine
+                .state
+                .turn_history
+                .current
+                .permanent_left_battlefield(0));
         } else {
             engine
                 .apply_scenario_command(
@@ -232,14 +226,11 @@ fn west_wind_attack_accepts_a_land_rejects_a_creature_and_can_be_declined() {
                 )
                 .expect("decline the optional sacrifice");
             assert_eq!(engine.state.players[0].life, 20);
-            assert!(
-                !engine
-                    .state
-                    .turn_history
-                    .current
-                    .player(0)
-                    .permanent_left_battlefield
-            );
+            assert!(!engine
+                .state
+                .turn_history
+                .current
+                .permanent_left_battlefield(0));
         }
     }
 }

@@ -905,6 +905,27 @@ impl GameEngine {
         }
         Ok(())
     }
+    /// Add the phased-in battlefield permanents that match to the turn's history just before a
+    /// player's departure removes them, since that removal fires no zone events.
+    fn record_departures_without_zone_events(&mut self, leaves: impl Fn(&GameObject) -> bool) {
+        let mut leaving = self
+            .state
+            .objects
+            .values()
+            .filter(|object| {
+                object.zone == Zone::Battlefield && object.phase_status.is_none() && leaves(object)
+            })
+            .filter_map(|object| self.event_object_fact(object.id))
+            .collect::<Vec<_>>();
+        leaving.sort_by_key(|permanent| permanent.object_id);
+        for permanent in leaving {
+            self.state
+                .turn_history
+                .current
+                .record_battlefield_departure(permanent);
+        }
+    }
+
     /// CR 800.4a/e: objects owned by a departing player leave the game, and attacks aimed at
     /// that player stop participating in combat. No zone-change triggers fire for this removal.
     fn remove_departing_player_objects(
@@ -1369,6 +1390,8 @@ impl GameEngine {
             &mut moved_stack_to_exile,
             &mut parked_stack_removal_ids,
         )?;
+        // CR 603.6c: a permanent also leaves the battlefield when its owner leaves the game.
+        self.record_departures_without_zone_events(|object| departed.contains(&object.owner));
         for &player in &departed {
             self.remove_departing_player_objects(
                 player,
@@ -1409,6 +1432,7 @@ impl GameEngine {
             })
             .collect();
         let stranded_objects: HashSet<_> = stranded.iter().copied().collect();
+        self.record_departures_without_zone_events(|object| stranded_objects.contains(&object.id));
         for id in stranded {
             move_object_to_zone(&mut self.state, self.registry, id, Zone::Exile, None)?;
         }

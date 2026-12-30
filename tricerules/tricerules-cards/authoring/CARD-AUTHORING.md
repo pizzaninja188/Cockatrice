@@ -1071,8 +1071,8 @@ only the condition controller and committed turn history, and are sampled when t
 resolves (CR 608.2c), so Drag the Canal checks for a death after creating its Detective.
 `DamagePlayer(who: EachOpponent)` may use `Count(BoundCardResultCount(aggregation: Total))` over a
 bound Controller `Discard` (Balin, Loremaster).
-`PermanentsEnteredThisTurn` is admitted when its filter does not read the source; the "another",
-source-only and source-chosen-type filters still need a source context and are rejected.
+`PermanentsEnteredThisTurn` and `PermanentsLeftBattlefieldThisTurn` are admitted when their filter does
+not read the source; the "another", source-only and source-chosen-type filters still need a source context and are rejected.
 `ObjectCharacteristic(object: ..., characteristic: Power | Toughness | ManaValue)` is the one count
 for "that object's power/toughness/mana value". The legacy `SourcePower`, `ChosenTargetPower` and
 `ObjectManaValue` spellings still parse and are still written for those pairs; every other pair
@@ -3641,6 +3641,10 @@ Primitives this family uses that other cards can share:
 - `Scry(who: TargetedPlayer(..), count: 3)` has the target scry its own library (Bumi, King of Three
   Trials). `CreatureDeathsUnderControlThisTurn(players: Controller)` counts creatures by who
   controlled them last (Season of Loss).
+- `PermanentsLeftBattlefieldThisTurn(controllers: Controller, filter: (permanent_type: Some(Creature)))`
+  counts "each creature that left the battlefield under your control this turn", whatever zone it went
+  to, as it last existed there (Kutzil's Flanker). With `min: Some(1)` it is "if a creature left ...".
+  "Exile target player's graveyard" is `ExileGraveyards(players: TargetedPlayer(..))` (Stone of Erech).
 - A Program's one-card `SearchLibrary` may end in `Hand` or `Graveyard`. In a modal object with one
   Program mode every mode needs one, so `PutPermanentFromHand` and `GrantKeywordsAllPermanents` are
   Program leaves too (Lively Dirge, Smuggler's Surprise). Each mode reads only its own targets.

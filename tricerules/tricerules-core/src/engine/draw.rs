@@ -892,11 +892,16 @@ mod library_replacement_tests {
         // The branch is selected before its Draw instruction. No priority window exists while
         // the replacement choice is parked, so this deterministic harness mutation tests that
         // the suspended program retains that already-selected branch.
+        let departed = TurnObjectFact {
+            types: vec!["Artifact".into()],
+            ..engine.event_object_fact(spell).unwrap()
+        };
         engine
             .state
             .turn_history
             .current
-            .nonland_permanent_left_battlefield = true;
+            .record_battlefield_departure(departed);
+        assert!(engine.state.turn_history.current.void_holds());
 
         let mut replacement_choices = 0;
         while engine.state.pending_resolution.is_some() {
