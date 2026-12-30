@@ -1105,6 +1105,60 @@ pub(super) fn linked_exile_copy_snapshot(
         })
 }
 
+/// The key of the cards the resolving ability itself exiles under `ability_link_id`.
+fn ability_linked_exile_key(
+    engine: &GameEngine,
+    top: &StackItem,
+    ability_link_id: tricerules_card_model::AbilityLinkId,
+) -> Result<LinkedExileKey, EngineError> {
+    let producer_ability_id = top
+        .triggered_ability
+        .as_ref()
+        .map(|ability| ability.ability_id.clone())
+        .or_else(|| {
+            top.activated_ability
+                .as_ref()
+                .map(|ability| ability.ability_id.clone())
+        })
+        .ok_or(EngineError::Illegal(
+            "linked exile requires a triggered or activated producer",
+        ))?;
+    linked_exile_key(engine, top, ability_link_id, producer_ability_id)
+}
+
+impl GameEngine {
+    /// CR 607.2a: link a card to the ability that just exiled it. A move that a replacement sent
+    /// elsewhere, or that didn't happen, records nothing.
+    pub(in crate::engine) fn record_linked_exile(
+        &mut self,
+        key: LinkedExileKey,
+        object_id: ObjectId,
+        previous_generation: u64,
+    ) {
+        let zone_change_generation = self
+            .state
+            .zone_change_generation
+            .get(&object_id)
+            .copied()
+            .unwrap_or(0);
+        let exiled = self
+            .state
+            .objects
+            .get(&object_id)
+            .is_some_and(|object| object.zone == Zone::Exile);
+        if exiled && zone_change_generation > previous_generation {
+            self.state
+                .linked_exile_records
+                .entry(key)
+                .or_default()
+                .push(LinkedExiledObject {
+                    object_id,
+                    zone_change_generation,
+                });
+        }
+    }
+}
+
 pub(super) fn exile(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -1116,14 +1170,17 @@ pub(super) fn exile(
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let tid = resolve_zone_effect_subject(
-        cx.engine,
-        cx.top,
-        cx.targets,
-        cx.target_receipts,
-        cx.target_role_group_indices,
-        &subject,
-    );
+    let tid = match subject {
+        EffectSubject::PreviousEffectObject => cx.previous_battlefield_object(),
+        _ => resolve_zone_effect_subject(
+            cx.engine,
+            cx.top,
+            cx.targets,
+            cx.target_receipts,
+            cx.target_role_group_indices,
+            &subject,
+        ),
+    };
     let result_group = tid.and_then(|object_id| target_exile_result_group(cx, object_id));
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
@@ -1141,23 +1198,7 @@ pub(super) fn exile(
             .copied()
             .unwrap_or(0);
         let linked_key = linked_exile_id
-            .map(|ability_link_id| {
-                let producer_ability_id = cx
-                    .top
-                    .triggered_ability
-                    .as_ref()
-                    .map(|ability| ability.ability_id.clone())
-                    .or_else(|| {
-                        cx.top
-                            .activated_ability
-                            .as_ref()
-                            .map(|ability| ability.ability_id.clone())
-                    })
-                    .ok_or(EngineError::Illegal(
-                        "linked exile requires a triggered or activated producer",
-                    ))?;
-                linked_exile_key(engine, cx.top, ability_link_id, producer_ability_id)
-            })
+            .map(|link| ability_linked_exile_key(engine, cx.top, link))
             .transpose()?;
         let zone_snapshot = engine.snapshot_zone_event();
         let leave_event = engine.battlefield_leave_event(tid);
@@ -1204,23 +1245,7 @@ pub(super) fn exile(
             }
         }
         if let Some(key) = linked_key {
-            if new_generation > previous_generation
-                && engine
-                    .state
-                    .objects
-                    .get(&tid)
-                    .is_some_and(|object| object.zone == Zone::Exile)
-            {
-                engine
-                    .state
-                    .linked_exile_records
-                    .entry(key)
-                    .or_default()
-                    .push(LinkedExiledObject {
-                        object_id: tid,
-                        zone_change_generation: new_generation,
-                    });
-            }
+            engine.record_linked_exile(key, tid, previous_generation);
         }
         if let Some(controller_at_event) = controller {
             cx.effect_result.record_exiled_objects([TriggerObjectRef {
@@ -3111,11 +3136,31 @@ pub(super) fn choose_card(
         optional,
         count,
         max_total_mana_value,
+        chooser,
+        linked_exile_id,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let controller = cx.controller;
+    let recipients = super::player_recipients(cx, chooser);
+    let [chooser] = recipients.as_slice() else {
+        return Err(EngineError::Illegal(
+            "card choice requires exactly one deciding player",
+        ));
+    };
+    let chooser = *chooser;
+    // CR 800.4a: a player who left has no graveyard to choose from.
+    if cx
+        .engine
+        .state
+        .player_idx(chooser)
+        .is_none_or(|index| cx.engine.state.players[index].has_lost)
+    {
+        return Ok(EffectOutcome::Continue);
+    }
+    let linked_exile_key = linked_exile_id
+        .map(|link| ability_linked_exile_key(cx.engine, cx.top, link))
+        .transpose()?;
     let mut candidate_refs = Vec::new();
     let mut seen = HashSet::new();
     match source {
@@ -3125,9 +3170,7 @@ pub(super) fn choose_card(
                 .state
                 .players
                 .iter()
-                .filter(|player| {
-                    source == ChooseCardSource::EveryGraveyard || player.id == controller
-                })
+                .filter(|player| source == ChooseCardSource::EveryGraveyard || player.id == chooser)
                 .flat_map(|player| player.graveyard.iter().copied())
                 .collect::<Vec<_>>();
             for oid in graveyard_cards {
@@ -3154,7 +3197,7 @@ pub(super) fn choose_card(
         ChooseCardSource::CardResultCohort { players } => {
             for entry in cx.previous_effect_result.card_entries() {
                 let Some(candidate) =
-                    committed_choose_card_candidate(cx.engine, entry, controller, players, &filter)
+                    committed_choose_card_candidate(cx.engine, entry, chooser, players, &filter)
                 else {
                     continue;
                 };
@@ -3181,7 +3224,7 @@ pub(super) fn choose_card(
     }
     if candidate_refs.is_empty() {
         cx.events.push(ev_log(format!(
-            "P{controller} has no matching public card ({}).",
+            "P{chooser} has no matching public card ({}).",
             cx.spell_label
         )));
         return Ok(EffectOutcome::Continue);
@@ -3199,7 +3242,7 @@ pub(super) fn choose_card(
                 .state
                 .objects
                 .get(&candidate.object_id)
-                .is_some_and(|object| object.owner == controller)
+                .is_some_and(|object| object.owner == chooser)
     }) {
         custom::ChoiceKind::GraveyardCards
     } else {
@@ -3228,15 +3271,15 @@ pub(super) fn choose_card(
         .map(|budget| format!(" with total mana value {budget} or less"))
         .unwrap_or_default();
     let prompt = if optional {
-        format!("P{controller}: you may choose {quantity}{budget} from the offered public zones.")
+        format!("P{chooser}: you may choose {quantity}{budget} from the offered public zones.")
     } else {
-        format!("P{controller}: choose {quantity}{budget} from the offered public zones.")
+        format!("P{chooser}: choose {quantity}{budget} from the offered public zones.")
     };
     cx.events.push(rv1::RuledEvent {
         ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
             rv1::ResolutionChoiceRequired {
                 resolution_prompt_id: 0,
-                deciding_player_id: controller,
+                deciding_player_id: chooser,
                 source_object_id: cx.top.id,
                 prompt_text: prompt.clone(),
                 choice_kind: choice_kind as i32,
@@ -3258,7 +3301,7 @@ pub(super) fn choose_card(
     });
     cx.events.push(ev_log(prompt.clone()));
     cx.engine.state.pending_resolution = Some(PendingResolution::new_choice(
-        controller,
+        chooser,
         PendingResolutionPresentation {
             source_object_id: cx.top.id,
             candidates,
@@ -3271,10 +3314,11 @@ pub(super) fn choose_card(
         },
         ResolutionContinuation::ChooseCard {
             stack: cx.parked_stack(),
-            chooser: controller,
+            chooser,
             destination,
             candidates: candidate_refs,
             max_total_mana_value,
+            linked_exile_key,
             spell_label: cx.spell_label.to_string(),
         },
     ));

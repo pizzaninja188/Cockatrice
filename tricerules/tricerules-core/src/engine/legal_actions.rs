@@ -10,6 +10,7 @@ use super::targeting::{
     face_program, target_schema_with_program, TargetSourceIdentity,
 };
 use super::*;
+use std::borrow::Cow;
 use tricerules_card_model::PresentationPathComponent;
 
 pub(super) fn fill_legal(batch: &mut RuledEventBatch, eng: &GameEngine) {
@@ -2815,7 +2816,7 @@ fn legal_hand_actions_for_slots(
     only_slot: Option<usize>,
 ) -> Vec<rv1::LegalHandAction> {
     let in_scope = |hand_index: usize| only_slot.is_none_or(|slot| slot == hand_index);
-    let free_cast = eng.free_cast_offer_for(pid);
+    let resolution_cast = eng.resolution_cast_offer_for(pid);
     if let Some(opening) = &eng.state.opening {
         let Some((bottoming_player, _)) = opening.bottom else {
             return Vec::new();
@@ -2843,17 +2844,19 @@ fn legal_hand_actions_for_slots(
             })
             .collect();
     }
-    if eng.state.blocking_choice().is_some() && !free_cast {
+    if eng.state.blocking_choice().is_some() && !resolution_cast {
         return Vec::new();
     }
-    if eng.state.priority_player_id() != pid && !free_cast {
+    if eng.state.priority_player_id() != pid && !resolution_cast {
         return Vec::new();
     }
 
     let Some(player_index) = eng.state.player_idx(pid) else {
         return Vec::new();
     };
-    if eng.state.turn_step == TurnStep::Cleanup && !eng.state.cleanup_priority_active && !free_cast
+    if eng.state.turn_step == TurnStep::Cleanup
+        && !eng.state.cleanup_priority_active
+        && !resolution_cast
     {
         if eng.state.cleanup_discard_player == Some(pid)
             && eng.state.players[player_index].hand.len() > eng.maximum_hand_size(pid)
@@ -2878,8 +2881,8 @@ fn legal_hand_actions_for_slots(
         return Vec::new();
     }
 
-    let instant_ok = free_cast || instant_timing_step_allowed(&eng.state);
-    let sorcery_ok = free_cast || sorcery_speed_available(&eng.state, pid);
+    let instant_ok = resolution_cast || instant_timing_step_allowed(&eng.state);
+    let sorcery_ok = resolution_cast || sorcery_speed_available(&eng.state, pid);
     let combat_decl_lock = priority_locked_for_combat_declaration(&eng.state);
     let mut actions = Vec::new();
     for (hand_index, &oid) in eng.state.players[player_index].hand.iter().enumerate() {
@@ -2896,10 +2899,10 @@ fn legal_hand_actions_for_slots(
             if !definition.face_available_from_hand(face_index) {
                 continue;
             }
-            if free_cast && !eng.free_cast_face_allowed(pid, oid, face_index) {
+            if resolution_cast && !eng.resolution_cast_face_allowed(pid, oid, face_index, false) {
                 continue;
             }
-            if !free_cast && !combat_decl_lock {
+            if !resolution_cast && !combat_decl_lock {
                 actions.extend(disguise_hand_action(
                     eng,
                     pid,
@@ -3015,7 +3018,7 @@ fn legal_hand_actions_for_slots(
                 let mut cast_actions = Vec::new();
                 if cast_ok {
                     if face_cast_permitted
-                        && (free_cast || eng.hand_without_mana_cost_permitted(pid))
+                        && (resolution_cast || eng.hand_without_mana_cost_permitted(pid))
                     {
                         let mut without_mana_cost = action.clone();
                         without_mana_cost.cast_method = rv1::CastMethod::WithoutManaCost as i32;
@@ -3024,7 +3027,7 @@ fn legal_hand_actions_for_slots(
                         // alternative method. Reuse the normal face's targets/additional costs.
                         actions.push(without_mana_cost);
                     }
-                    if free_cast {
+                    if resolution_cast {
                         continue;
                     }
                     cast_actions.push(action);
@@ -3093,8 +3096,8 @@ fn legal_zone_cast_actions_for(
     only_object: Option<ObjectId>,
 ) -> Vec<rv1::LegalZoneCastAction> {
     let in_scope = |oid: ObjectId| only_object.is_none_or(|only| only == oid);
-    if eng.free_cast_offer_for(pid) {
-        return legal_free_zone_cast_actions(eng, pid);
+    if eng.resolution_cast_offer_for(pid) {
+        return legal_resolution_zone_cast_actions(eng, pid);
     }
     let special_permission = eng.special_cast_permission(pid);
     let special = special_permission.is_some();
@@ -3262,15 +3265,11 @@ fn legal_zone_cast_actions_for(
 
     let mut emitted = BTreeSet::new();
     for permission in eng
-        .state
-        .active_exile_play_permissions
-        .iter()
+        .exile_play_permissions(pid)
         .filter(|_| !special)
-        .chain(special_permission.iter())
+        .chain(special_permission.iter().map(Cow::Borrowed))
         .filter(|permission| {
-            in_scope(permission.object_id)
-                && eng.exile_permission_controller(permission) == Some(pid)
-                && permission.available_on_turn(eng.state.turn_instance)
+            in_scope(permission.object_id) && permission.available_on_turn(eng.state.turn_instance)
         })
     {
         let Some(object) = eng.state.objects.get(&permission.object_id) else {
@@ -3308,7 +3307,10 @@ fn legal_zone_cast_actions_for(
                 let timing = if permission.origin.requires_sorcery_timing() {
                     (sorcery_ok, sorcery_ok)
                 } else {
-                    (instant_ok, sorcery_ok)
+                    (
+                        instant_ok,
+                        sorcery_ok || instant_ok && permission.origin.grants_flash_timing(),
+                    )
                 };
                 if let Some(cast) =
                     disguise_cast(eng, pid, player_index, object.id, face_index, face, timing)
@@ -3347,6 +3349,8 @@ fn legal_zone_cast_actions_for(
             // CR 702.170d: a plotted card is cast at sorcery timing whatever its type.
             let timing_ok = if permission.origin.requires_sorcery_timing() {
                 sorcery_ok
+            } else if instant_ok && permission.origin.grants_flash_timing() {
+                true
             } else {
                 face_cast_timing_available(
                     eng,
@@ -3544,25 +3548,34 @@ fn legal_zone_cast_actions_for(
         }
     }
     if !special {
-        for action in &mut actions {
-            if action.cast_method != rv1::CastMethod::Normal as i32 {
-                continue;
+        add_zone_alternative_costs(eng, pid, &mut actions);
+    }
+    actions
+}
+
+/// CR 118.9: the other costs each normally cast spell may be cast for. A spell with no mana cost can
+/// be cast only for one of them.
+fn add_zone_alternative_costs(
+    eng: &GameEngine,
+    pid: PlayerId,
+    actions: &mut Vec<rv1::LegalZoneCastAction>,
+) {
+    for action in actions.iter_mut() {
+        if action.cast_method != rv1::CastMethod::Normal as i32 {
+            continue;
+        }
+        if let Some(face) =
+            alternative_cost_face(eng, action.object_id, action.face_index, action.prototyped)
+        {
+            action.alternative_costs = eng.alternative_cost_options(pid, action.object_id, &face);
+            // CR 107.3b: X is 0 with these costs, which a minimum mana value may not allow.
+            if action.min_x_value > 0 {
+                action.alternative_costs.clear();
             }
-            if let Some(face) =
-                alternative_cost_face(eng, action.object_id, action.face_index, action.prototyped)
-            {
-                action.alternative_costs =
-                    eng.alternative_cost_options(pid, action.object_id, &face);
-                // CR 107.3b: X is 0 with these costs, which a minimum mana value may not allow.
-                if action.min_x_value > 0 {
-                    action.alternative_costs.clear();
-                }
-                action.base_cost_unpayable = face.mana_cost.is_empty();
-            }
+            action.base_cost_unpayable = face.mana_cost.is_empty();
         }
     }
     actions.retain(|action| !action.base_cost_unpayable || !action.alternative_costs.is_empty());
-    actions
 }
 
 /// While a player has a spell or ability proposed they may not start another from the library.
@@ -3670,7 +3683,8 @@ fn legal_zone_face_cast_actions(
         .get(&object_id)
         .copied()
         .unwrap_or(0);
-    let free_cast = eng.free_cast_offer_for(pid);
+    let resolution_cast = eng.resolution_cast_offer_for(pid);
+    let free_cast = eng.resolution_cast_waives_mana_cost(pid);
     let face_cast_permitted = eng.spell_cast_permitted(pid, face);
     let prototype_cast_permitted = !free_cast
         && face
@@ -3694,8 +3708,8 @@ fn legal_zone_face_cast_actions(
             object_id,
             face,
             &mut cost_choices,
-            free_cast || instant_timing_step_allowed(&eng.state),
-            free_cast || sorcery_speed_available(&eng.state, pid),
+            resolution_cast || instant_timing_step_allowed(&eng.state),
+            resolution_cast || sorcery_speed_available(&eng.state, pid),
         )
         || !cost_choices.non_mana_costs_payable
     {
@@ -3956,12 +3970,7 @@ fn exile_play_permission_groups(
     pid: PlayerId,
 ) -> Vec<rv1::ExilePlayPermissionGroup> {
     let mut groups: BTreeMap<u64, (String, BTreeSet<ObjectId>)> = BTreeMap::new();
-    for permission in eng
-        .state
-        .active_exile_play_permissions
-        .iter()
-        .filter(|permission| eng.exile_permission_controller(permission) == Some(pid))
-    {
+    for permission in eng.exile_play_permissions(pid) {
         let Some(object) = eng.state.objects.get(&permission.object_id) else {
             continue;
         };
@@ -4221,7 +4230,7 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
 }
 
 // Three-zone candidates stay typed internally; hand casts never masquerade as zone actions.
-pub(super) fn free_cast_candidates(
+pub(super) fn resolution_cast_candidates(
     eng: &GameEngine,
     pid: PlayerId,
 ) -> Vec<(ObjectId, Zone, String)> {
@@ -4238,24 +4247,31 @@ pub(super) fn free_cast_candidates(
             )
         })
         .collect();
-    result.extend(legal_free_zone_cast_actions(eng, pid).into_iter().map(|a| {
-        (
-            a.object_id,
-            if a.source_zone == rv1::CastSourceZone::Graveyard as i32 {
-                Zone::Graveyard
-            } else {
-                Zone::Exile
-            },
-            a.card_name,
-        )
-    }));
+    result.extend(
+        legal_resolution_zone_cast_actions(eng, pid)
+            .into_iter()
+            .map(|a| {
+                (
+                    a.object_id,
+                    if a.source_zone == rv1::CastSourceZone::Graveyard as i32 {
+                        Zone::Graveyard
+                    } else {
+                        Zone::Exile
+                    },
+                    a.card_name,
+                )
+            }),
+    );
     result
 }
-fn legal_free_zone_cast_actions(eng: &GameEngine, pid: PlayerId) -> Vec<rv1::LegalZoneCastAction> {
+fn legal_resolution_zone_cast_actions(
+    eng: &GameEngine,
+    pid: PlayerId,
+) -> Vec<rv1::LegalZoneCastAction> {
     let Some(index) = eng.state.player_idx(pid) else {
         return vec![];
     };
-    if !eng.free_cast_offer_for(pid) || eng.state.pending_spell_cast.is_some() {
+    if !eng.resolution_cast_offer_for(pid) || eng.state.pending_spell_cast.is_some() {
         return vec![];
     }
     let mut result = vec![];
@@ -4263,7 +4279,7 @@ fn legal_free_zone_cast_actions(eng: &GameEngine, pid: PlayerId) -> Vec<rv1::Leg
     let mut objects: Vec<_> = eng.state.objects.values().collect();
     objects.sort_unstable_by_key(|object| object.id);
     for object in objects {
-        let Some(zone) = eng.free_cast_source_zone(pid, object.id) else {
+        let Some(zone) = eng.resolution_cast_source_zone(pid, object.id) else {
             continue;
         };
         if zone == Zone::Hand {
@@ -4273,13 +4289,21 @@ fn legal_free_zone_cast_actions(eng: &GameEngine, pid: PlayerId) -> Vec<rv1::Leg
             continue;
         };
         for (face_index, face) in definition.faces_iter().enumerate() {
-            if eng.free_cast_face_allowed(pid, object.id, face_index) {
-                result.extend(legal_zone_face_cast_actions(
-                    eng, pid, index, object.id, face_index, face, zone,
-                ));
+            let allowed = [false, true].map(|prototyped| {
+                eng.resolution_cast_face_allowed(pid, object.id, face_index, prototyped)
+            });
+            if allowed != [false, false] {
+                result.extend(
+                    legal_zone_face_cast_actions(
+                        eng, pid, index, object.id, face_index, face, zone,
+                    )
+                    .into_iter()
+                    .filter(|action| allowed[usize::from(action.prototyped)]),
+                );
             }
         }
     }
+    add_zone_alternative_costs(eng, pid, &mut result);
     result
 }
 

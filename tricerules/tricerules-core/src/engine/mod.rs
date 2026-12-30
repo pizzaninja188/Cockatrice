@@ -234,9 +234,6 @@ mod each_player_permanents;
 mod entry_order;
 mod events;
 mod face_down;
-mod free_cast;
-#[cfg(test)]
-mod free_cast_tests;
 mod graveyard_keywords;
 mod history;
 #[cfg(test)]
@@ -253,6 +250,9 @@ mod mayhem_tests;
 mod modal_choice;
 #[cfg(test)]
 mod multikicker_tests;
+mod resolution_cast;
+#[cfg(test)]
+mod resolution_cast_tests;
 
 mod alternative_costs;
 #[cfg(test)]

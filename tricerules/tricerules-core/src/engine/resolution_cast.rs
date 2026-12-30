@@ -1,21 +1,25 @@
-//! Spells cast without paying their mana costs while an effect resolves (CR 608.2g): Kaya's one
+//! Spells cast while an effect resolves (CR 608.2g). Without paying their mana costs: Kaya's one
 //! legendary spell, Jetsam's one spell from each opponent's graveyard, Improvisation Capstone's any
-//! number from among the cards it exiled and The Dawning Archaic's target graveyard card. Source
-//! zones retain their own identity.
+//! number from among the cards it exiled and The Dawning Archaic's target graveyard card. For its own
+//! costs: Boiling Rock Rioter's one Ally spell. Source zones retain their own identity.
+use super::card_predicates::ProposedSpell;
 use super::events::{ev_log, finish_with_events};
 use super::*;
-use crate::state::FreeCastScope;
+use crate::state::{ResolutionCastScope, ResolutionCastTerms};
 
 impl GameEngine {
-    fn current_free_cast_cohort(&self, player: PlayerId) -> Vec<crate::state::FreeCastCandidate> {
+    fn current_resolution_cast_cohort(
+        &self,
+        player: PlayerId,
+    ) -> Vec<crate::state::ResolutionCastCandidate> {
         let Some(index) = self.state.player_idx(player) else {
             return vec![];
         };
         let mut seen = BTreeSet::new();
-        legal_actions::free_cast_candidates(self, player)
+        legal_actions::resolution_cast_candidates(self, player)
             .into_iter()
             .filter(|(id, _, _)| seen.insert(*id))
-            .map(|(id, zone, _)| crate::state::FreeCastCandidate {
+            .map(|(id, zone, _)| crate::state::ResolutionCastCandidate {
                 reference: crate::state::CardChoiceCandidateRef {
                     object_id: id,
                     zone_change_generation: self
@@ -37,12 +41,12 @@ impl GameEngine {
             .collect()
     }
 
-    pub(super) fn refresh_free_cast_cohort(&mut self) {
+    pub(super) fn refresh_resolution_cast_cohort(&mut self) {
         let Some(player) = self
             .state
             .pending_resolution
             .as_ref()
-            .filter(|pending| self.free_cast_offer_for(pending.deciding_player))
+            .filter(|pending| self.resolution_cast_offer_for(pending.deciding_player))
             .map(|pending| pending.deciding_player)
         else {
             return;
@@ -50,13 +54,13 @@ impl GameEngine {
         if self.state.pending_spell_cast.is_some() {
             return;
         }
-        let current = self.current_free_cast_cohort(player);
+        let current = self.current_resolution_cast_cohort(player);
         let pending = self
             .state
             .pending_resolution
             .as_mut()
-            .expect("free cast parent");
-        let ResolutionContinuation::FreeSpellCast { candidates, .. } = &mut pending.continuation
+            .expect("resolution cast parent");
+        let ResolutionContinuation::ResolutionCast { candidates, .. } = &mut pending.continuation
         else {
             unreachable!()
         };
@@ -67,20 +71,25 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn free_cast_candidate_is_current(&self, player: PlayerId, oid: ObjectId) -> bool {
+    pub(super) fn resolution_cast_candidate_is_current(
+        &self,
+        player: PlayerId,
+        oid: ObjectId,
+    ) -> bool {
         let Some(pending) = self.state.pending_resolution.as_ref() else {
             return false;
         };
-        let ResolutionContinuation::FreeSpellCast { candidates, .. } = &pending.continuation else {
+        let ResolutionContinuation::ResolutionCast { candidates, .. } = &pending.continuation
+        else {
             return false;
         };
-        *candidates == self.current_free_cast_cohort(player)
+        *candidates == self.current_resolution_cast_cohort(player)
             && candidates
                 .iter()
                 .any(|candidate| candidate.reference.object_id == oid)
     }
 
-    pub(super) fn free_cast_offer_for(&self, player: PlayerId) -> bool {
+    pub(super) fn resolution_cast_offer_for(&self, player: PlayerId) -> bool {
         self.state
             .pending_resolution
             .as_ref()
@@ -88,15 +97,21 @@ impl GameEngine {
                 pending.deciding_player == player
                     && matches!(
                         pending.continuation,
-                        ResolutionContinuation::FreeSpellCast { .. }
+                        ResolutionContinuation::ResolutionCast { .. }
                     )
             })
     }
 
-    fn free_cast_scope_for(&self, player: PlayerId) -> Option<&FreeCastScope> {
+    /// Whether `player` has an offer that waives the mana cost of the spell they cast.
+    pub(super) fn resolution_cast_waives_mana_cost(&self, player: PlayerId) -> bool {
+        self.resolution_cast_scope_for(player)
+            .is_some_and(|scope| scope.cast_method() == SpellCastMethod::WithoutManaCost)
+    }
+
+    fn resolution_cast_scope_for(&self, player: PlayerId) -> Option<&ResolutionCastScope> {
         let pending = self.state.pending_resolution.as_ref()?;
         match &pending.continuation {
-            ResolutionContinuation::FreeSpellCast { scope, .. }
+            ResolutionContinuation::ResolutionCast { scope, .. }
                 if pending.deciding_player == player =>
             {
                 Some(scope)
@@ -105,19 +120,23 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn free_cast_source_zone(&self, player: PlayerId, oid: ObjectId) -> Option<Zone> {
-        let scope = self.free_cast_scope_for(player)?;
+    pub(super) fn resolution_cast_source_zone(
+        &self,
+        player: PlayerId,
+        oid: ObjectId,
+    ) -> Option<Zone> {
+        let scope = self.resolution_cast_scope_for(player)?;
         if !self.state.is_card_object(oid) {
             return None;
         }
-        if let FreeCastScope::OneFromEachGraveyard { remaining } = scope {
+        if let ResolutionCastScope::OneFromEachGraveyard { remaining } = scope {
             return remaining
                 .iter()
                 .filter_map(|holder| self.state.player_idx(*holder))
                 .any(|index| self.state.players[index].graveyard.contains(&oid))
                 .then_some(Zone::Graveyard);
         }
-        if let FreeCastScope::ExactCards {
+        if let ResolutionCastScope::ExactCards {
             zone, remaining, ..
         } = scope
         {
@@ -158,16 +177,17 @@ impl GameEngine {
         }
     }
 
-    pub(super) fn free_cast_face_allowed(
+    pub(super) fn resolution_cast_face_allowed(
         &self,
         player: PlayerId,
         oid: ObjectId,
         face_index: usize,
+        prototyped: bool,
     ) -> bool {
-        let Some(scope) = self.free_cast_scope_for(player) else {
+        let Some(scope) = self.resolution_cast_scope_for(player) else {
             return false;
         };
-        if self.free_cast_source_zone(player, oid).is_none() {
+        if self.resolution_cast_source_zone(player, oid).is_none() {
             return false;
         }
         let Some(definition) = self
@@ -179,24 +199,41 @@ impl GameEngine {
             return false;
         };
         definition.face_available_from_hand(face_index)
-            && definition
-                .face(face_index)
-                .is_some_and(|face| self.free_cast_spell_allowed(player, scope, face))
+            && definition.face(face_index).is_some_and(|face| {
+                self.resolution_cast_spell_allowed(player, scope, oid, face, prototyped)
+            })
     }
 
-    /// Whether `player` may cast `face` under `scope`, wherever its card is now. Checked for the
-    /// offer and again as the paid spell commits.
-    pub(super) fn free_cast_spell_allowed(
+    /// Whether `player` may cast `face`, or its prototyped form, under `scope`, wherever its card is
+    /// now. Checked for the offer and again as the paid spell commits.
+    pub(super) fn resolution_cast_spell_allowed(
         &self,
         player: PlayerId,
-        scope: &FreeCastScope,
+        scope: &ResolutionCastScope,
+        oid: ObjectId,
         face: &CardFace,
+        prototyped: bool,
     ) -> bool {
+        // CR 718.3 is another way to pay for the spell, so it needs an offer that has it pay.
+        let prototyped_face = match face.prototyped_face() {
+            Some(form) if prototyped && scope.cast_method() == SpellCastMethod::Normal => {
+                Some(form)
+            }
+            _ if prototyped => return false,
+            _ => None,
+        };
+        let face = prototyped_face.as_ref().unwrap_or(face);
         let kind_allowed = match scope {
-            FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
+            ResolutionCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
                 face.supertypes.iter().any(|s| s == "Legendary")
             }
-            FreeCastScope::OneFromEachGraveyard { .. } | FreeCastScope::ExactCards { .. } => true,
+            ResolutionCastScope::ExactCards {
+                terms: ResolutionCastTerms::OneMatchingSpellPayingItsCosts { spell_filter },
+                ..
+            } => ProposedSpell::new(&self.state, self.registry, oid, player, face)
+                .is_some_and(|spell| spell.matches(0, spell_filter)),
+            ResolutionCastScope::OneFromEachGraveyard { .. }
+            | ResolutionCastScope::ExactCards { .. } => true,
         };
         !face.is_land
             && kind_allowed
@@ -205,16 +242,16 @@ impl GameEngine {
     }
 
     /// Whether a card reserved from `zone`, held there by `holder`, is one `scope` offers.
-    pub(super) fn free_cast_origin_allowed(
+    pub(super) fn resolution_cast_origin_allowed(
         &self,
         player: PlayerId,
-        scope: &FreeCastScope,
+        scope: &ResolutionCastScope,
         zone: Zone,
         holder: PlayerId,
         oid: ObjectId,
     ) -> bool {
         match scope {
-            FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => match zone {
+            ResolutionCastScope::LegendaryFromHandGraveyardOrOwnedExile => match zone {
                 Zone::Hand | Zone::Graveyard => holder == player,
                 Zone::Exile => self
                     .state
@@ -223,10 +260,10 @@ impl GameEngine {
                     .is_some_and(|object| object.owner == player),
                 _ => false,
             },
-            FreeCastScope::OneFromEachGraveyard { remaining } => {
+            ResolutionCastScope::OneFromEachGraveyard { remaining } => {
                 zone == Zone::Graveyard && remaining.contains(&holder)
             }
-            FreeCastScope::ExactCards {
+            ResolutionCastScope::ExactCards {
                 zone: offered_zone,
                 remaining,
                 ..
@@ -237,8 +274,8 @@ impl GameEngine {
     /// Whether the offer is worth making. Graveyards are public, so an offer over them alone ends
     /// once no card there could be cast. An offer that reaches a hand always waits, because
     /// skipping it would disclose what the hand holds.
-    fn free_cast_offer_is_open(&self, scope: &FreeCastScope) -> bool {
-        let FreeCastScope::OneFromEachGraveyard { remaining } = scope else {
+    fn resolution_cast_offer_is_open(&self, scope: &ResolutionCastScope) -> bool {
+        let ResolutionCastScope::OneFromEachGraveyard { remaining } = scope else {
             return true;
         };
         remaining
@@ -265,8 +302,11 @@ impl GameEngine {
     }
 
     /// The graveyards of every opponent of `player` still in the game.
-    pub(super) fn free_cast_opponent_graveyards(&self, player: PlayerId) -> FreeCastScope {
-        FreeCastScope::OneFromEachGraveyard {
+    pub(super) fn resolution_cast_opponent_graveyards(
+        &self,
+        player: PlayerId,
+    ) -> ResolutionCastScope {
+        ResolutionCastScope::OneFromEachGraveyard {
             remaining: self
                 .state
                 .players
@@ -279,21 +319,25 @@ impl GameEngine {
 
     /// Park `stack` behind an offer to cast a spell `scope` allows. Returns the parked stack when
     /// nothing could ever be cast, so the caller finishes the resolution.
-    pub(super) fn begin_free_cast_offer(
+    pub(super) fn begin_resolution_cast_offer(
         &mut self,
         player: PlayerId,
         stack: ParkedStackResolution,
-        scope: FreeCastScope,
+        scope: ResolutionCastScope,
         events: &mut Vec<rv1::RuledEvent>,
     ) -> Option<ParkedStackResolution> {
-        if !self.free_cast_offer_is_open(&scope) {
+        if !self.resolution_cast_offer_is_open(&scope) {
             return Some(stack);
         }
         let prompt = match &scope {
-            FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => "You may cast a legendary spell from your hand, graveyard, or a card you own in exile without paying its mana cost.",
-            FreeCastScope::OneFromEachGraveyard { .. } => "You may cast a spell from each opponent's graveyard without paying its mana cost.",
-            FreeCastScope::ExactCards { zone: Zone::Graveyard, .. } => "You may cast the target card without paying its mana cost.",
-            FreeCastScope::ExactCards { .. } => "You may cast any number of spells from among the exiled cards without paying their mana costs.",
+            ResolutionCastScope::LegendaryFromHandGraveyardOrOwnedExile => "You may cast a legendary spell from your hand, graveyard, or a card you own in exile without paying its mana cost.",
+            ResolutionCastScope::OneFromEachGraveyard { .. } => "You may cast a spell from each opponent's graveyard without paying its mana cost.",
+            ResolutionCastScope::ExactCards {
+                terms: ResolutionCastTerms::OneMatchingSpellPayingItsCosts { .. },
+                ..
+            } => "You may cast one of these cards, paying its costs.",
+            ResolutionCastScope::ExactCards { zone: Zone::Graveyard, .. } => "You may cast the target card without paying its mana cost.",
+            ResolutionCastScope::ExactCards { .. } => "You may cast any number of spells from among the exiled cards without paying their mana costs.",
         };
         let presentation = PendingResolutionPresentation {
             source_object_id: stack.item.id,
@@ -305,8 +349,8 @@ impl GameEngine {
             prompt: prompt.into(),
             choice_kind: rv1::ChoiceKind::SpecialCast,
         };
-        let exact_cards_only = matches!(scope, FreeCastScope::ExactCards { .. });
-        let continuation = ResolutionContinuation::FreeSpellCast {
+        let exact_cards_only = matches!(scope, ResolutionCastScope::ExactCards { .. });
+        let continuation = ResolutionContinuation::ResolutionCast {
             stack,
             scope,
             candidates: vec![],
@@ -317,62 +361,74 @@ impl GameEngine {
             presentation,
             continuation,
         ));
-        self.refresh_free_cast_cohort();
+        self.refresh_resolution_cast_cohort();
         // These cards are public and nothing but another of these casts can make one castable, so
         // the offer ends as soon as none is.
-        if exact_cards_only && self.current_free_cast_cohort(player).is_empty() {
+        if exact_cards_only && self.current_resolution_cast_cohort(player).is_empty() {
             let pending = self.state.pending_resolution.take();
-            let Some(ResolutionContinuation::FreeSpellCast { stack, .. }) =
+            let Some(ResolutionContinuation::ResolutionCast { stack, .. }) =
                 pending.map(|pending| pending.continuation)
             else {
-                unreachable!("the free cast offer was just made")
+                unreachable!("the resolution cast offer was just made")
             };
             return Some(stack);
         }
         events.push(
-            self.free_cast_choice_event()
-                .expect("free cast offer exists"),
+            self.resolution_cast_choice_event()
+                .expect("resolution cast offer exists"),
         );
         None
     }
 
-    /// Finish one committed spell of a free-cast offer: spend its graveyard or card and offer the next one or let the resolving parent continue.
-    pub(super) fn continue_free_cast_offer(
+    /// Finish one committed spell of an offer: spend its graveyard or card and offer the next one, or let
+    /// the resolving parent continue.
+    pub(super) fn continue_resolution_cast_offer(
         &mut self,
         player: PlayerId,
         stack: ParkedStackResolution,
-        scope: FreeCastScope,
+        scope: ResolutionCastScope,
         spell: ObjectId,
         holder: PlayerId,
         mut events: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
         self.state.pending_resolution = None;
         let scope = match scope {
-            FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
+            ResolutionCastScope::LegendaryFromHandGraveyardOrOwnedExile => {
                 return self.resume_parked_stack(stack, events);
             }
-            FreeCastScope::OneFromEachGraveyard { mut remaining } => {
+            ResolutionCastScope::OneFromEachGraveyard { mut remaining } => {
                 self.exile_spell_instead_of_graveyard(spell);
                 remaining.retain(|candidate| *candidate != holder);
-                FreeCastScope::OneFromEachGraveyard { remaining }
+                ResolutionCastScope::OneFromEachGraveyard { remaining }
             }
-            FreeCastScope::ExactCards {
+            ResolutionCastScope::ExactCards {
+                terms: ResolutionCastTerms::OneMatchingSpellPayingItsCosts { .. },
+                ..
+            } => {
+                return self.resume_parked_stack(stack, events);
+            }
+            ResolutionCastScope::ExactCards {
                 zone,
                 mut remaining,
-                exiled_instead_of_graveyard,
+                terms:
+                    ResolutionCastTerms::WithoutManaCost {
+                        exiled_instead_of_graveyard,
+                    },
             } => {
                 if exiled_instead_of_graveyard {
                     self.exile_spell_instead_of_graveyard(spell);
                 }
                 remaining.retain(|card| card.object_id != spell);
-                FreeCastScope::ExactCards {
+                ResolutionCastScope::ExactCards {
                     zone,
                     remaining,
-                    exiled_instead_of_graveyard,
+                    terms: ResolutionCastTerms::WithoutManaCost {
+                        exiled_instead_of_graveyard,
+                    },
                 }
             }
         };
-        match self.begin_free_cast_offer(player, stack, scope, &mut events) {
+        match self.begin_resolution_cast_offer(player, stack, scope, &mut events) {
             None => Ok(finish_with_events(self, events)),
             Some(stack) => self.resume_parked_stack(stack, events),
         }
@@ -386,14 +442,14 @@ impl GameEngine {
             .insert((spell, generation));
     }
 
-    pub(super) fn free_cast_choice_event(&self) -> Option<rv1::RuledEvent> {
+    pub(super) fn resolution_cast_choice_event(&self) -> Option<rv1::RuledEvent> {
         let pending = self.state.pending_resolution.as_ref()?;
-        if !self.free_cast_offer_for(pending.deciding_player)
+        if !self.resolution_cast_offer_for(pending.deciding_player)
             || self.state.pending_spell_cast.is_some()
         {
             return None;
         }
-        let actions = legal_actions::free_cast_candidates(self, pending.deciding_player);
+        let actions = legal_actions::resolution_cast_candidates(self, pending.deciding_player);
         let mut seen = BTreeSet::new();
         let actions: Vec<_> = actions.into_iter().filter(|a| seen.insert(a.0)).collect();
         Some(rv1::RuledEvent {
@@ -423,9 +479,9 @@ impl GameEngine {
                         .collect(),
                     candidate_selectable: vec![true; actions.len()],
                     candidate_holder_player_ids: match self
-                        .free_cast_scope_for(pending.deciding_player)
+                        .resolution_cast_scope_for(pending.deciding_player)
                     {
-                        Some(FreeCastScope::OneFromEachGraveyard { .. }) => actions
+                        Some(ResolutionCastScope::OneFromEachGraveyard { .. }) => actions
                             .iter()
                             .map(|action| self.state.objects[&action.0].owner)
                             .collect(),
@@ -437,7 +493,7 @@ impl GameEngine {
         })
     }
 
-    pub(super) fn finish_free_cast_choice(
+    pub(super) fn finish_resolution_cast_choice(
         &mut self,
         pending: PendingResolution,
         answer: &rv1::SubmitResolutionChoice,
@@ -458,15 +514,18 @@ impl GameEngine {
                 && answer.spell_cast_announcement.is_some())
         {
             self.state.pending_resolution = Some(pending);
-            return Err(EngineError::Illegal("invalid free cast choice"));
+            return Err(EngineError::Illegal("invalid resolution cast choice"));
         }
         if decision == rv1::ResolutionChoiceDecision::CastSpell {
             let player = pending.deciding_player;
             self.state.pending_resolution = Some(pending);
-            let announcement = answer
-                .spell_cast_announcement
-                .as_ref()
-                .ok_or(EngineError::Illegal("a free cast requires an announcement"))?;
+            let announcement =
+                answer
+                    .spell_cast_announcement
+                    .as_ref()
+                    .ok_or(EngineError::Illegal(
+                        "a resolution cast requires an announcement",
+                    ))?;
             let batch = self.begin_spell_cast(
                 player,
                 &rv1::BeginSpellCast {
@@ -476,7 +535,7 @@ impl GameEngine {
             self.retire_resolution_prompt_during_child_cast();
             return Ok(batch);
         }
-        let ResolutionContinuation::FreeSpellCast { stack, .. } = pending.continuation else {
+        let ResolutionContinuation::ResolutionCast { stack, .. } = pending.continuation else {
             unreachable!()
         };
 

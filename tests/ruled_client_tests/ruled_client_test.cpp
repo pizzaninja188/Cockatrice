@@ -15911,6 +15911,54 @@ TEST_F(RuledClientTest, KayaMixedZoneSpecialCastKeepsEveryCandidateAndMapsHandId
     EXPECT_FALSE(RuledPendingCast::matchesSpecialCastOffer(spell, *state));
 }
 
+TEST_F(RuledClientTest, PaidResolutionOfferIsAnsweredWithTheChosenCost)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(kLocalPlayer);
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_SPECIAL_CAST);
+    choice->add_candidate_object_ids(700);
+    choice->add_candidate_selectable(true);
+    auto *offer = (*batch.mutable_legal_by_player())[kLocalPlayer].add_zone_cast_actions();
+    offer->set_object_id(700);
+    offer->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_EXILE);
+    offer->set_zone_change_generation(3);
+    offer->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+    offer->set_cost("{W}{W}");
+    auto *alternative = offer->add_alternative_costs();
+    alternative->mutable_source()->set_object_id(41);
+    alternative->mutable_source()->set_zone_change_generation(2);
+    alternative->set_cost("{W}{U}{B}{R}{G}");
+    apply(batch);
+
+    const auto faces = state->zoneActionFaceOptions(700, RuledCastSource::Exile);
+    ASSERT_EQ(faces.size(), 2);
+    for (const auto &face : faces) {
+        RuledPendingCast pending;
+        auto &spell = pending.beginSpell();
+        spell.handIndex = 700;
+        spell.source = RuledCastSource::Exile;
+        spell.sourceZoneChangeGeneration = 3;
+        spell.castMethod = face.castMethod;
+        spell.alternativeCostSource = face.alternativeCostSource;
+        spell.resolutionPromptId = state->resolutionPromptId;
+        EXPECT_FALSE(pending.resolutionChoiceBlocksSpell(*state));
+        ruled::v1::RuledCommand begin;
+        begin.mutable_begin_spell_cast()->mutable_announcement()->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
+        const auto submission = RuledPendingCast::submissionCommand(begin, &spell, state);
+        ASSERT_TRUE(submission.has_value());
+        ASSERT_TRUE(submission->has_submit_resolution_choice());
+        EXPECT_EQ(submission->submit_resolution_choice().resolution_prompt_id(), state->resolutionPromptId);
+        spell.alternativeCostSource = RuledAlternativeCostSource{42, 2};
+        EXPECT_FALSE(RuledPendingCast::submissionCommand(begin, &spell, state).has_value());
+        // The same method outside an offer is an ordinary cast.
+        spell.resolutionPromptId = 0;
+        const auto ordinary = RuledPendingCast::submissionCommand(begin, &spell, state);
+        ASSERT_TRUE(ordinary.has_value());
+        EXPECT_TRUE(ordinary->has_begin_spell_cast());
+    }
+}
+
 TEST_F(RuledClientTest, SpecialCastOverSeveralGraveyardsNamesEachHolder)
 {
     const auto offer = [](int holders) {
@@ -21936,6 +21984,9 @@ TEST_F(RuledClientTest, SpecialCastSubmissionPreservesTheCompleteAnnouncementAnd
     EXPECT_EQ(submitted->submit_resolution_choice().spell_cast_announcement().SerializeAsString(),
               announcement->SerializeAsString());
     EXPECT_TRUE(proposal.has_begin_spell_cast());
+    // A spell that answers no offer is announced as an ordinary cast.
+    spell.castMethod = ruled::v1::CAST_METHOD_NORMAL;
+    spell.resolutionPromptId = 0;
     announcement->set_cast_method(ruled::v1::CAST_METHOD_NORMAL);
     ASSERT_TRUE(RuledPendingCast::submissionCommand(proposal, &spell, state).has_value());
     EXPECT_TRUE(RuledPendingCast::submissionCommand(proposal, &spell, state)->has_begin_spell_cast());

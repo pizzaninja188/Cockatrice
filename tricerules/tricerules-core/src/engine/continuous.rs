@@ -1683,7 +1683,8 @@ impl GameEngine {
                 }
                 // Read live from the permanent by `play_permissions`.
                 StaticAbilityDef::LibraryTopPermission(_)
-                | StaticAbilityDef::GraveyardPlayPermission(_) => {}
+                | StaticAbilityDef::GraveyardPlayPermission(_)
+                | StaticAbilityDef::LinkedExileCastPermission(_) => {}
                 StaticAbilityDef::DuplicantImprint { .. } => {}
                 StaticAbilityDef::BeginGameOnBattlefield(_) => {}
                 StaticAbilityDef::AsForetoldAlternativeCost

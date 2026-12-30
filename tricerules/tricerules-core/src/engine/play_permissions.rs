@@ -2,14 +2,20 @@
 //!
 //! [`LibraryTopPermission`] is what they may do with the top card of their library (CR 401.5): look
 //! at it, play a land or cast a spell from there, or plot it. [`GraveyardPlayPermission`] lets them
-//! play lands or cast spells from their graveyard. Each is read live from the static ability that
+//! play lands or cast spells from their graveyard. [`LinkedExileCastPermission`] lets them cast the
+//! cards exiled with it. Each is read live from the static ability that
 //! grants it, so it follows its source's controller, condition and abilities, and applies to
 //! whichever cards are there now.
 
 use super::graveyard_keywords::static_grant_id;
 use super::*;
-use crate::state::OnceEachTurnUse;
-use tricerules_card_model::primitives::{GraveyardPlayPermission, LibraryTopPermission};
+use crate::state::{
+    ActiveExilePlayPermission, ExilePermissionCastCost, ExilePlayPermissionOrigin, OnceEachTurnUse,
+};
+use std::borrow::Cow;
+use tricerules_card_model::primitives::{
+    GraveyardPlayPermission, LibraryTopPermission, LinkedExileCastPermission,
+};
 
 /// One active permission and the static ability it comes from.
 struct ActivePermission<T> {
@@ -111,6 +117,123 @@ impl GameEngine {
             StaticAbilityDef::GraveyardPlayPermission(permission) => Some(permission),
             _ => None,
         })
+    }
+
+    /// Every permission `player` now has to play an exiled card: those a resolved effect gave, and
+    /// those a permanent's static ability gives for the cards exiled with it. The caller checks that
+    /// a card is still the object the permission names.
+    pub(super) fn exile_play_permissions(
+        &self,
+        player: PlayerId,
+    ) -> impl Iterator<Item = Cow<'_, ActiveExilePlayPermission>> {
+        self.state
+            .active_exile_play_permissions
+            .iter()
+            .filter(move |permission| self.exile_permission_controller(permission) == Some(player))
+            .map(Cow::Borrowed)
+            .chain(
+                self.linked_exile_cast_permissions(player)
+                    .into_iter()
+                    .map(Cow::Owned),
+            )
+    }
+
+    /// CR 607.2a: the cards exiled with each permanent whose static ability lets `player` cast them
+    /// (Azula, Cunning Usurper).
+    fn linked_exile_cast_permissions(&self, player: PlayerId) -> Vec<ActiveExilePlayPermission> {
+        self.static_permissions(player, |ability| match ability {
+            StaticAbilityDef::LinkedExileCastPermission(permission) => Some(permission),
+            _ => None,
+        })
+        .into_iter()
+        .flat_map(|permission: ActivePermission<LinkedExileCastPermission>| {
+            let source = permission.source;
+            let definition = permission.definition;
+            let source_label = self
+                .effective_face(source)
+                .map(|face| face.name.clone())
+                .unwrap_or_default();
+            super::characteristics::printed_exile_link_key(
+                &self.state,
+                self.registry,
+                source,
+                &definition.producer_ability_id,
+                &definition.linked_exile_id,
+            )
+            .map(|key| self.face_up_linked_exiled_cards(&key))
+            .unwrap_or_default()
+            .into_iter()
+            .map(move |card| ActiveExilePlayPermission {
+                group_id: static_grant_id(source, permission.ability_index),
+                player_id: player,
+                source_label: source_label.clone(),
+                object_id: card.object_id,
+                zone_change_generation: card.zone_change_generation,
+                scope: ExilePlayPermissionScope::CastCard,
+                max_face_mana_value: None,
+                cast_cost: ExilePermissionCastCost::PrintedManaCost,
+                origin: ExilePlayPermissionOrigin::LinkedStatic {
+                    as_though_flash: definition.as_though_flash,
+                },
+                available_after_turn_instance: None,
+                expires: None,
+                mana: definition.mana,
+            })
+            .collect::<Vec<_>>()
+        })
+        .collect()
+    }
+
+    /// CR 609.4b: how mana may be spent on a spell cast with the linked-exile permission `id`, while
+    /// the static ability that gives it still applies.
+    pub(super) fn linked_exile_mana_permission(
+        &self,
+        player: PlayerId,
+        id: Option<u64>,
+    ) -> ManaSpendPermission {
+        let Some(id) = id else {
+            return ManaSpendPermission::None;
+        };
+        self.static_permissions(player, |ability| match ability {
+            StaticAbilityDef::LinkedExileCastPermission(permission) => Some(permission),
+            _ => None,
+        })
+        .into_iter()
+        .find(|permission| static_grant_id(permission.source, permission.ability_index) == id)
+        .map_or(ManaSpendPermission::None, |permission| {
+            permission.definition.mana
+        })
+    }
+
+    /// The cards one linked ability exiled that are still those face-up objects in exile, in the
+    /// order they were exiled.
+    pub(super) fn face_up_linked_exiled_cards(
+        &self,
+        key: &LinkedExileKey,
+    ) -> Vec<TriggerObjectRef> {
+        let mut seen = HashSet::new();
+        self.state
+            .linked_exile_records
+            .get(key)
+            .into_iter()
+            .flatten()
+            .filter(|card| seen.insert(card.object_id))
+            .filter(|card| {
+                self.state.is_card_object(card.object_id)
+                    && self
+                        .payment_object_ref(card.object_id)
+                        .zone_change_generation
+                        == card.zone_change_generation
+            })
+            .filter_map(|card| {
+                let object = self.state.objects.get(&card.object_id)?;
+                (object.zone == Zone::Exile && !object.face_down).then_some(TriggerObjectRef {
+                    object_id: card.object_id,
+                    zone_change_generation: card.zone_change_generation,
+                    controller_at_event: object.controller,
+                })
+            })
+            .collect()
     }
 
     pub(super) fn may_play_graveyard_lands(&self, player: PlayerId) -> bool {

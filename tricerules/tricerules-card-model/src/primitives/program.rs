@@ -1421,12 +1421,26 @@ fn targeted_opponent_singleton_choice_group(effect: &SpellEffectKind) -> Option<
     else {
         return None;
     };
-    let expected_filter = ObjectFilter {
-        kind: TargetKind::AnyPermanent,
-        controller: super::TargetController::You,
-        ..ObjectFilter::default()
-    };
-    (filter == &expected_filter && constraints.is_empty()).then_some(*group_index)
+    // "A permanent they control", or a kind of one (Azula, Cunning Usurper's nontoken creature).
+    let their_permanents = filter.controller == super::TargetController::You
+        && filter.any_of.is_none()
+        && filter.excluded_objects.is_empty();
+    (their_permanents && constraints.is_empty()).then_some(*group_index)
+}
+
+/// The group that targets the opponent who chooses a [`SpellEffectKind::ChooseCard`] card.
+fn targeted_opponent_card_choice_group(effect: &SpellEffectKind) -> Option<u32> {
+    match effect {
+        SpellEffectKind::ChooseCard {
+            chooser:
+                PlayerRecipient::TargetedPlayer {
+                    group_index,
+                    kind: TargetKind::OpponentPlayer,
+                },
+            ..
+        } => Some(*group_index),
+        _ => None,
+    }
 }
 
 fn targeted_opponent_nonland_shuffle_group(effect: &SpellEffectKind) -> Option<u32> {
@@ -1874,6 +1888,14 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
         )
         | (
             SpellEffectKind::ChoosePermanents {
+                chooser:
+                    PlayerRecipient::TargetedPlayer {
+                        kind: TargetKind::OpponentPlayer,
+                        ..
+                    },
+                ..
+            }
+            | SpellEffectKind::ChooseCard {
                 chooser:
                     PlayerRecipient::TargetedPlayer {
                         kind: TargetKind::OpponentPlayer,
@@ -6029,8 +6051,29 @@ fn compile_operation(
                 filter,
                 destination,
                 count,
+                chooser,
+                linked_exile_id,
                 ..
             } => {
+                let targeted_group = targeted_opponent_card_choice_group(effect);
+                if targeted_group.is_some() {
+                    let (group_index, _) = chosen_single_target_group(
+                        &instruction.id,
+                        &compiler.target_references,
+                        compiler.targeting,
+                        ProgramTargetRole::Target,
+                        "ChooseCard targeted-opponent choice",
+                    )?;
+                    if targeted_group != Some(group_index) {
+                        return Err(
+                            "targeted-opponent ChooseCard must bind its player target to the authored target group"
+                                .into(),
+                        );
+                    }
+                }
+                if linked_exile_id.is_some() && context != EffectContext::Ability {
+                    return Err("ChooseCard.linked_exile_id requires an ability".into());
+                }
                 if matches!(
                     effect,
                     EffectOp::ChooseCard {
@@ -6078,7 +6121,7 @@ fn compile_operation(
                 // (CR 118.12); binding it is optional, as for every result.
                 Ok(vec![ResultType::CardResultCohort {
                     action: CardResultAction::ChooseCard,
-                    who: PlayerRecipient::Controller,
+                    who: *chooser,
                     cardinality: Cardinality {
                         min: 0,
                         max: Some(*count),
@@ -6793,6 +6836,30 @@ fn compile_operation(
                 } else {
                     Ok(vec![exiled_object])
                 }
+            }
+            // The permanent an earlier choice selected: "target opponent exiles a nontoken creature
+            // they control" (Azula, Cunning Usurper).
+            SpellEffectKind::Exile {
+                subject: EffectSubject::PreviousEffectObject,
+                linked_exile_id: Some(_),
+            } if context == EffectContext::Ability => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::PermanentSelection {
+                            cardinality: Cardinality { max: Some(1), .. },
+                            ..
+                        }
+                    )
+                })?;
+                validate_search_result_input(
+                    effect,
+                    dependency.slot,
+                    &compiler.search_result_slots,
+                    &compiler.slots,
+                )?;
+                effect.validate(context)?;
+                Ok(Vec::new())
             }
             SpellEffectKind::Exile {
                 subject: EffectSubject::TriggerObject,

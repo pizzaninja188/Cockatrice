@@ -67,13 +67,13 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::CreateTriggeredEmblem { .. } => {
             pump_counters::create_triggered_emblem(cx, effect)?
         }
-        SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile => offer_free_casts(
+        SpellEffectKind::CastLegendarySpellFromHandGraveyardOrOwnedExile => offer_resolution_casts(
             cx,
-            crate::state::FreeCastScope::LegendaryFromHandGraveyardOrOwnedExile,
+            crate::state::ResolutionCastScope::LegendaryFromHandGraveyardOrOwnedExile,
         ),
         SpellEffectKind::CastSpellFromEachOpponentGraveyard => {
-            let scope = cx.engine.free_cast_opponent_graveyards(cx.controller);
-            offer_free_casts(cx, scope)
+            let scope = cx.engine.resolution_cast_opponent_graveyards(cx.controller);
+            offer_resolution_casts(cx, scope)
         }
         SpellEffectKind::ExileTopUntilTotalManaValue { total } => {
             zones::exile_top_until_total_mana_value(cx, total)?
@@ -90,12 +90,14 @@ pub(super) fn execute_effect(
                     controller_at_event: cx.controller,
                 })
                 .collect();
-            offer_free_casts(
+            offer_resolution_casts(
                 cx,
-                crate::state::FreeCastScope::ExactCards {
+                crate::state::ResolutionCastScope::ExactCards {
                     zone: Zone::Exile,
                     remaining,
-                    exiled_instead_of_graveyard: false,
+                    terms: crate::state::ResolutionCastTerms::WithoutManaCost {
+                        exiled_instead_of_graveyard: false,
+                    },
                 },
             )
         }
@@ -112,12 +114,38 @@ pub(super) fn execute_effect(
                     controller_at_event: cx.controller,
                 })
                 .collect();
-            offer_free_casts(
+            offer_resolution_casts(
                 cx,
-                crate::state::FreeCastScope::ExactCards {
+                crate::state::ResolutionCastScope::ExactCards {
                     zone: Zone::Graveyard,
                     remaining,
-                    exiled_instead_of_graveyard: true,
+                    terms: crate::state::ResolutionCastTerms::WithoutManaCost {
+                        exiled_instead_of_graveyard: true,
+                    },
+                },
+            )
+        }
+        SpellEffectKind::CastLinkedExiledCard {
+            producer_ability_id,
+            linked_exile_id,
+            spell_filter,
+        } => {
+            let key =
+                zones::linked_exile_key(cx.engine, cx.top, linked_exile_id, producer_ability_id)?;
+            let remaining = cx
+                .engine
+                .face_up_linked_exiled_cards(&key)
+                .into_iter()
+                .filter(|card| cx.engine.state.objects[&card.object_id].owner == cx.controller)
+                .collect();
+            offer_resolution_casts(
+                cx,
+                crate::state::ResolutionCastScope::ExactCards {
+                    zone: Zone::Exile,
+                    remaining,
+                    terms: crate::state::ResolutionCastTerms::OneMatchingSpellPayingItsCosts {
+                        spell_filter,
+                    },
                 },
             )
         }
@@ -754,11 +782,14 @@ pub(super) fn execute_effect(
     })
 }
 
-fn offer_free_casts(cx: &mut EffectCx<'_>, scope: crate::state::FreeCastScope) -> EffectOutcome {
+fn offer_resolution_casts(
+    cx: &mut EffectCx<'_>,
+    scope: crate::state::ResolutionCastScope,
+) -> EffectOutcome {
     let stack = cx.parked_stack();
     match cx
         .engine
-        .begin_free_cast_offer(cx.controller, stack, scope, cx.events)
+        .begin_resolution_cast_offer(cx.controller, stack, scope, cx.events)
     {
         None => EffectOutcome::Suspended,
         Some(_) => EffectOutcome::Continue,

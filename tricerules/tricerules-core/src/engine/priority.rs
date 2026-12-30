@@ -658,7 +658,7 @@ impl GameEngine {
         let mut preserve = false;
         if let Some(pending) = self.state.pending_resolution.as_mut() {
             match &mut pending.continuation {
-                ResolutionContinuation::FreeSpellCast { .. } => {
+                ResolutionContinuation::ResolutionCast { .. } => {
                     // The optional child belongs to a parent that already began resolving.
                     // Retire a departed caster after removing their reserved objects, then
                     // finish this exact parent tail (CR 608.2m), even when its source left.
@@ -1518,6 +1518,7 @@ impl GameEngine {
         )?;
         self.refresh_blight_departure(events)?;
         self.refresh_targeted_player_permanent_choice_departure(events)?;
+        self.refresh_choose_card_departure(events)?;
         self.refresh_equipment_receipt_attach_departure(events)?;
         self.refresh_program_permanent_choice_departure(events)?;
         self.refresh_program_library_cohort_departure(events)?;

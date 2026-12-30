@@ -19,6 +19,7 @@ use super::*;
 use crate::engine::events::ev_log_ability;
 use crate::state::{EntryCounterSource, OnceEachTurnUse};
 use prost::Message;
+use std::borrow::Cow;
 use tricerules_card_model::ActivationTiming;
 use tricerules_card_model::PresentationPathComponent;
 
@@ -232,7 +233,7 @@ pub(in crate::engine) struct PendingSpellCastInternal {
     original_object: GameObject,
     original_last_known: Option<crate::state::LastKnownObject>,
     /// Exact Kaya parent occurrence and the prompt accepted before child reservation.
-    free_cast_parent: Option<(ObjectId, u64, u64)>,
+    resolution_cast_parent: Option<(ObjectId, u64, u64)>,
     restored_permissions: Vec<(usize, ActiveExilePlayPermission)>,
     restored_discard_successors: Vec<((ObjectId, u64), u64)>,
     proposal_triggers: Vec<super::triggers::CollectedTrigger>,
@@ -312,6 +313,24 @@ fn validate_modal_permanent_target_generations(
         }
     }
     Ok(())
+}
+
+fn cast_method_from_wire(method: i32) -> Option<SpellCastMethod> {
+    use rv1::CastMethod as Wire;
+    Some(match Wire::try_from(method).ok()? {
+        Wire::Normal => SpellCastMethod::Normal,
+        Wire::Flashback => SpellCastMethod::Flashback,
+        Wire::Harmonize => SpellCastMethod::Harmonize,
+        Wire::Mayhem => SpellCastMethod::Mayhem,
+        Wire::Warp => SpellCastMethod::Warp,
+        Wire::Permission => SpellCastMethod::Permission,
+        Wire::Sneak => SpellCastMethod::Sneak,
+        Wire::SiegeDefeat => SpellCastMethod::SiegeDefeat,
+        Wire::Madness => SpellCastMethod::Madness,
+        Wire::WithoutManaCost => SpellCastMethod::WithoutManaCost,
+        Wire::Disguise => SpellCastMethod::Disguise,
+        Wire::Unspecified => return None,
+    })
 }
 
 impl GameEngine {
@@ -421,7 +440,12 @@ impl GameEngine {
         let (idx, face) = self.pending_spell_face(pending)?;
         payment.eligible_restricted_mana =
             self.eligible_restricted_mana_for_spell(idx, spell, &face);
-        payment.spell_permission = self.spell_mana_spend_permission(pending.caster, spell, &face);
+        payment.spell_permission = self
+            .spell_mana_spend_permission(pending.caster, spell, &face)
+            .max(self.linked_exile_mana_permission(
+                pending.caster,
+                pending.announcement.casting_permission_id,
+            ));
         Ok(())
     }
 
@@ -573,9 +597,9 @@ impl GameEngine {
             .as_ref()
             .ok_or(EngineError::Illegal("missing locked spell cost"))?
             .prepared;
-        let free_cast = self.validate_free_cast_parent(pending)?;
+        let resolution_cast = self.validate_resolution_cast_parent(pending)?;
         if prepared.cast_method == SpellCastMethod::WithoutManaCost
-            && !free_cast
+            && !resolution_cast
             && !self.hand_without_mana_cost_permitted(pending.caster)
         {
             return Err(EngineError::Illegal(
@@ -602,14 +626,14 @@ impl GameEngine {
         }
     }
 
-    fn validate_free_cast_parent(
+    fn validate_resolution_cast_parent(
         &self,
         cast: &crate::state::PendingSpellCastState,
     ) -> Result<bool, EngineError> {
         let Some(internal) = self.pending_spell_cast_internal.as_ref() else {
             return Ok(false);
         };
-        let Some((id, generation, prompt)) = internal.free_cast_parent else {
+        let Some((id, generation, prompt)) = internal.resolution_cast_parent else {
             return Ok(false);
         };
         let scope =
@@ -617,7 +641,7 @@ impl GameEngine {
                 .pending_resolution
                 .as_ref()
                 .and_then(|parent| match &parent.continuation {
-                    ResolutionContinuation::FreeSpellCast { stack, scope, .. }
+                    ResolutionContinuation::ResolutionCast { stack, scope, .. }
                         if parent.deciding_player == cast.caster
                             && parent.resolution_prompt_id.get() == 0
                             && prompt != 0
@@ -632,8 +656,18 @@ impl GameEngine {
             self.registry
                 .get(&internal.prepared.card_id)
                 .and_then(|definition| definition.face(cast.announcement.face_index as usize))
-                .is_some_and(|face| self.free_cast_spell_allowed(cast.caster, scope, face))
-                && self.free_cast_origin_allowed(
+                .is_some_and(|face| {
+                    cast_method_from_wire(cast.announcement.cast_method)
+                        == Some(scope.cast_method())
+                        && self.resolution_cast_spell_allowed(
+                            cast.caster,
+                            scope,
+                            cast.reserved_object_id,
+                            face,
+                            cast.announcement.prototyped,
+                        )
+                })
+                && self.resolution_cast_origin_allowed(
                     cast.caster,
                     scope,
                     cast.original_zone,
@@ -641,13 +675,9 @@ impl GameEngine {
                     cast.reserved_object_id,
                 )
         });
-        if !valid_spell
-            || !cast.resolution_time_offer
-            || cast.announcement.cast_method != rv1::CastMethod::WithoutManaCost as i32
-            || cast.announcement.prototyped
-        {
+        if !valid_spell || !cast.resolution_time_offer {
             return Err(EngineError::Illegal(
-                "free cast parent or spell became stale",
+                "resolution cast parent or spell became stale",
             ));
         }
         Ok(true)
@@ -675,17 +705,17 @@ impl GameEngine {
         }
         let cast = cast_from_announcement(announcement);
         let prepared = self.prepare_spell_cast(player, &cast)?;
-        let free_cast_parent = if self.free_cast_offer_for(player) {
+        let resolution_cast_parent = if self.resolution_cast_offer_for(player) {
             let parent = self
                 .state
                 .pending_resolution
                 .as_ref()
-                .expect("free cast parent");
-            let ResolutionContinuation::FreeSpellCast { stack, .. } = &parent.continuation else {
+                .expect("resolution cast parent");
+            let ResolutionContinuation::ResolutionCast { stack, .. } = &parent.continuation else {
                 unreachable!()
             };
             if parent.resolution_prompt_id.get() == 0 {
-                return Err(EngineError::Illegal("unpublished free cast offer"));
+                return Err(EngineError::Illegal("unpublished resolution cast offer"));
             }
             Some((
                 stack.item.id,
@@ -860,7 +890,7 @@ impl GameEngine {
             prepared,
             original_last_known,
             original_object: object,
-            free_cast_parent,
+            resolution_cast_parent,
             restored_permissions,
             restored_discard_successors,
             proposal_triggers,
@@ -917,18 +947,21 @@ impl GameEngine {
         cast.payment = command.payment.clone();
         cast.restricted_mana = command.restricted_mana.clone();
         let special = state.resolution_time_offer;
-        let free_cast_continuation = self.state.pending_resolution.as_ref().and_then(|pending| {
-            match &pending.continuation {
-                ResolutionContinuation::FreeSpellCast { stack, scope, .. } if special => Some((
-                    stack.clone(),
-                    scope.clone(),
-                    state.reserved_object_id,
-                    state.original_holder,
-                )),
-                _ => None,
-            }
-        });
-        let special_continuation = if special && free_cast_continuation.is_none() {
+        let resolution_cast_continuation =
+            self.state.pending_resolution.as_ref().and_then(|pending| {
+                match &pending.continuation {
+                    ResolutionContinuation::ResolutionCast { stack, scope, .. } if special => {
+                        Some((
+                            stack.clone(),
+                            scope.clone(),
+                            state.reserved_object_id,
+                            state.original_holder,
+                        ))
+                    }
+                    _ => None,
+                }
+            });
+        let special_continuation = if special && resolution_cast_continuation.is_none() {
             let pending = self
                 .state
                 .pending_resolution
@@ -954,9 +987,15 @@ impl GameEngine {
         self.state.undoable_mana_abilities.clear();
         self.state.pending_spell_cast = None;
         self.pending_spell_cast_internal = None;
-        if let Some((parked, scope, spell, holder)) = free_cast_continuation {
-            batch =
-                self.continue_free_cast_offer(player, parked, scope, spell, holder, batch.events)?;
+        if let Some((parked, scope, spell, holder)) = resolution_cast_continuation {
+            batch = self.continue_resolution_cast_offer(
+                player,
+                parked,
+                scope,
+                spell,
+                holder,
+                batch.events,
+            )?;
         } else if let Some((parked, return_source, completion)) = special_continuation {
             let item = parked.item.clone();
             self.state.pending_resolution = None;
@@ -1065,7 +1104,7 @@ impl GameEngine {
             "P{player} cancels the spell-casting proposal."
         )));
         if state.resolution_time_offer {
-            self.refresh_free_cast_cohort();
+            self.refresh_resolution_cast_cohort();
             if let Some(event) = self.resolution_payment_choice_event() {
                 batch.events.push(event);
             }
@@ -1254,7 +1293,7 @@ impl GameEngine {
         let special_permission = self.special_cast_permission(player);
         let special_method = self.special_cast_method(player);
         let special = special_method.is_some();
-        let free_cast = self.free_cast_offer_for(player);
+        let resolution_cast = self.resolution_cast_offer_for(player);
         let targets = command.targets.as_slice();
         let x_value = command.x_value;
         let flex_payments = command.flex_payments.as_slice();
@@ -1263,22 +1302,8 @@ impl GameEngine {
         let cost_selections = command.cost_selections.as_slice();
         let cast_cost_group_selections = command.cast_cost_group_selections.as_slice();
         let restricted_mana = command.restricted_mana.as_slice();
-        let cast_method = match rv1::CastMethod::try_from(command.cast_method) {
-            Ok(rv1::CastMethod::Normal) => SpellCastMethod::Normal,
-            Ok(rv1::CastMethod::Flashback) => SpellCastMethod::Flashback,
-            Ok(rv1::CastMethod::Harmonize) => SpellCastMethod::Harmonize,
-            Ok(rv1::CastMethod::Mayhem) => SpellCastMethod::Mayhem,
-            Ok(rv1::CastMethod::Warp) => SpellCastMethod::Warp,
-            Ok(rv1::CastMethod::Permission) => SpellCastMethod::Permission,
-            Ok(rv1::CastMethod::Sneak) => SpellCastMethod::Sneak,
-            Ok(rv1::CastMethod::SiegeDefeat) => SpellCastMethod::SiegeDefeat,
-            Ok(rv1::CastMethod::Madness) => SpellCastMethod::Madness,
-            Ok(rv1::CastMethod::WithoutManaCost) => SpellCastMethod::WithoutManaCost,
-            Ok(rv1::CastMethod::Disguise) => SpellCastMethod::Disguise,
-            Ok(rv1::CastMethod::Unspecified) | Err(_) => {
-                return Err(EngineError::Illegal("missing or invalid cast method"));
-            }
-        };
+        let cast_method = cast_method_from_wire(command.cast_method)
+            .ok_or(EngineError::Illegal("missing or invalid cast method"))?;
         if super::priority::cleanup_withholds_priority(&self.state) && !special {
             return Err(EngineError::Illegal("no spells during cleanup"));
         }
@@ -1292,7 +1317,7 @@ impl GameEngine {
             .and_then(|source| source.location.as_ref())
             .ok_or(EngineError::Illegal("missing cast source"))?;
         if special
-            && !free_cast
+            && !resolution_cast
             && (special_method != Some(cast_method)
                 || !matches!(source, rv1::cast_source::Location::ExileObjectId(_)))
         {
@@ -1303,6 +1328,8 @@ impl GameEngine {
         let from_hand = matches!(source, rv1::cast_source::Location::HandIndex(_));
         // CR 702.170d: set only for a cast authorized by a plotted card's permission.
         let mut sorcery_timing_permission = false;
+        // CR 601.3b: set when that permission lets the spell be cast as though it had flash.
+        let mut flash_timing_permission = false;
         // CR 118.14: how the exile permission used for this cast lets its mana be spent.
         let mut mana_permission = ManaSpendPermission::None;
         let (oid, exile_permission_scope) = match source {
@@ -1341,7 +1368,7 @@ impl GameEngine {
                     return Err(EngineError::Illegal("invalid hand cast method"));
                 }
                 if cast_method == SpellCastMethod::WithoutManaCost
-                    && !free_cast
+                    && !resolution_cast
                     && !self.hand_without_mana_cost_permitted(player)
                 {
                     return Err(EngineError::Illegal(
@@ -1363,8 +1390,9 @@ impl GameEngine {
                         "graveyard casts cannot name an exile permission",
                     ));
                 }
-                let offered_from_graveyard = free_cast
-                    && self.free_cast_source_zone(player, *source_oid) == Some(Zone::Graveyard);
+                let offered_from_graveyard = resolution_cast
+                    && self.resolution_cast_source_zone(player, *source_oid)
+                        == Some(Zone::Graveyard);
                 if !offered_from_graveyard
                     && !self.state.players[idx].graveyard.contains(source_oid)
                 {
@@ -1376,7 +1404,7 @@ impl GameEngine {
                         cast_method,
                         SpellCastMethod::Normal | SpellCastMethod::Disguise
                     )
-                    || free_cast && cast_method == SpellCastMethod::WithoutManaCost)
+                    || resolution_cast && cast_method == SpellCastMethod::WithoutManaCost)
                 {
                     return Err(EngineError::Illegal(
                         "graveyard casts require an alternative cast method",
@@ -1385,7 +1413,7 @@ impl GameEngine {
                 (*source_oid, None)
             }
             rv1::cast_source::Location::ExileObjectId(source_oid) => {
-                if free_cast {
+                if resolution_cast {
                     (*source_oid, None)
                 } else {
                     let permission_id = command
@@ -1403,15 +1431,12 @@ impl GameEngine {
                         .copied()
                         .unwrap_or(0);
                     let permission = self
-                        .state
-                        .active_exile_play_permissions
-                        .iter()
+                        .exile_play_permissions(player)
                         .filter(|_| !special)
-                        .chain(special_permission.iter())
+                        .chain(special_permission.iter().map(Cow::Borrowed))
                         .find(|permission| {
                             permission.group_id == permission_id
                                 && permission.object_id == *source_oid
-                                && self.exile_permission_controller(permission) == Some(player)
                                 && permission.zone_change_generation == generation
                                 && permission.available_on_turn(self.state.turn_instance)
                                 && match permission.scope {
@@ -1470,7 +1495,15 @@ impl GameEngine {
                         return Err(EngineError::Illegal("illegal cast from exile"));
                     }
                     sorcery_timing_permission = permission.origin.requires_sorcery_timing();
-                    mana_permission = permission.mana;
+                    flash_timing_permission = permission.origin.grants_flash_timing();
+                    // A static ability's own words stop applying when it does, so that permission
+                    // is read again as the cost is paid.
+                    if !matches!(
+                        permission.origin,
+                        crate::state::ExilePlayPermissionOrigin::LinkedStatic { .. }
+                    ) {
+                        mana_permission = permission.mana;
+                    }
                     (
                         *source_oid,
                         Some((permission.scope, permission.cast_cost.clone())),
@@ -1503,19 +1536,18 @@ impl GameEngine {
                 (*source_oid, None)
             }
         };
-        if free_cast
-            && (cast_method != SpellCastMethod::WithoutManaCost
-                || command.prototyped
+        if resolution_cast
+            && (special_method != Some(cast_method)
                 || command.casting_permission_id.is_some()
-                || !self.free_cast_face_allowed(player, oid, face_index)
-                || !self.free_cast_candidate_is_current(player, oid))
+                || !self.resolution_cast_face_allowed(player, oid, face_index, command.prototyped)
+                || !self.resolution_cast_candidate_is_current(player, oid))
         {
             return Err(EngineError::Illegal(
-                "spell does not match the current free cast offer",
+                "spell does not match the current resolution cast offer",
             ));
         }
         if (!from_hand
-            || free_cast
+            || resolution_cast
                 && command
                     .source
                     .as_ref()
@@ -1643,7 +1675,8 @@ impl GameEngine {
         if face.is_land {
             return Err(EngineError::Illegal("use play land"));
         }
-        let instant_speed = self.castable_at_instant_speed(player, oid, &characteristic_face);
+        let instant_speed = flash_timing_permission
+            || self.castable_at_instant_speed(player, oid, &characteristic_face);
         let alternative_cost =
             self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?;
         // CR 601.3e: the permission reads the spell as it will be, with its chosen X.
@@ -2032,8 +2065,9 @@ impl GameEngine {
             }),
         )?;
         payment_plan.mana_permission = mana_permission;
-        payment_plan.spell_permission =
-            self.spell_mana_spend_permission(player, oid, &characteristic_face);
+        payment_plan.spell_permission = self
+            .spell_mana_spend_permission(player, oid, &characteristic_face)
+            .max(self.linked_exile_mana_permission(player, command.casting_permission_id));
 
         Ok(PreparedSpellCast {
             once_each_turn_uses,
@@ -4983,10 +5017,8 @@ impl GameEngine {
         let mut batch = RuledEventBatch::default();
         batch.events.push(event);
         if payment_undo_start.is_some() {
-            batch.events.push(
-                self.resolution_payment_choice_event()
-                    .expect("resolution payment remains parked after undo"),
-            );
+            // A spell being paid for during an offer has its own payment prompt.
+            batch.events.extend(self.resolution_payment_choice_event());
         }
         Ok(batch)
     }

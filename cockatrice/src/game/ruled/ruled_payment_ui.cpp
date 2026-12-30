@@ -235,7 +235,7 @@ RuledPaymentUi::RuledPaymentUi(RuledPlayerActions *value) : actions(value)
             for (const auto &option : options) {
                 actionsByOption.append(menu.addAction(
                     option.isLand ? RuledPlayerActions::tr("Play %1").arg(option.face.faceName)
-                                  : RuledPlayerActions::tr("Cast %1").arg(option.face.faceName)));
+                                  : RuledPendingCast::castMenuLabel(option.face, castFaces)));
             }
             const int index = actionsByOption.indexOf(menu.exec(QCursor::pos()));
             if (index < 0)
@@ -257,7 +257,7 @@ RuledPaymentUi::RuledPaymentUi(RuledPlayerActions *value) : actions(value)
             beginRuledSpellCast(nullptr, sourceIndex, offer.faceIndex, offer.faceName, offer.manaCost,
                                 offer.genericCostReduction, source, offer.castMethod,
                                 offer.castingPermissionId, offer.prototyped, promptId,
-                                offer.zoneChangeGeneration);
+                                offer.zoneChangeGeneration, offer.alternativeCostSource);
             return;
         }
 

@@ -3062,6 +3062,13 @@ pub enum SpellEffectKind {
         count: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_total_mana_value: Option<u32>,
+        /// The player who chooses, from their own graveyard: "they exile a nonland card from their
+        /// graveyard" (Azula, Cunning Usurper) is a `TargetedPlayer`.
+        #[serde(default, skip_serializing_if = "PlayerRecipient::is_controller")]
+        chooser: PlayerRecipient,
+        /// CR 607.2a: the link under which the source records the card it exiles.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        linked_exile_id: Option<AbilityLinkId>,
     },
     /// Choose one currently present card from a source-incarnation-linked Exile set at
     /// resolution. Currency Converter and Nautiloid Ship demonstrate the two bounded
@@ -3086,6 +3093,14 @@ pub enum SpellEffectKind {
         play_kind: LinkedExiledCardPlayKind,
         #[serde(default)]
         return_source_to_owner_hand_if_cast: bool,
+    },
+    /// CR 608.2g: "you may cast a spell from among cards you own exiled with this", paying its costs
+    /// while this ability resolves (Boiling Rock Rioter). The offer covers every matching linked
+    /// card at once and ends after one spell. `spell_filter` reads the spell as it would be cast.
+    CastLinkedExiledCard {
+        producer_ability_id: AbilityId,
+        linked_exile_id: AbilityLinkId,
+        spell_filter: ZoneCardFilter,
     },
     /// "Target player mills N cards" (CR 701.17). The Ancient One reads the count from the card
     /// it discarded.
@@ -3907,6 +3922,16 @@ pub trait ZoneCardCharacteristics {
 }
 
 impl ZoneCardFilter {
+    fn limits_mana_value(&self) -> bool {
+        self.min_mana_value.is_some()
+            || self.max_mana_value.is_some()
+            || self
+                .any_of
+                .iter()
+                .flatten()
+                .any(ZoneCardFilter::limits_mana_value)
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         self.validate_tree()?;
         let mut leaves = Vec::new();
@@ -5154,6 +5179,10 @@ impl SpellEffectKind {
     pub(crate) fn targeted_mass_scope(&self) -> Option<(u32, TargetKind)> {
         match self {
             Self::ChoosePermanents {
+                chooser: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            | Self::ChooseCard {
                 chooser: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }
@@ -6518,6 +6547,7 @@ impl SpellEffectKind {
             | SpellEffectKind::PutMilledCardsIntoHand { .. }
             | SpellEffectKind::ChooseLinkedExiledCard { .. }
             | SpellEffectKind::PlayLinkedExiledCard { .. }
+            | SpellEffectKind::CastLinkedExiledCard { .. }
             | SpellEffectKind::GrantKeywordsAllPermanents { .. }
             | SpellEffectKind::ProtectAllPermanentsYouControlWithCounters
             | SpellEffectKind::GainLife { .. }
@@ -7308,12 +7338,33 @@ impl SpellEffectKind {
             destination,
             count,
             max_total_mana_value,
-            ..
+            chooser,
+            linked_exile_id,
+            optional: _,
         } = self
         else {
             return Ok(());
         };
         let whole_graveyard = *source == ChooseCardSource::WholeCurrentGraveyard;
+        match chooser {
+            PlayerRecipient::Controller => {}
+            PlayerRecipient::TargetedPlayer {
+                kind: TargetKind::OpponentPlayer,
+                ..
+            } if whole_graveyard && *destination == GraveyardDestination::Exile => {}
+            _ => {
+                return Err(
+                    "ChooseCard.chooser must be Controller, or a targeted opponent exiling a card from their own whole graveyard"
+                        .into(),
+                )
+            }
+        }
+        if let Some(link) = linked_exile_id {
+            link.validate()?;
+            if *destination != GraveyardDestination::Exile || *count != 1 {
+                return Err("ChooseCard.linked_exile_id requires exiling exactly one card".into());
+            }
+        }
         if *count == 0 {
             return Err("ChooseCard requires a positive count".into());
         }
@@ -8248,6 +8299,27 @@ impl SpellEffectKind {
                 producer_ability_id.validate()?;
                 linked_exile_id.validate()?;
                 filter.as_ref().map_or(Ok(()), ZoneCardFilter::validate)?;
+            }
+            SpellEffectKind::CastLinkedExiledCard {
+                producer_ability_id,
+                linked_exile_id,
+                spell_filter,
+            } => {
+                if context != EffectContext::Ability {
+                    return Err(
+                        "casting a linked exiled card requires an activated or triggered ability"
+                            .into(),
+                    );
+                }
+                producer_ability_id.validate()?;
+                linked_exile_id.validate()?;
+                if *spell_filter != ZoneCardFilter::default() {
+                    spell_filter.validate()?;
+                }
+                // The offer is made before {X} is announced.
+                if spell_filter.limits_mana_value() {
+                    return Err("CastLinkedExiledCard.spell_filter cannot limit mana value".into());
+                }
             }
             _ => {}
         }

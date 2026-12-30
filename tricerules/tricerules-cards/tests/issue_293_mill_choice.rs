@@ -5,7 +5,7 @@ use common::FaceExpectation;
 use tricerules_cards::primitives::{
     CardResultAction, CardTypeFilter, ChooseCardSource, CompiledInstructionKind,
     CompiledProgramCondition, CompiledProgramResultCondition, EffectSubject, GraveyardDestination,
-    RelativePlayerSet, ResultType, SpellEffectKind,
+    PlayerRecipient, RelativePlayerSet, ResultType, SpellEffectKind,
 };
 use tricerules_cards::{
     AbilityDefinitionId, AbilityPresentation, Amount, CounterKind, ProgramOwnerId, TriggerCondition,
@@ -77,6 +77,8 @@ fn issue_293_enters_creatures_branch_on_the_land_choice() {
                 optional: true,
                 count: 1,
                 max_total_mana_value: None,
+                chooser: PlayerRecipient::Controller,
+                linked_exile_id: None,
             } if filter.card_type == Some(CardTypeFilter::Land)))
         );
         assert!(matches!(

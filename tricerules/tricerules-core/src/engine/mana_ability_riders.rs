@@ -206,10 +206,8 @@ impl GameEngine {
         suspended.resolution_prompt_semantics = None;
         self.state.pending_resolution = Some(*suspended);
         if !self.refresh_suspended_ward_payment(out)? {
-            out.push(
-                self.resolution_payment_choice_event()
-                    .expect("suspended resolution payment has a prompt"),
-            );
+            // None while a spell cast during an offer is being paid for.
+            out.extend(self.resolution_payment_choice_event());
         }
         Ok(())
     }

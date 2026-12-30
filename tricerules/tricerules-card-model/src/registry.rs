@@ -1487,6 +1487,14 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                     reason,
                 })?;
         }
+        if let StaticAbilityDef::LinkedExileCastPermission(permission) = ability {
+            permission
+                .validate()
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
+        }
         if let StaticAbilityDef::GraveyardPlayPermission(permission) = ability {
             permission
                 .validate()
@@ -3092,28 +3100,30 @@ fn validate_delayed_trigger_this_turn_admission(face: &CardFace) -> Result<(), S
     reject_delayed_trigger_this_turn_in_nested_abilities(face)
 }
 
-fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String, (u32, u32)>) {
+/// The linked-exile ids one instruction itself uses: the link it exiles under, then the link it
+/// reads. Nested abilities are visited by the callers.
+fn linked_exile_use(
+    effect: &SpellEffectKind,
+) -> (Option<&crate::AbilityLinkId>, Option<&crate::AbilityLinkId>) {
     match effect {
         SpellEffectKind::MoveGraveyardCards {
-            linked_exile_id: Some(link_id),
-            ..
-        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-        SpellEffectKind::Exile {
-            linked_exile_id: Some(link_id),
-            ..
-        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
+            linked_exile_id, ..
+        }
+        | SpellEffectKind::Exile {
+            linked_exile_id, ..
+        }
+        | SpellEffectKind::ChooseCard {
+            linked_exile_id, ..
+        }
+        | SpellEffectKind::ExileGraveyards {
+            linked_exile_id, ..
+        } => (linked_exile_id.as_ref(), None),
         SpellEffectKind::ExilePermanentsOrGraveyardCards {
-            linked_exile_id: link_id,
-            ..
-        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-        SpellEffectKind::ExileGraveyards {
-            linked_exile_id: Some(link_id),
-            ..
-        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-        SpellEffectKind::Hideaway {
-            linked_exile_id: link_id,
-            ..
-        } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
+            linked_exile_id, ..
+        }
+        | SpellEffectKind::Hideaway {
+            linked_exile_id, ..
+        } => (Some(linked_exile_id), None),
         SpellEffectKind::ChooseLinkedExiledCard {
             linked_exile_id, ..
         }
@@ -3123,28 +3133,36 @@ fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String
                     linked_exile_id, ..
                 },
             ..
-        } => {
-            uses.entry(linked_exile_id.as_str().to_owned())
-                .or_default()
-                .1 += 1
         }
-        SpellEffectKind::PlayLinkedExiledCard {
+        | SpellEffectKind::PlayLinkedExiledCard {
             linked_exile_id, ..
-        } => {
-            uses.entry(linked_exile_id.as_str().to_owned())
-                .or_default()
-                .1 += 1
         }
-        SpellEffectKind::ReturnLinkedExiledCards {
+        | SpellEffectKind::CastLinkedExiledCard {
+            linked_exile_id, ..
+        }
+        | SpellEffectKind::ReturnLinkedExiledCards {
             linked_exile_id, ..
         }
         | SpellEffectKind::ReturnOtherLinkedExiledCards {
             linked_exile_id, ..
-        } => {
-            uses.entry(linked_exile_id.as_str().to_owned())
-                .or_default()
-                .1 += 1
-        }
+        } => (None, Some(linked_exile_id)),
+        _ => (None, None),
+    }
+}
+
+fn count_linked_exile_use(effect: &SpellEffectKind, uses: &mut HashMap<String, (u32, u32)>) {
+    let (produced, consumed) = linked_exile_use(effect);
+    if let Some(link) = produced {
+        uses.entry(link.as_str().to_owned()).or_default().0 += 1;
+    }
+    if let Some(link) = consumed {
+        uses.entry(link.as_str().to_owned()).or_default().1 += 1;
+    }
+}
+
+fn collect_linked_exile_uses(effect: &SpellEffectKind, uses: &mut HashMap<String, (u32, u32)>) {
+    count_linked_exile_use(effect, uses);
+    match effect {
         SpellEffectKind::Conditional { effect, .. }
         | SpellEffectKind::ConditionalCastCost { effect, .. } => {
             collect_linked_exile_uses(effect, uses)
@@ -3558,6 +3576,62 @@ fn validate_linked_exile_choice_producers(face: &CardFace) -> Result<(), String>
     Ok(())
 }
 
+/// How many of one ability's instructions exile under this link.
+fn linked_exile_producer_count(
+    effects: &[SpellEffectKind],
+    program: Option<&crate::CardProgram>,
+    link_id: &str,
+) -> Result<u32, String> {
+    let mut count = 0;
+    visit_linked_exile_ability_effects(effects, program, &mut |effect| {
+        let (produced, _) = linked_exile_use(effect);
+        count += u32::from(produced.is_some_and(|link| link.as_str() == link_id));
+        Ok(())
+    })?;
+    Ok(count)
+}
+
+/// CR 607.2a: "cards exiled with this" that may be cast are the ones the named ability exiled.
+fn validate_linked_exile_cast_producers(face: &CardFace) -> Result<(), String> {
+    let abilities = face_linked_exile_abilities(face);
+    let mut readers = Vec::new();
+    for (_, effects, program) in &abilities {
+        visit_linked_exile_ability_effects(effects, *program, &mut |effect| {
+            if let SpellEffectKind::CastLinkedExiledCard {
+                producer_ability_id,
+                linked_exile_id,
+                ..
+            } = effect
+            {
+                readers.push((producer_ability_id.clone(), linked_exile_id.clone()));
+            }
+            Ok(())
+        })?;
+    }
+    for ability in face_static_abilities(face) {
+        if let StaticAbilityDef::LinkedExileCastPermission(permission) = &ability.definition {
+            readers.push((
+                permission.producer_ability_id.clone(),
+                permission.linked_exile_id.clone(),
+            ));
+        }
+    }
+    for (producer_ability_id, linked_exile_id) in readers {
+        let mut named = false;
+        for (ability_id, effects, program) in &abilities {
+            named |= **ability_id == producer_ability_id
+                && linked_exile_producer_count(effects, *program, linked_exile_id.as_str())? > 0;
+        }
+        if !named {
+            return Err(
+                "casting linked exiled cards must name the ability that exiles them and its link"
+                    .into(),
+            );
+        }
+    }
+    Ok(())
+}
+
 fn ability_has_linked_exile_copy_producer(
     effects: &[SpellEffectKind],
     program: Option<&crate::CardProgram>,
@@ -3836,6 +3910,11 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
             uses.entry(link.as_str().to_owned()).or_default().0 += 1;
         }
         match &ability.definition {
+            StaticAbilityDef::LinkedExileCastPermission(permission) => {
+                uses.entry(permission.linked_exile_id.as_str().to_owned())
+                    .or_default()
+                    .1 += 1;
+            }
             StaticAbilityDef::DuplicantImprint {
                 producer_ability_id,
                 linked_exile_id,
@@ -3883,58 +3962,7 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
                     // Collect direct leaves exactly once instead of recursively collecting twice.
                     for effect in &ability.effect {
                         visit_scoped_grant_effect(effect, &mut |effect| {
-                            match effect {
-                                SpellEffectKind::MoveGraveyardCards {
-                                    linked_exile_id: Some(link_id),
-                                    ..
-                                } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-                                SpellEffectKind::Exile {
-                                    linked_exile_id: Some(link_id),
-                                    ..
-                                } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-                                SpellEffectKind::ExileGraveyards {
-                                    linked_exile_id: Some(link_id),
-                                    ..
-                                } => uses.entry(link_id.as_str().to_owned()).or_default().0 += 1,
-                                SpellEffectKind::ReturnLinkedExiledCards {
-                                    linked_exile_id,
-                                    ..
-                                } => {
-                                    uses.entry(linked_exile_id.as_str().to_owned())
-                                        .or_default()
-                                        .1 += 1
-                                }
-                                SpellEffectKind::ReturnOtherLinkedExiledCards {
-                                    linked_exile_id,
-                                    ..
-                                } => {
-                                    uses.entry(linked_exile_id.as_str().to_owned())
-                                        .or_default()
-                                        .1 += 1
-                                }
-                                SpellEffectKind::ChooseLinkedExiledCard {
-                                    linked_exile_id, ..
-                                }
-                                | SpellEffectKind::BecomeCopy {
-                                    copied:
-                                        CopiedObject::LinkedExiledCard {
-                                            linked_exile_id, ..
-                                        },
-                                    ..
-                                } => {
-                                    uses.entry(linked_exile_id.as_str().to_owned())
-                                        .or_default()
-                                        .1 += 1
-                                }
-                                SpellEffectKind::PlayLinkedExiledCard {
-                                    linked_exile_id, ..
-                                } => {
-                                    uses.entry(linked_exile_id.as_str().to_owned())
-                                        .or_default()
-                                        .1 += 1
-                                }
-                                _ => {}
-                            }
+                            count_linked_exile_use(effect, &mut uses);
                             Ok(())
                         })?;
                     }
@@ -3961,7 +3989,13 @@ fn validate_linked_exile_pairs(face: &CardFace) -> Result<(), String> {
         })?;
     }
     for (link_id, (producers, consumers)) in uses {
-        if producers != 1 || (consumers != 1 && !(returns_every_link && consumers == 0)) {
+        // One ability may exile under its link in several instructions (Azula, Cunning Usurper).
+        let mut one_producer = producers == 1;
+        for (_, effects, program) in face_linked_exile_abilities(face) {
+            one_producer |= producers > 1
+                && linked_exile_producer_count(effects, program, &link_id)? == producers;
+        }
+        if !one_producer || (consumers != 1 && !(returns_every_link && consumers == 0)) {
             return Err(format!(
                 "linked exile id '{link_id}' requires exactly one producer and one consumer"
             ));
@@ -4309,6 +4343,7 @@ fn validate_face_identity(face: &CardFace) -> Result<(), String> {
     }
     validate_linked_exile_pairs(face)?;
     validate_linked_exile_copy_sources(face)?;
+    validate_linked_exile_cast_producers(face)?;
     validate_linked_choices(face)?;
     let mut cast_cost_group_ids = HashSet::new();
     for group in &face.cast_cost_groups {

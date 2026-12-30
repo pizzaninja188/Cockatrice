@@ -1899,7 +1899,7 @@ A layer-free "as long as X" (CR 604.1, 611.3a) goes on the static ability wrappe
 condition: Some(ActivePlayer(players: Opponents)), definition: SpellGenericReduction(...))`. The
 wrapper accepts it only on `MaximumHandSize`, `AdditionalTriggeredAbilityInstances`,
 `SpellGenericReduction`, `SpecialActionGenericReduction`, `ActivatedAbilityGenericReduction`, `ProhibitPermanentChange`, `LibraryTopPermission`,
-`GraveyardPlayPermission`, `DoubleControllerDraws`, `ProhibitSpellCasts`, `AttackTax` (Dáin, Lord of the Iron Hills),
+`GraveyardPlayPermission`, `LinkedExileCastPermission`, `DoubleControllerDraws`, `ProhibitSpellCasts`, `AttackTax` (Dáin, Lord of the Iron Hills),
 `ControllerFirstEquipAlternativeCost`, `MayCastSelfAsThoughFlash` and
 `ControllerMayCastSpellsAsThoughFlash` (`StaticAbilityDef::accepts_ability_condition`). It is validated once with `validate_live` and
 checked live each time the rule is queried. Layer-dependent conditions (`AnthemPt`,
@@ -3271,6 +3271,26 @@ metadata or the external card database; display text never determines legality.
 It has no once-each-turn limit. "Would be put into your graveyard from anywhere, exile it instead" is the
 separate `ExileInsteadOfGraveyard(FromAnywhere(graveyards: Controller))`; "a card or token" adds
 `include_tokens: true`. A card's own "you may cast this card" is `MayCastSelfFromGraveyard`.
+
+### Casting cards exiled with a permanent
+
+Both forms name the `producer_ability_id` and `linked_exile_id` of the ability on the same face that
+exiles the cards (CR 607.2a). They read only cards that are still those face-up objects, exiled with this
+exact permanent, and a spell pays its ordinary costs.
+
+- `LinkedExileCastPermission((...))` is the static "you may cast cards exiled with this" (Azula, Cunning
+  Usurper), whoever owns them. `as_though_flash: true` and `mana: AnyType` are its two riders, and "during
+  your turn" is the wrapper `condition`. It is read live, so it follows the permanent's controller, and the
+  mana rider ends with the ability even while the spell is being paid for.
+- `CastLinkedExiledCard(..., spell_filter: (...))` is a triggered or activated "you may cast an Ally spell
+  from among cards you own exiled with this" (Boiling Rock Rioter): one spell of your own cards, cast while
+  the ability resolves (CR 608.2g). The filter reads the spell as it would be cast and can't limit mana
+  value. `PlayLinkedExiledCard` is the form without paying the mana cost.
+
+Several instructions of one ability may exile under its link. Azula's "target opponent exiles a creature,
+then they exile a card from their graveyard" is `ChoosePermanents(chooser: TargetedPlayer(..))`, a linked
+`Exile(subject: PreviousEffectObject)`, and `ChooseCard(chooser: TargetedPlayer(..), linked_exile_id: ..)`,
+which chooses from that player's own graveyard. Both choosers need a `target_bindings` entry.
 
 ### The top card of your library
 

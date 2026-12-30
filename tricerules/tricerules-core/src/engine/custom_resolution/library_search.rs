@@ -347,12 +347,47 @@ impl GameEngine {
         Ok(finish_with_events(self, events))
     }
 
+    /// A targeted opponent who left while choosing a card from their graveyard chooses nothing: the
+    /// rest of the ability still resolves (CR 800.4a).
+    pub(in crate::engine) fn refresh_choose_card_departure(
+        &mut self,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<(), EngineError> {
+        let live = |engine: &Self, player: PlayerId| {
+            engine
+                .state
+                .player_idx(player)
+                .is_some_and(|index| !engine.state.players[index].has_lost)
+        };
+        let stack = match self
+            .state
+            .pending_resolution
+            .as_ref()
+            .map(|p| &p.continuation)
+        {
+            Some(ResolutionContinuation::ChooseCard { stack, chooser, .. })
+                if !live(self, *chooser) && live(self, stack.item.controller) =>
+            {
+                stack.clone()
+            }
+            _ => return Ok(()),
+        };
+        self.state.pending_resolution = None;
+        let completed = self.resume_parked_stack_with_completion(
+            stack,
+            crate::state::CardResultCohort::default().into(),
+            Vec::new(),
+        )?;
+        events.extend(completed.events);
+        Ok(())
+    }
+
     pub(super) fn finish_choose_card(
         &mut self,
         pending: PendingResolution,
         chosen: &[ObjectId],
     ) -> Result<RuledEventBatch, EngineError> {
-        let (mut stack, chooser, destination, candidates, budget, spell_label) =
+        let (mut stack, chooser, destination, candidates, budget, linked_exile_key, spell_label) =
             match &pending.continuation {
                 ResolutionContinuation::ChooseCard {
                     stack,
@@ -360,6 +395,7 @@ impl GameEngine {
                     destination,
                     candidates,
                     max_total_mana_value,
+                    linked_exile_key,
                     spell_label,
                 } => (
                     stack.clone(),
@@ -367,6 +403,7 @@ impl GameEngine {
                     *destination,
                     candidates.clone(),
                     *max_total_mana_value,
+                    linked_exile_key.clone(),
                     spell_label.clone(),
                 ),
                 _ => {
@@ -527,7 +564,15 @@ impl GameEngine {
             ));
             return Ok(finish_with_events(self, events));
         }
-        self.commit_choose_card_move(stack, chooser, candidate, destination, false, &spell_label)
+        self.commit_choose_card_move(
+            stack,
+            chooser,
+            candidate,
+            destination,
+            false,
+            linked_exile_key,
+            &spell_label,
+        )
     }
 
     /// Several cards chosen by one instruction move at the same time (CR 608.2f): together onto the
@@ -694,10 +739,12 @@ impl GameEngine {
             candidate,
             destination,
             answer.selected_branch_index == 0,
+            None,
             &spell_label,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn commit_choose_card_move(
         &mut self,
         stack: ParkedStackResolution,
@@ -705,6 +752,7 @@ impl GameEngine {
         candidate: crate::state::CardChoiceCandidateRef,
         destination: tricerules_card_model::primitives::GraveyardDestination,
         command_zone: bool,
+        linked_exile_key: Option<crate::state::LinkedExileKey>,
         spell_label: &str,
     ) -> Result<RuledEventBatch, EngineError> {
         let oid = candidate.object_id;
@@ -849,6 +897,9 @@ impl GameEngine {
                         owner,
                         Zone::Exile,
                     )?);
+                    if let Some(key) = linked_exile_key {
+                        self.record_linked_exile(key, oid, candidate.zone_change_generation);
+                    }
                     events.push(ev_log(format!("{spell_label} exiles {card_label}.")));
                     events.push(permanent_moved_event(
                         &self.state,
@@ -2157,6 +2208,7 @@ mod tests {
                 destination,
                 candidates: vec![candidate],
                 max_total_mana_value: None,
+                linked_exile_key: None,
                 spell_label: "Mill fixture".into(),
             },
             resolution_prompt_id: crate::state::ResolutionPromptId::UNASSIGNED,

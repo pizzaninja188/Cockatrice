@@ -771,9 +771,24 @@ pub enum ExilePlayPermissionOrigin {
     /// CR 702.170d: the card is plotted. Its owner may cast it without paying its mana cost,
     /// only during their own main phase with an empty stack, on a later turn.
     Plot,
+    /// Read live from a permanent's static ability about the cards exiled with it. Never stored in
+    /// [`GameState::active_exile_play_permissions`].
+    LinkedStatic {
+        as_though_flash: bool,
+    },
 }
 
 impl ExilePlayPermissionOrigin {
+    /// CR 601.3b: whether the permission itself lets the spell be cast as though it had flash.
+    pub fn grants_flash_timing(self) -> bool {
+        matches!(
+            self,
+            Self::LinkedStatic {
+                as_though_flash: true
+            }
+        )
+    }
+
     /// CR 702.170d: a plotted card is cast at sorcery timing even when it is an instant or has
     /// flash. Every other origin follows the spell's own timing permissions.
     pub fn requires_sorcery_timing(self) -> bool {
@@ -2636,9 +2651,10 @@ pub(crate) struct CardChoiceCandidateRef {
     pub source_zone: Zone,
 }
 
-/// Which spells a resolving effect lets its controller cast without paying their mana costs.
+/// Which spells a resolving effect lets its controller cast. Every scope but
+/// [`ResolutionCastTerms::OneMatchingSpellPayingItsCosts`] waives the mana cost.
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
-pub(crate) enum FreeCastScope {
+pub(crate) enum ResolutionCastScope {
     /// One legendary spell from the caster's hand or graveyard, or a card they own in exile
     /// (Kaya the Inexorable).
     LegendaryFromHandGraveyardOrOwnedExile,
@@ -2652,15 +2668,41 @@ pub(crate) enum FreeCastScope {
     ExactCards {
         zone: Zone,
         remaining: Vec<TriggerObjectRef>,
-        /// Whether each spell is exiled instead of being put into a graveyard from the stack.
-        exiled_instead_of_graveyard: bool,
+        terms: ResolutionCastTerms,
     },
 }
 
-/// Private receipt behind a resolution-time free-cast offer. Hand slots bind the exact publication;
+/// How the exact cards of a [`ResolutionCastScope::ExactCards`] offer may be cast.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ResolutionCastTerms {
+    /// Any number of them without paying their mana costs.
+    WithoutManaCost {
+        /// Whether each spell is exiled instead of being put into a graveyard from the stack.
+        exiled_instead_of_graveyard: bool,
+    },
+    /// "You may cast an Ally spell from among" them (Boiling Rock Rioter): one spell that matches as
+    /// it would be cast, for its own costs.
+    OneMatchingSpellPayingItsCosts { spell_filter: ZoneCardFilter },
+}
+
+impl ResolutionCastScope {
+    /// How a spell is cast this way. Casting it without paying its mana cost is itself an alternative
+    /// cost, so it leaves no room for another one (CR 118.9a).
+    pub(crate) fn cast_method(&self) -> SpellCastMethod {
+        match self {
+            Self::ExactCards {
+                terms: ResolutionCastTerms::OneMatchingSpellPayingItsCosts { .. },
+                ..
+            } => SpellCastMethod::Normal,
+            _ => SpellCastMethod::WithoutManaCost,
+        }
+    }
+}
+
+/// Private receipt behind a resolution-time cast offer. Hand slots bind the exact publication;
 /// public sources carry their explicit generation on the wire.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct FreeCastCandidate {
+pub(crate) struct ResolutionCastCandidate {
     pub reference: CardChoiceCandidateRef,
     pub hand_index: Option<u32>,
 }
@@ -2852,6 +2894,8 @@ pub enum ResolutionContinuation {
         candidates: Vec<CardChoiceCandidateRef>,
         /// The chosen cards' greatest total mana value.
         max_total_mana_value: Option<u32>,
+        /// Where the exiled card is recorded for the source's linked ability (CR 607.2a).
+        linked_exile_key: Option<LinkedExileKey>,
         spell_label: String,
     },
     ChooseCardCommander {
@@ -3100,11 +3144,11 @@ pub enum ResolutionContinuation {
         spell_label: String,
         current_options: Vec<tricerules_proto::ruled::v1::CombatDefenderOption>,
     },
-    /// Optional spells cast without paying their mana costs during this exact resolving parent.
-    FreeSpellCast {
+    /// Optional spells cast while this exact parent resolves, on the terms of `scope`.
+    ResolutionCast {
         stack: ParkedStackResolution,
-        scope: FreeCastScope,
-        candidates: Vec<FreeCastCandidate>,
+        scope: ResolutionCastScope,
+        candidates: Vec<ResolutionCastCandidate>,
         undo_history_start: usize,
     },
     SpecialCast {
@@ -3398,7 +3442,7 @@ impl ResolutionContinuation {
             Self::HandGraveyardShuffle { pending } => Some(&pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&order.stack),
-            Self::SpecialCast { stack, .. } | Self::FreeSpellCast { stack, .. } => Some(stack),
+            Self::SpecialCast { stack, .. } | Self::ResolutionCast { stack, .. } => Some(stack),
             Self::CopyTargets { progress, .. } => {
                 Some(progress.parent.as_deref().unwrap_or(&progress.stack))
             }
@@ -3482,7 +3526,7 @@ impl ResolutionContinuation {
             Self::HandGraveyardShuffle { pending } => Some(&mut pending.stack),
             Self::EquipmentReceiptAttach { attachment } => Some(&mut attachment.stack),
             Self::ManifestDreadGraveyardOrder { order } => Some(&mut order.stack),
-            Self::SpecialCast { stack, .. } | Self::FreeSpellCast { stack, .. } => Some(stack),
+            Self::SpecialCast { stack, .. } | Self::ResolutionCast { stack, .. } => Some(stack),
             Self::CopyTargets { progress, .. } => Some(
                 progress
                     .parent
@@ -3535,7 +3579,7 @@ impl ResolutionContinuation {
             Self::SpecialCast {
                 undo_history_start, ..
             }
-            | Self::FreeSpellCast {
+            | Self::ResolutionCast {
                 undo_history_start, ..
             } => Some(*undo_history_start),
             _ => self

@@ -5368,6 +5368,10 @@ pub enum StaticAbilityDef {
     /// Crucible of Worlds and Hades, Sorcerer of Eld differ only in these fields; "during your
     /// turn" is the wrapper condition.
     GraveyardPlayPermission(GraveyardPlayPermission),
+    /// CR 601.3b / 607.2a: this permanent's controller may cast the cards its linked ability exiled,
+    /// whoever owns them. "During your turn" is the wrapper condition. Azula, Cunning Usurper adds
+    /// flash timing and mana of any type; Rona, Disciple of Gix has neither.
+    LinkedExileCastPermission(LinkedExileCastPermission),
     /// CR 611.3a / 702.1b: every card in the controller's graveyard matching `filter` has the
     /// keyword while this ability applies. Iroh, Grand Lotus grants flashback during your turn
     /// through the wrapper condition; Green Goblin grants mayhem to nonland cards.
@@ -5532,6 +5536,28 @@ impl GraveyardPlayPermission {
     }
 }
 
+/// The cards exiled with a permanent that one static ability lets its controller cast. Costs are the
+/// ordinary ones, and nothing here lets a land be played.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinkedExileCastPermission {
+    pub producer_ability_id: crate::AbilityId,
+    pub linked_exile_id: crate::AbilityLinkId,
+    /// "You may cast them as though they had flash."
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub as_though_flash: bool,
+    /// CR 609.4b: "Mana of any type can be spent to cast those spells."
+    #[serde(default, skip_serializing_if = "super::ManaSpendPermission::is_none")]
+    pub mana: super::ManaSpendPermission,
+}
+
+impl LinkedExileCastPermission {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        self.producer_ability_id.validate()?;
+        self.linked_exile_id.validate()
+    }
+}
+
 /// A casting permission's filter: the empty one accepts any spell.
 fn validate_cast_filter(filter: Option<&ZoneCardFilter>) -> Result<(), String> {
     filter
@@ -5671,6 +5697,7 @@ impl StaticAbilityDef {
                 | Self::ProhibitPermanentChange { .. }
                 | Self::LibraryTopPermission { .. }
                 | Self::GraveyardPlayPermission { .. }
+                | Self::LinkedExileCastPermission(_)
                 | Self::GrantGraveyardKeyword { .. }
                 | Self::MayCastSelfFromGraveyard
                 | Self::MayCastSelfAsThoughFlash
