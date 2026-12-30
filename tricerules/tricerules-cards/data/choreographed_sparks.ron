@@ -1,0 +1,49 @@
+// Oracle 61495793-b0c7-40a5-ad3e-9df8e2b8096b; source/rulings checked 2026-12-30 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 113.6g (can't be copied, on the stack), 700.2 (one or both), 707.10 and 707.10c (copying a
+// spell, new targets), 707.10f (a permanent spell's copy becomes a token) and 707.9a (the haste and
+// the trigger are copiable values of the copy). The trigger isn't delayed: it happens at every end
+// step while the token remains. The 2026-03-20 ruling confirms "the end step", not "the next".
+(
+  id: "choreographed_sparks",
+  name: "Choreographed Sparks",
+  face_id: "choreographed_sparks",
+  mana_cost: "{R}{R}",
+  types: ["Instant"],
+  static_abilities: [(
+    ability_id: "cant_be_copied",
+    presentation: OracleLines([1]),
+    definition: SpellCannotBeCopied,
+  )],
+  modal_spell: (
+    min_modes: 1,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "copy_instant_or_sorcery",
+        presentation: OracleLines([3]),
+        effects: [CopyTargetSpell(
+          spell_filter: (card_type: Some(InstantOrSorcery), controller: You),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+      (
+        mode_id: "copy_creature",
+        presentation: OracleLines([4]),
+        effects: [CopyTargetSpell(
+          spell_filter: (card_type: Some(Creature), controller: You),
+          copy_exception: Some((
+            added_keywords: [Haste],
+            added_triggered_abilities: [(
+              ability_id: "end_step_sacrifice",
+              presentation: OracleFragment(line: 4, part: Quote(1)),
+              trigger: AtBeginningOfEndStep(player: AnyPlayer),
+              effect: [Sacrifice(subject: Source)],
+            )],
+          )),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ],
+  ),
+)
