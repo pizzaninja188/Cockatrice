@@ -1,0 +1,63 @@
+// Oracle ID 8173e160-9a22-43f7-90d1-9ada043bc1b7; source and rulings checked 2026-12-30. CR 700.2:
+// the chosen modes resolve in printed order, and each owns its target. "Goblin you control" and
+// "Goblin card" include noncreature kindred Goblins (2025-11-17 rulings, CR 308.2). CR 701.17c: a
+// milled card is found in whichever public zone it reached.
+(
+  id: "grubs_command",
+  name: "Grub's Command",
+  face_id: "grub_s_command",
+  mana_cost: "{3}{B}{R}",
+  types: ["Kindred", "Sorcery", "Goblin"],
+  modal_spell: (
+    min_modes: 2,
+    max_modes: 2,
+    modes: [
+      (
+        mode_id: "copy_goblin",
+        presentation: OracleLines([2]),
+        program: Some((body: (steps: [
+          (id: "copy", kind: Perform(CreateTokenCopies(
+            count: 1,
+            source: Chosen((kind: AnyPermanent, controller: You, required_subtypes: ["Goblin"]))))),
+        ]), target_bindings: [(instruction_id: "copy", role: Source, target_group_index: 0)])),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target Goblin you control", effect_indices: [])])),
+      ),
+      (
+        mode_id: "pump_team",
+        presentation: OracleLines([3]),
+        program: Some((body: (steps: [
+          (id: "pump", kind: Perform(PumpAll(
+            filter: (controller: Some(TargetedPlayer(group_index: 0, kind: AnyPlayer))),
+            power: 1, toughness: 1))),
+          (id: "haste", kind: Perform(GrantKeywordsAll(
+            filter: (controller: Some(TargetedPlayer(group_index: 0, kind: AnyPlayer))),
+            keywords: [Haste]))),
+        ]), target_bindings: [
+          (instruction_id: "pump", role: Target, target_group_index: 0),
+          (instruction_id: "haste", role: Target, target_group_index: 0),
+        ])),
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+      ),
+      (
+        mode_id: "destroy",
+        presentation: OracleLines([4]),
+        program: Some((body: (steps: [
+          (id: "destroy", bind: ["destroyed"], kind: Perform(Destroy(subject: Chosen((
+            any_of: Some([(kind: AnyPermanent, permanent_types: [Artifact]), (kind: Creature)])))))),
+        ]), target_bindings: [(instruction_id: "destroy", role: Subject, target_group_index: 0)])),
+        targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target artifact or creature", effect_indices: [])])),
+      ),
+      (
+        mode_id: "mill_goblins",
+        presentation: OracleLines([5]),
+        program: Some((body: (steps: [
+          (id: "mill", bind: ["milled"], kind: Perform(Mill(
+            count: 5, who: TargetedPlayer(group_index: 0, kind: AnyPlayer)))),
+          (id: "take_goblins", input: Some("milled"), kind: Perform(PutMilledCardsIntoHand(
+            filter: (required_subtypes: ["Goblin"])))),
+        ]), target_bindings: [(instruction_id: "mill", role: Target, target_group_index: 0)])),
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+      ),
+    ],
+  ),
+)

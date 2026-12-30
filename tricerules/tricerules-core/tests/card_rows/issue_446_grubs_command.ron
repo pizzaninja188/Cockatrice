@@ -1,0 +1,78 @@
+// Grub's Command (#446): "Goblin card" reads the card type line, so a kindred instant and a
+// changeling count.
+[
+  (
+    name: "grubs command mills five of the target player's cards and gives them the goblins",
+    setup: [
+      Hand(card: "grubs_command"),
+      Battlefield(card: "ornithopter", player: 1),
+      Graveyard(card: "goblin_brigand", name: "old goblin", player: 1),
+      LibraryTop(card: "goblin_brigand", name: "sixth card", player: 1),
+      LibraryTop(card: "divination", player: 1),
+      LibraryTop(card: "goblin_brigand", name: "milled goblin", player: 1),
+      LibraryTop(card: "grizzly_bears", player: 1),
+      LibraryTop(card: "tarfire", player: 1),
+      LibraryTop(card: "moonglove_changeling", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "grubs_command", modes: [(3, [Player(1)])])),
+      Rejected(Cast(card: "grubs_command", modes: [(2, [Object("ornithopter")]), (3, [Object("ornithopter")])])),
+      Cast(card: "grubs_command", modes: [(2, [Object("ornithopter")]), (3, [Player(1)])]),
+      ResolveAll,
+      Expect([
+        InZone("ornithopter", "Graveyard"), LibraryLost(1, 5), LibraryLost(0, 0), HandChange(1, 3),
+        InZone("milled goblin", "Hand"), InZone("tarfire", "Hand"), InZone("moonglove_changeling", "Hand"),
+        InZone("grizzly_bears", "Graveyard"), InZone("divination", "Graveyard"),
+        InZone("old goblin", "Graveyard"), InZone("sixth card", "Library"),
+      ]),
+    ],
+  ),
+  (
+    name: "grubs command takes nothing when no goblin was milled",
+    setup: [
+      Hand(card: "grubs_command"),
+      Graveyard(card: "goblin_brigand"),
+      Battlefield(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Cast(card: "grubs_command", modes: [(2, [Object("hill_giant")]), (3, [Player(0)])]),
+      ResolveAll,
+      Expect([LibraryLost(0, 5), InZone("goblin_brigand", "Graveyard"), HandChange(0, -1), InZone("hill_giant", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "grubs command finds goblins that were exiled instead",
+    setup: [
+      Hand(card: "grubs_command"),
+      Battlefield(card: "rest_in_peace"),
+      Battlefield(card: "hill_giant", player: 1),
+      LibraryTop(card: "grizzly_bears", player: 1),
+      LibraryTop(card: "goblin_brigand", player: 1),
+    ],
+    play: [
+      Cast(card: "grubs_command", modes: [(2, [Object("hill_giant")]), (3, [Player(1)])]),
+      ResolveAll,
+      Expect([InZone("goblin_brigand", "Hand"), InZone("grizzly_bears", "Exile")]),
+    ],
+  ),
+  (
+    name: "grubs command copies a goblin and then pumps the target player's creatures",
+    setup: [
+      Hand(card: "grubs_command"),
+      Battlefield(card: "goblin_brigand"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "goblin_brigand", name: "their goblin", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "grubs_command", modes: [(0, [Object("grizzly_bears")]), (1, [Player(0)])])),
+      Rejected(Cast(card: "grubs_command", modes: [(0, [Object("their goblin")]), (1, [Player(0)])])),
+      Cast(card: "grubs_command", modes: [(0, [Object("goblin_brigand")]), (1, [Player(0)])]),
+      ResolveAll,
+      Expect([
+        Tokens(0, "goblin_brigand", 1), PowerToughness("goblin_brigand", 3, 3), Has("goblin_brigand", Haste),
+        PowerToughness("grizzly_bears", 3, 3), Has("grizzly_bears", Haste),
+        PowerToughness("their goblin", 2, 2), Lacks("their goblin", Haste),
+      ]),
+    ],
+  ),
+]

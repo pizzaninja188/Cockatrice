@@ -1,10 +1,8 @@
 //! Issue #428 registry conformance for the retained `Choose two —` identity.
 //!
-//! Return from the Wilds is the only fully shipped identity in the cohort: its three bullets are
-//! an untargeted basic-land tutor, a plain white Human token, and a Food token, and the assembly
-//! fixes the printed two-of-three selection (CR 700.2 / 700.2a). The five Command cards each
-//! print at least one bullet with no shipped vocabulary, so they must stay unregistered rather
-//! than generate partially.
+//! Return from the Wilds has three bullets: an untargeted basic-land tutor, a plain white Human
+//! token, and a Food token, and the assembly fixes the printed two-of-three selection (CR 700.2 /
+//! 700.2a). The cohort's five Command cards shipped with #444, #445 and #446.
 
 use tricerules_cards::primitives::{Amount, PlayerRecipient, SpellEffectKind};
 use tricerules_cards::{AbilityPresentation, ModalDef};
@@ -28,7 +26,7 @@ fn modal(card_id: &str) -> ModalDef {
 }
 
 #[test]
-fn issue_428_registers_return_from_the_wilds_and_keeps_unfinished_commands_out() {
+fn issue_428_registers_return_from_the_wilds() {
     let registry = tricerules_cards::registry::global();
     let definition = registry
         .get("return_from_the_wilds")
@@ -75,11 +73,6 @@ fn issue_428_registers_return_from_the_wilds_and_keeps_unfinished_commands_out()
     assert!(
         modal.modes.iter().all(|mode| mode.targeting.is_none()),
         "every printed mode is untargeted"
-    );
-
-    assert!(
-        registry.get("grubs_command").is_none(),
-        "grubs_command must stay unregistered while a printed mode lacks shipped vocabulary"
     );
 }
 

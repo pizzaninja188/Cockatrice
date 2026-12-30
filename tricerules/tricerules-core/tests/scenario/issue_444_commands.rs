@@ -168,3 +168,45 @@ fn issue_444_trystan_copy_and_bounded_return_move_each_selected_permanent_card()
         1
     );
 }
+
+/// CR 903.9b (#446): the owner of a milled commander decides whether it goes to their hand, and
+/// every other matching card waits for that answer and moves with it.
+#[test]
+fn grubs_command_lets_a_milled_commanders_owner_use_the_command_zone() {
+    for (seed, branch, expected) in [(446_001, 0, Zone::Command), (446_002, 1, Zone::Hand)] {
+        let mut engine = game(seed);
+        let victim = inject_creature_on_battlefield(&mut engine, 1, "grizzly_bears");
+        let other = put_on_library_top(&mut engine, 1, "goblin_brigand");
+        let bears = put_on_library_top(&mut engine, 1, "grizzly_bears");
+        let commander = put_on_library_top(&mut engine, 1, "goblin_chieftain");
+        engine.state.players[1]
+            .declared_commander_object_ids
+            .push(commander);
+        let slot = prepare(&mut engine, "grubs_command");
+        engine
+            .apply_scenario_command(
+                0,
+                &cast_modal_spell(
+                    slot,
+                    vec![(2, target_object(victim)), (3, target_player(1))],
+                ),
+            )
+            .expect("destroy and mill");
+        while engine.state.pending_resolution.is_none() {
+            let player = engine.state.priority_player_id();
+            engine.apply_scenario_command(player, &pass()).unwrap();
+        }
+        let choice = engine.state.pending_resolution.as_ref().unwrap();
+        assert_eq!(choice.deciding_player, 1, "the owner, not the caster");
+        for card in [commander, other, bears] {
+            assert_eq!(engine.state.objects[&card].zone, Zone::Graveyard);
+        }
+        let answer = select_resolution_branch(branch);
+        assert!(engine.apply_scenario_command(0, &answer).is_err());
+        engine.apply_scenario_command(1, &answer).unwrap();
+        assert_eq!(engine.state.objects[&commander].zone, expected);
+        assert_eq!(engine.state.objects[&other].zone, Zone::Hand);
+        assert_eq!(engine.state.objects[&bears].zone, Zone::Graveyard);
+        assert!(engine.state.stack.is_empty() && engine.state.pending_resolution.is_none());
+    }
+}
