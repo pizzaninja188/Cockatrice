@@ -1,0 +1,18 @@
+// Oracle d33ee141-a880-4368-a274-a6ae2f2c624b; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 508.3a (attack trigger), 608.2h (X is counted as the ability resolves) and 701.66.
+(
+  id: "the_boulder,_ready_to_rumble",
+  name: "The Boulder, Ready to Rumble",
+  face_id: "the_boulder_ready_to_rumble",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Human", "Warrior", "Performer"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Earthbend(count: Count(BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: Creature, power: Some(AtLeast(4)))))))],
+  )],
+)

@@ -1,0 +1,29 @@
+// Oracle 2ce20f43-9357-448f-bb40-7315feb08433; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 604.3 (the power-defining ability works in every zone), 613.4a and 701.66.
+(
+  id: "toph,_the_blind_bandit",
+  name: "Toph, the Blind Bandit",
+  face_id: "toph_the_blind_bandit",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Human", "Warrior", "Ally"],
+  supertypes: ["Legendary"],
+  toughness: 3,
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: Cohort(
+        cohort: Battlefield((controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land]))),
+        aggregate: CounterSum(PlusOnePlusOne),
+      ),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Earthbend(count: 2)],
+  )],
+)

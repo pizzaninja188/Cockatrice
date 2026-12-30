@@ -11,7 +11,9 @@ use super::helpers::*;
 use tricerules_cards::primitives::CounterKind;
 use tricerules_cards::Keyword;
 use tricerules_core::{TurnStep, Zone};
-use tricerules_proto::ruled::v1::{ChooseTriggerTarget, StackPushed, TargetRef};
+use tricerules_proto::ruled::v1::{
+    AttackAssignment, ChooseTriggerTarget, DeclareAttackers, StackPushed, TargetRef, TargetRefKind,
+};
 
 fn engine(seed: u64) -> GameEngine {
     let mut e = engine_at_main1(
@@ -486,4 +488,135 @@ fn the_cave_of_two_lovers_makes_allies_fetches_a_mountain_or_cave_then_earthbend
         Zone::Graveyard,
         "sacrificed after III"
     );
+}
+
+/// Passes empty-stack priority rounds until `step`.
+fn advance_to(e: &mut GameEngine, step: TurnStep) {
+    for _ in 0..12 {
+        if e.state.turn_step == step {
+            return;
+        }
+        assert!(e.state.stack.is_empty() && e.state.pending_triggers.is_empty());
+        pass_priority_round(e);
+    }
+    panic!("did not reach {step:?}, still in {:?}", e.state.turn_step);
+}
+
+fn attack(
+    e: &mut GameEngine,
+    attacker: u32,
+    kind: TargetRefKind,
+    defender: u32,
+) -> AttackAssignment {
+    e.initial_response_batch().legal_by_player[&0]
+        .legal_attack_assignments
+        .iter()
+        .find(|assignment| {
+            assignment.attacker_object_id == attacker
+                && assignment.defender.as_ref().is_some_and(|target| {
+                    target.kind == kind as i32 && target.object_id == defender
+                })
+        })
+        .cloned()
+        .expect("a legal attack")
+}
+
+fn declare(e: &mut GameEngine, assignments: Vec<AttackAssignment>) {
+    e.apply_scenario_command(
+        0,
+        &RuledCommand {
+            cmd: Some(Cmd::DeclareAttackers(DeclareAttackers { assignments })),
+        },
+    )
+    .expect("declare attackers");
+}
+
+/// CR 508.3e: one trigger for each player attacked with a creature of power 4 or greater, however
+/// many attack that player. A planeswalker being attacked isn't its controller being attacked.
+#[test]
+fn bitter_work_draws_for_each_player_attacked_by_a_big_creature() {
+    let mut e = engine(431_902);
+    append_third_player(&mut e);
+    inject_permanent_on_battlefield(&mut e, 0, "bitter_work");
+    let jace = inject_permanent_on_battlefield(&mut e, 1, "jace_beleren");
+    let loyalty = e.state.objects.get_mut(&jace).expect("Jace");
+    loyalty.set_counter(CounterKind::Loyalty, 3);
+    let angels: Vec<u32> = (0..3)
+        .map(|_| inject_permanent_on_battlefield(&mut e, 0, "serra_angel"))
+        .collect();
+    let giant = inject_permanent_on_battlefield(&mut e, 0, "hill_giant");
+    e.apply_scenario_command(0, &primitive_yield())
+        .expect("to combat");
+    advance_to(&mut e, TurnStep::DeclareAttackers);
+
+    let mut split = e.clone();
+    let assignments = vec![
+        attack(&mut split, angels[0], TargetRefKind::Player, 1),
+        attack(&mut split, angels[1], TargetRefKind::Player, 1),
+        attack(&mut split, angels[2], TargetRefKind::Player, 2),
+    ];
+    declare(&mut split, assignments);
+    answer_trigger_order_in_engine_order(&mut split);
+    assert_eq!(split.state.stack.len(), 2, "one for each attacked player");
+
+    // The giant attacks player 2 and an angel attacks only a planeswalker, so neither counts.
+    let assignments = vec![
+        attack(&mut e, angels[0], TargetRefKind::Permanent, jace),
+        attack(&mut e, giant, TargetRefKind::Player, 2),
+    ];
+    declare(&mut e, assignments);
+    assert!(e.state.stack.is_empty() && e.state.pending_triggers.is_empty());
+}
+
+/// Ruling: only land creatures can attack during the added combat phase. The restriction covers
+/// that phase alone, and the main phase that follows and later turns are unaffected.
+#[test]
+fn bumi_unleashed_untaps_lands_and_adds_a_combat_for_land_creatures_only() {
+    let mut e = engine(431_903);
+    let bumi = inject_permanent_on_battlefield(&mut e, 0, "bumi,_unleashed");
+    let forest = inject_permanent_on_battlefield(&mut e, 0, "forest");
+    let bears = inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+    cast(&mut e, "earthbending_lesson", target_object(forest));
+    resolve_entire_stack_two_player(&mut e);
+    e.apply_scenario_command(0, &primitive_yield())
+        .expect("to combat");
+
+    // In an ordinary combat anything may attack. Bumi connects and untaps the attacking land.
+    advance_to(&mut e, TurnStep::DeclareAttackers);
+    let assignments = vec![
+        attack(&mut e, bumi, TargetRefKind::Player, 1),
+        attack(&mut e, forest, TargetRefKind::Player, 1),
+    ];
+    declare(&mut e, assignments);
+    assert!(e.state.objects[&forest].tapped);
+    advance_to(&mut e, TurnStep::DeclareBlockers);
+    pass_priority_round(&mut e);
+    assert_eq!(e.state.players[1].life, 20 - 5 - 4);
+    resolve_entire_stack_two_player(&mut e);
+    assert!(!e.state.objects[&forest].tapped, "lands untap");
+    assert!(e.state.objects[&bumi].tapped, "Bumi doesn't");
+
+    advance_to(&mut e, TurnStep::BeginCombat);
+    advance_to(&mut e, TurnStep::DeclareAttackers);
+    let offered: Vec<u32> = e.initial_response_batch().legal_by_player[&0]
+        .legal_attack_assignments
+        .iter()
+        .map(|assignment| assignment.attacker_object_id)
+        .collect();
+    assert_eq!(offered, [forest], "the untapped bears aren't lands");
+    let index = e.state.command_index;
+    e.apply_scenario_command(0, &declare_attackers(vec![bears]))
+        .expect_err("only land creatures can attack");
+    assert_eq!(e.state.command_index, index);
+    assert!(!e.state.objects[&bears].tapped);
+    let assignments = vec![attack(&mut e, forest, TargetRefKind::Player, 1)];
+    declare(&mut e, assignments);
+    advance_to(&mut e, TurnStep::Main2);
+    assert_eq!(e.state.players[1].life, 11 - 4);
+
+    advance_to_main1_for(&mut e, 0);
+    e.apply_scenario_command(0, &primitive_yield())
+        .expect("to combat");
+    advance_to(&mut e, TurnStep::DeclareAttackers);
+    attack(&mut e, bears, TargetRefKind::Player, 1);
 }

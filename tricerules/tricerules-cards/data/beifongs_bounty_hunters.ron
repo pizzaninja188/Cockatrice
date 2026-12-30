@@ -1,0 +1,18 @@
+// Oracle 8561b088-56b3-4732-82e9-8da1e3affd55; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 603.10a (dies triggers look back, so this creature sees itself die), 608.2h (the creature's
+// last-known power) and 701.66.
+(
+  id: "beifongs_bounty_hunters",
+  name: "Beifong's Bounty Hunters",
+  face_id: "beifong_s_bounty_hunters",
+  mana_cost: "{2}{B}{G}",
+  types: ["Creature", "Human", "Mercenary"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverCreatureDies(controller: Controller, filter: (excluded_types: [Land])),
+    effect: [Earthbend(count: Count(ObjectCharacteristic(object: TriggerObject, characteristic: Power)))],
+  )],
+)

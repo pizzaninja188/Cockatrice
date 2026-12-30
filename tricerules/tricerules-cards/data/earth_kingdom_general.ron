@@ -1,0 +1,31 @@
+// Oracle e43c31ee-1bac-4f96-8b74-334b3238ab73; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 122.6 (a creature that enters with counters counts), 603.2h (once the
+// life is gained the ability doesn't trigger again this turn, per the ruling) and 701.66.
+(
+  id: "earth_kingdom_general",
+  name: "Earth Kingdom General",
+  face_id: "earth_kingdom_general",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Human", "Soldier", "Ally"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Earthbend(count: 2)],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerPutsCounters(
+        counter: PlusOnePlusOne,
+        filter: (permanent_type: Some(Creature)),
+      ),
+      may: true,
+      once_each_turn_action: true,
+      effect: [GainLife(amount: EventCount)],
+    ),
+  ],
+)

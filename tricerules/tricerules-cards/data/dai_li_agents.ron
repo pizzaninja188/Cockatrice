@@ -1,0 +1,39 @@
+// Oracle 8c05e716-b6eb-4f95-866b-7e43a898ebe2; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 508.3a (attack trigger), 119.3 (life loss and gain), 608.2h (X is counted once as the
+// ability resolves, per the ruling) and 701.66. Each earthbend has its own target, and both may
+// name the same land.
+(
+  id: "dai_li_agents",
+  name: "Dai Li Agents",
+  face_id: "dai_li_agents",
+  mana_cost: "{3}{B}{G}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [Earthbend(count: 1), Earthbend(count: 1)],
+      targeting: Some((groups: [
+        (min: 1, max: 1, effect_indices: [0]),
+        (min: 1, max: 1, effect_indices: [1]),
+      ])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [
+        LoseLife(
+          amount: Amount(Count(BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne)))))),
+          who: EachOpponent,
+        ),
+        GainLife(
+          amount: Count(BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: Creature, required_counter: Some(PlusOnePlusOne))))),
+        ),
+      ],
+    ),
+  ],
+)

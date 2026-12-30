@@ -1,0 +1,27 @@
+// Oracle e9a24ed8-e844-4c50-b386-bc28da9989b1; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 508.3e (one trigger for each player attacked this way), 702.177a (exhaust) and 701.66.
+(
+  id: "bitter_work",
+  name: "Bitter Work",
+  face_id: "bitter_work",
+  mana_cost: "{1}{R}{G}",
+  types: ["Enchantment"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(
+      min_attackers: Some(1),
+      attacker_filter: Some((power: Some(AtLeast(4)))),
+      each_attacked_player: true,
+    ),
+    effect: [Draw(count: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([2]),
+    costs: [Mana("{4}")],
+    conditions: [ActivePlayer(players: Controller)],
+    activation_limit: Some(PerObject(max_activations: 1)),
+    effect: [Earthbend(count: 4)],
+  )],
+)

@@ -1,0 +1,59 @@
+// Oracle 8c1c0117-6fc0-43c5-a4c8-6472de6503d9; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 603.3d (the graveyard card is targeted before the discard is offered), 601.2i (the spell's
+// types as it was cast) and 701.66. If the land is an illegal target, neither counter is placed.
+(
+  id: "toph,_hardheaded_teacher",
+  name: "Toph, Hardheaded Teacher",
+  face_id: "toph_hardheaded_teacher",
+  mana_cost: "{2}{R}{G}",
+  types: ["Creature", "Human", "Warrior", "Ally"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((
+        body: (steps: [
+          (id: "discard_to_return", kind: Choose(
+            choice: "discard_to_return",
+            chooser: Controller,
+            optional: true,
+            branches: [(
+              branch_id: "discard",
+              cost: DiscardCard(),
+              body: (steps: [
+                (id: "return_card", kind: Perform(MoveGraveyardCards(
+                  filter: (card: Some((card_type: Some(InstantOrSorcery)))),
+                  destination: Hand,
+                ))),
+              ]),
+            )],
+            otherwise: (),
+          )),
+        ]),
+        target_bindings: [(instruction_id: "return_card", role: Target, target_group_index: 0)],
+      )),
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [])])),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverPlayerCastsSpell(),
+      effect: [
+        Earthbend(count: 1),
+        Conditional(
+          condition: TriggeringSpellMatches(filter: (required_subtypes: ["Lesson"])),
+          effect: PutCounters(
+            counter: PlusOnePlusOne,
+            count: 1,
+            subject: Chosen((kind: AnyPermanent, controller: You, permanent_types: [Land])),
+          ),
+        ),
+      ],
+      targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0, 1])])),
+    ),
+  ],
+)

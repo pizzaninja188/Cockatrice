@@ -145,6 +145,12 @@ the bounds count only matching attackers. Flamewake Phoenix, Darklight Phoenix, 
 Persistent Marshstalker are the shipped examples. Granted, delayed and emblem abilities keep the
 battlefield default.
 
+"Whenever you attack a player with one or more creatures with power 4 or greater" is
+`WheneverControllerAttacks(min_attackers: Some(1), attacker_filter: Some((power: Some(AtLeast(4)))),
+each_attacked_player: true)` (Bitter Work). It triggers once for each player attacked, counts only the
+creatures attacking that player, and supplies that player as the defending player. Creatures attacking
+planeswalkers and battles don't count (CR 508.3e).
+
 "Whenever this creature attacks for the first time each turn" is
 `WheneverSelfAttacks(minimum_other_attackers: 0, first_time_each_turn: true)`. It matches only the
 incarnation's first attack declaration of the turn, so a first attack whose intervening-if fails
@@ -193,8 +199,12 @@ actual second main phase (CR 505.1b). "If it's the first combat phase of the tur
 a main phase" and "if it's your combat phase" are `CurrentPhase(phase: MainPhase | CombatPhase)`,
 inside `AllOf` with `ActivePlayer(players: Controller)` for "your"; the same condition may wrap the
 effect itself in a `Conditional` when the rest of the text applies anyway (Great Train Heist). Phases anchored to another
-phase ("after the second main phase this turn"), several added combats, and attack rules scoped to
-an added combat are not yet supported (#550).
+phase ("after the second main phase this turn") and several added combats are not yet supported (#550).
+
+"Only land creatures can attack during that combat phase" is `only_attackers: Some((kind: Creature,
+permanent_types: [Land]))` on `AdditionalCombatPhase` (Bumi, Unleashed). It restricts declaring
+attackers in the added phase alone (CR 508.1c). The filter reads each creature's own characteristics,
+so it can't name a controller or creatures chosen as the effect resolved.
 
 "Activate only during your upkeep" is `conditions: [ActivePlayer(players: Controller),
 CurrentPhase(phase: UpkeepStep)]` on the activated ability (Balduvian Hydra).
@@ -701,7 +711,9 @@ search continuation completes.
 **Cohort counts.** Battlefield and graveyard counts share one model: `Cohort(cohort, aggregate)`.
 A cohort is `Battlefield(<BattlefieldPermanentFilter>)`, `Graveyard(owners, filter)` or
 `Union([<two or more single-zone cohorts>])`; an aggregate is `Count`, `DistinctNames`,
-`DistinctCardTypes`, `DistinctPermanentTypes`, `Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
+`DistinctCardTypes`, `DistinctPermanentTypes`, `DistinctColors` ("for each color among", Earthen Ally),
+`CounterSum(<counter>)` ("the number of +1/+1 counters on lands you control", Toph, the Blind Bandit),
+`Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
 shorthand whenever one fits — `BattlefieldPermanents(filter)` (Count), `BattlefieldMaximum(filter,
 characteristic)`, `BattlefieldPowerSum(filter)` (Sum(Power)) and `GraveyardCards(owners, filter,
 aggregate)` — and they serialize back unchanged, so established definitions keep those names. Spell
@@ -710,7 +722,8 @@ among creatures you control and creature cards in your graveyard":
 `Cohort(cohort: Union([Battlefield((controllers: Controller, matching: (kind: Creature))),
 Graveyard(owners: Controller, filter: Some((card_type: Some(Creature))))]), aggregate:
 Maximum(Power))`. Validation admits only pairs a named card uses: battlefield `Count`,
-`DistinctNames`, `Sum(Power)`, `Maximum`; graveyard `Count`, `DistinctCardTypes`, `DistinctPermanentTypes`, `Maximum`; union
+`DistinctNames`, `DistinctColors`, `CounterSum`, `Sum(Power)`, `Maximum`;
+graveyard `Count`, `DistinctCardTypes`, `DistinctPermanentTypes`, `Maximum`; union
 `Maximum`. A union reads what each member reads, so a static consumer checks it against every zone.
 A count that adds two zones is an `Affine` sum with one term per zone, in an amount (Calamitous Cave-In)
 or bounded by `Quantity` ("the number of other Caves you control plus the number of Cave cards in your
@@ -855,6 +868,11 @@ Daretti, Scrap Savant uses it after a mandatory, resolution-time artifact sacrif
 graveyard destination still counts as a sacrifice, while an illegal target prevents the ability
 from resolving (CR 608.2b, 118.12, 701.21a). A parked battlefield-entry choice retains the exact
 Program cursor and resumes its tail after completion; a skipped entry completes that instruction.
+
+"You may [pay a cost]. If you do, return target instant or sorcery card from your graveyard to your
+hand" is an ability Program: an optional `Choose` whose branch performs `MoveGraveyardCards(..,
+destination: Hand)`, with its `Target` role bound to a required single-target group (Toph, Hardheaded
+Teacher). The card is targeted as the ability goes on the stack, before the cost is offered.
 
 `CreateTriggeredEmblem` currently admits only Daretti, Scrap Savant's untargeted, per-artifact
 battlefield-to-controller-owned-graveyard trigger and its single next-end-step return. This
@@ -2274,6 +2292,15 @@ Controller, filter: (permanent_type: Some(Creature)))` (The Sensational She-Hulk
 for each damaged permanent, which is the `TriggerObject`, and supplies that permanent's own total.
 Name the permanent type: without one, planeswalkers and battles match too.
 
+### Putting counters on a permanent
+
+"Whenever you put one or more +1/+1 counters on a creature" is `WheneverPlayerPutsCounters(counter:
+PlusOnePlusOne, filter: (permanent_type: Some(Creature)))` (Earth Kingdom General). `player` defaults
+to `Controller`; "on a creature you control" is `controller: Controller`, which defaults to any player.
+It triggers once for each permanent, which is the `TriggerObject`, and `Amount::EventCount` is the
+number put on it at once, after replacement effects. Counters a permanent enters with count too: its
+controller puts them there unless the effect names another player (CR 122.6a).
+
 ### Which creatures deal combat damage, and base power
 
 `WheneverCreatureDealsCombatDamageToPlayer` takes a `filter` for the damaging creature, read right
@@ -2281,7 +2308,8 @@ after the damage is dealt. "One or more creatures you control each with power gr
 power" is `filter: (power_above_base: true), cardinality: OneOrMorePerDamagedPlayer` (Kutzil, Malamet
 Exemplar). Base power is the value after layer 7b, so an effect that sets power and a */* ability are
 part of it, while counters and +X/+Y effects are not. `power_above_base` is rejected for graveyard
-cards and entry replacements, and a repeating delayed trigger accepts no `filter`.
+cards and entry replacements, and a repeating delayed trigger accepts no `filter`. "With power 4 or
+greater" is `power: Some(AtLeast(4))`, with the same limits.
 
 ### Damage a source deals to a player
 
@@ -2645,6 +2673,11 @@ It copies the spell as it last existed on the stack if it has already left. "Tha
 single creature you control" is the cast filter
 `targets_only: Some((controllers: Controller, matching: (permanent_type: Some(Creature))))`: every
 target must be the same object, and that object must match as the spell is cast (CR 115.9c).
+
+"Whenever you cast a spell, ... If that spell is a Lesson, ..." wraps only the second instruction in
+`Conditional(condition: TriggeringSpellMatches(filter: (required_subtypes: ["Lesson"])), ..)` (Toph,
+Hardheaded Teacher). It reads the spell as it was cast, even if it has left the stack. When the whole
+ability needs a matching spell, filter the trigger instead.
 
 ### Mana produced by this permanent (The Myriad Pools)
 

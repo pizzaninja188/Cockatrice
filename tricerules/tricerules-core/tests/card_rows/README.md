@@ -47,6 +47,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
 
 - **Setup:** `Battlefield`, `Hand`, `Graveyard`, `LibraryTop`. Nothing triggers, and permanents can
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
+  Cast a permanent whose static ability counts things too: a placed one starts counting only once it has entered properly.
 - **Play:** `Cast(card, player, mana, x, face, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
   targets, x, costs, tap)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseName`, `ChooseBranch`, `Decline`, `Pay`,
   `TriggerTargets`, `TriggerModes([(0, []), (1, [Player(1)])])`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
