@@ -1,0 +1,60 @@
+// Oracle c867a778-97ef-4872-b890-b088b96a1281; Oracle text checked 2026-12-29 (no rulings). CR 101.2
+// and 601.3 (cast prohibition), 701.27 and 712 (transforming a modal double-faced card), 603.2c (all
+// damage dealt to one creature at once is one event), 603.5 (the choice is made on resolution) and
+// 603.2h (the limit is spent by choosing to have it deal damage, so declining keeps it available).
+(
+  id: "jennifer_walters_the_sensational_she-hulk",
+  name: "Jennifer Walters // The Sensational She-Hulk",
+  layout: ModalDfc,
+  faces: [
+    (
+      name: "Jennifer Walters",
+      face_id: "jennifer_walters",
+      mana_cost: "{1}{W}",
+      types: ["Creature", "Human", "Advisor", "Hero"],
+      supertypes: ["Legendary"],
+      power: 2,
+      toughness: 3,
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([1]),
+        condition: Some(ActivePlayer(players: Controller)),
+        definition: ProhibitSpellCasts((players: Opponents)),
+      )],
+      activated_abilities: [(
+        ability_id: "activated_01",
+        presentation: OracleLines([2]),
+        costs: [Mana("{3}{G}{W}{W}")],
+        effect: [ChangeSourceFace(action: Transform)],
+        timing: SorcerySpeed,
+      )],
+    ),
+    (
+      name: "The Sensational She-Hulk",
+      face_id: "the_sensational_she_hulk",
+      mana_cost: "{3}{G}{W}{W}",
+      types: ["Creature", "Gamma", "Hero"],
+      supertypes: ["Legendary"],
+      power: 6,
+      toughness: 6,
+      keywords: [Reach, Trample],
+      static_abilities: [(
+        ability_id: "static_01",
+        presentation: OracleLines([2]),
+        condition: Some(ActivePlayer(players: Controller)),
+        definition: ProhibitSpellCasts((players: Opponents)),
+      )],
+      triggered_abilities: [(
+        ability_id: "triggered_01",
+        presentation: OracleLines([3]),
+        trigger: WheneverPermanentIsDealtDamage(
+          controller: Controller,
+          filter: (permanent_type: Some(Creature)),
+        ),
+        may: true,
+        once_each_turn_action: true,
+        effect: [DamageTarget(amount: EventCount, target: (kind: AnyTarget))],
+      )],
+    ),
+  ],
+)

@@ -1,0 +1,30 @@
+// Oracle 3233af43-7826-4895-b67e-03c6102c2cd5; Oracle text and the three Scryfall rulings on base
+// power checked 2026-12-29: an effect or characteristic-defining ability that sets power sets base
+// power, and one that only modifies it doesn't. CR 101.2 and 601.3 (cast prohibition), 510.2 and
+// 603.2c (one trigger for each damaged player), 613.4 (base power is the value after layer 7b).
+(
+  id: "kutzil,_malamet_exemplar",
+  name: "Kutzil, Malamet Exemplar",
+  face_id: "kutzil_malamet_exemplar",
+  mana_cost: "{1}{G}{W}",
+  types: ["Creature", "Cat", "Warrior"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [(
+    ability_id: "static_01",
+    presentation: OracleLines([1]),
+    condition: Some(ActivePlayer(players: Controller)),
+    definition: ProhibitSpellCasts((players: Opponents)),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureDealsCombatDamageToPlayer(
+      source_controller: Controller,
+      filter: (power_above_base: true),
+      cardinality: OneOrMorePerDamagedPlayer,
+    ),
+    effect: [Draw(count: 1)],
+  )],
+)

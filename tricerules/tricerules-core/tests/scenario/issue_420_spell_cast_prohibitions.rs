@@ -1,6 +1,8 @@
 //! Issue #420: one spell-cast prohibition (CR 101.2 / 601.3) shared by permanents and emblems.
 //!
 //! Voice of Victory and Dragonlord Dromoka: "Your opponents can't cast spells during your turn."
+//! Kutzil, Malamet Exemplar and both faces of Jennifer Walters say the same; their triggers are in
+//! card_rows/issue_420_kutzil_and_she_hulk.ron.
 //! Steel Golem and Grid Monitor: "You can't cast creature spells." Narset Transcendent's emblem
 //! uses the same prohibition from the command zone; its own scenarios cover every cast route.
 //!
@@ -13,7 +15,7 @@
 use crate::helpers::ScenarioCommandExt;
 use crate::helpers::*;
 use tricerules_core::{GameEngine, TurnStep, Zone};
-use tricerules_proto::ruled::v1::{HandActionKind, TargetRef};
+use tricerules_proto::ruled::v1::{HandActionKind, ResolutionChoiceDecision, TargetRef};
 
 const PROHIBITED: &str = "prohibits this player from casting this spell";
 
@@ -438,4 +440,120 @@ fn issue_420_voice_of_victory_mobilizes_two_warriors_and_opponents_cant_cast_in_
         battlefield_token_oids(&e, 0, "warrior_r_1_1").is_empty(),
         "the Warriors are sacrificed at the next end step"
     );
+}
+
+#[test]
+fn issue_420_kutzil_and_both_faces_of_jennifer_walters_stop_opponents_on_their_controllers_turn() {
+    const JENNIFER: &str = "jennifer_walters_the_sensational_she-hulk";
+    for (index, (card, face)) in [
+        ("kutzil,_malamet_exemplar", 0),
+        (JENNIFER, 0),
+        (JENNIFER, 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut e = engine(
+            420_100 + index as u64,
+            &[0, 1],
+            vec![deck_with("forest", &[card]), deck_with("island", &["opt"])],
+        );
+        inject_card_into_hand(&mut e, 0, card);
+        inject_card_into_hand(&mut e, 1, "opt");
+        give_mana(
+            &mut e,
+            0,
+            ManaGift {
+                g: 1,
+                w: 2,
+                c: 3,
+                ..Default::default()
+            },
+        );
+        let slot = hand_index_for_card(&e, 0, card);
+        e.apply_scenario_command(0, &cast_spell_face(slot, vec![], face))
+            .expect("cast the creature");
+        resolve_entire_stack_two_player(&mut e);
+        give_mana(&mut e, 1, blue(1));
+        pass_from(&mut e, 0);
+        assert_prohibited(&mut e, 1, "opt", vec![]);
+
+        next_main1(&mut e);
+        assert_eq!(e.state.active_player_id(), 1);
+        give_mana(&mut e, 1, blue(1));
+        cast(&mut e, 1, "opt", vec![]);
+    }
+}
+
+/// She-Hulk and Grizzly Bears are dealt 2 damage each, and both triggers target player 1.
+fn two_she_hulk_triggers(seed: u64) -> GameEngine {
+    const JENNIFER: &str = "jennifer_walters_the_sensational_she-hulk";
+    let mut e = engine(
+        seed,
+        &[0, 1],
+        vec![
+            deck_with("forest", &[JENNIFER, "pyroclasm"]),
+            deck_with("forest", &[]),
+        ],
+    );
+    inject_permanent_on_battlefield(&mut e, 0, "grizzly_bears");
+    for card in [JENNIFER, "pyroclasm"] {
+        inject_card_into_hand(&mut e, 0, card);
+    }
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            g: 1,
+            w: 2,
+            c: 3,
+            ..Default::default()
+        },
+    );
+    let slot = hand_index_for_card(&e, 0, JENNIFER);
+    e.apply_scenario_command(0, &cast_spell_face(slot, vec![], 1))
+        .expect("cast She-Hulk");
+    resolve_entire_stack_two_player(&mut e);
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            r: 1,
+            c: 1,
+            ..Default::default()
+        },
+    );
+    cast(&mut e, 0, "pyroclasm", vec![]);
+    pass_from(&mut e, 0);
+    pass_from(&mut e, 1);
+    answer_trigger_order_in_engine_order(&mut e);
+    for _ in 0..2 {
+        e.apply_scenario_command(0, &choose_trigger_targets(target_player(1)))
+            .expect("target the opponent");
+    }
+    assert_eq!(e.state.stack.len(), 2);
+    pass_from(&mut e, 0);
+    pass_from(&mut e, 1);
+    e
+}
+
+/// CR 603.2h: two triggers wait, but the action is taken once. The second is not even offered.
+#[test]
+fn issue_420_she_hulk_deals_damage_once_although_two_triggers_wait() {
+    let mut e = two_she_hulk_triggers(420_200);
+    answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
+    assert_eq!(e.state.players[1].life, 18);
+    pass_from(&mut e, 0);
+    pass_from(&mut e, 1);
+    assert!(e.state.stack.is_empty() && e.state.pending_resolution.is_none());
+    assert_eq!(e.state.players[1].life, 18);
+
+    // Declining the first leaves the second available.
+    let mut e = two_she_hulk_triggers(420_201);
+    answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::Decline);
+    assert_eq!(e.state.players[1].life, 20);
+    pass_from(&mut e, 0);
+    pass_from(&mut e, 1);
+    answer_optional_triggered_ability_choice(&mut e, ResolutionChoiceDecision::SelectBranch);
+    assert_eq!(e.state.players[1].life, 18);
 }

@@ -1,0 +1,168 @@
+// Combat damage by creatures whose power is above their base power, and "is dealt damage" for any
+// creature a player controls (#420). scenario/issue_420_spell_cast_prohibitions.rs covers the
+// cast prohibition both cards share and two She-Hulk triggers at once.
+[
+  (
+    name: "kutzil draws one card however many boosted creatures connect",
+    setup: [
+      Battlefield(card: "kutzil,_malamet_exemplar", name: "kutzil"), Battlefield(card: "grizzly_bears"),
+      Hand(card: "giant_growth"), Hand(card: "giant_growth", name: "second growth"),
+    ],
+    play: [
+      Cast(card: "giant_growth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Cast(card: "second growth", targets: [Object("kutzil")]),
+      ResolveAll,
+      Attack(["grizzly_bears", "kutzil"]),
+      Block([]),
+      Pass,
+      Expect([Life(1, 9), StackSize(1), LibraryLost(0, 0)]),
+      ResolveAll,
+      Expect([LibraryLost(0, 1), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "kutzil ignores printed, set and characteristic-defined power",
+    // Rulings: an effect that sets power, and a */* ability, define base power. Shapecraft itself draws one card.
+    setup: [
+      Battlefield(card: "kutzil,_malamet_exemplar", name: "kutzil"), Battlefield(card: "grizzly_bears"), Battlefield(card: "maro"),
+      Hand(card: "zhalfirin_shapecraft"), Hand(card: "island"),
+    ],
+    play: [
+      Cast(card: "zhalfirin_shapecraft", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 4, 3), LibraryLost(0, 1)]),
+      Attack(["kutzil", "grizzly_bears", "maro"]),
+      Block([]),
+      Pass,
+      Expect([StackSize(0), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "kutzil compares with the base power an effect set",
+    setup: [
+      Battlefield(card: "kutzil,_malamet_exemplar", name: "kutzil"), Battlefield(card: "grizzly_bears"),
+      Hand(card: "zhalfirin_shapecraft"), Hand(card: "giant_growth"),
+    ],
+    play: [
+      Cast(card: "giant_growth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Cast(card: "zhalfirin_shapecraft", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 7, 6), LibraryLost(0, 1)]),
+      Attack(["grizzly_bears"]),
+      Block([]),
+      Pass,
+      ResolveAll,
+      Expect([Life(1, 13), LibraryLost(0, 2)]),
+    ],
+  ),
+  (
+    name: "kutzil needs the boosted creature itself to damage the player",
+    setup: [
+      Battlefield(card: "kutzil,_malamet_exemplar", name: "kutzil"), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "serra_angel", player: 1), Hand(card: "giant_growth"),
+    ],
+    play: [
+      Cast(card: "giant_growth", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Attack(["grizzly_bears", "kutzil"]),
+      Block([("grizzly_bears", "serra_angel")]),
+      Pass,
+      Expect([Life(1, 17), StackSize(0), LibraryLost(0, 0), InZone("serra_angel", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "jennifer walters transforms only as a sorcery",
+    setup: [
+      Hand(card: "jennifer_walters_the_sensational_she-hulk", name: "jennifer"),
+    ],
+    play: [
+      Cast(card: "jennifer", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([PowerToughness("jennifer", 2, 3), Lacks("jennifer", Trample)]),
+      AdvanceTo(0, "Upkeep"),
+      Rejected(Activate(source: "jennifer", mana: "{3}{G}{W}{W}")),
+      AdvanceTo(0, "Main1"),
+      Activate(source: "jennifer", mana: "{3}{G}{W}{W}"),
+      ResolveAll,
+      Expect([PowerToughness("jennifer", 6, 6), Has("jennifer", Reach), Has("jennifer", Trample)]),
+    ],
+  ),
+  (
+    name: "she-hulk repeats the damage once each turn",
+    setup: [
+      Hand(card: "jennifer_walters_the_sensational_she-hulk", name: "she-hulk"), Battlefield(card: "grizzly_bears"),
+      Hand(card: "shock"), Hand(card: "shock", name: "second shock"), Hand(card: "lightning_bolt"),
+    ],
+    play: [
+      Cast(card: "she-hulk", face: 1, mana: "{3}{G}{W}{W}"),
+      ResolveAll,
+      // Declining leaves the action available (CR 603.2h).
+      Cast(card: "shock", targets: [Object("she-hulk")]),
+      Pass,
+      TriggerTargets([Player(1)]),
+      Pass,
+      Decline,
+      Expect([Life(1, 20), StackSize(0)]),
+      // The bears died, but they were dealt the whole 3 damage.
+      Cast(card: "lightning_bolt", targets: [Object("grizzly_bears")]),
+      Pass,
+      Expect([InZone("grizzly_bears", "Graveyard")]),
+      TriggerTargets([Player(1)]),
+      Pass,
+      ChooseBranch(0),
+      Expect([Life(1, 17), StackSize(0)]),
+      // Taken this turn, so it doesn't even trigger.
+      Cast(card: "second shock", targets: [Object("she-hulk")]),
+      Pass,
+      Expect([Life(1, 17), StackSize(0), InZone("she-hulk", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "she-hulk ignores players, planeswalkers and an opponent's creatures",
+    setup: [
+      Hand(card: "jennifer_walters_the_sensational_she-hulk", name: "she-hulk"), Battlefield(card: "jace_beleren"),
+      Battlefield(card: "serra_angel", player: 1),
+      Hand(card: "shock"), Hand(card: "shock", name: "second shock"), Hand(card: "shock", name: "third shock"),
+    ],
+    play: [
+      Cast(card: "she-hulk", face: 1, mana: "{3}{G}{W}{W}"),
+      ResolveAll,
+      Cast(card: "shock", targets: [Object("serra_angel")]),
+      Pass,
+      Expect([StackSize(0)]),
+      Cast(card: "second shock", targets: [Object("jace_beleren")]),
+      Pass,
+      Expect([StackSize(0), Counters("jace_beleren", Loyalty, 1)]),
+      Cast(card: "third shock", targets: [Player(0)]),
+      Pass,
+      Expect([StackSize(0), Life(0, 18), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "she-hulk sees combat damage and can act again next turn",
+    setup: [
+      Hand(card: "jennifer_walters_the_sensational_she-hulk", name: "she-hulk"), Hand(card: "shock"),
+      Battlefield(card: "grizzly_bears"), Battlefield(card: "ornithopter", player: 1), Battlefield(card: "llanowar_elves", player: 1),
+    ],
+    play: [
+      Cast(card: "she-hulk", face: 1, mana: "{3}{G}{W}{W}"),
+      ResolveAll,
+      Cast(card: "shock", targets: [Object("she-hulk")]),
+      Pass,
+      TriggerTargets([Object("ornithopter")]),
+      Pass,
+      ChooseBranch(0),
+      Expect([InZone("ornithopter", "Graveyard")]),
+      AdvanceTo(0, "Main1"),
+      Attack(["grizzly_bears"]),
+      Block([("grizzly_bears", "llanowar_elves")]),
+      Pass,
+      TriggerTargets([Player(1)]),
+      Pass,
+      ChooseBranch(0),
+      Expect([Life(1, 19), StackSize(0), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+]
