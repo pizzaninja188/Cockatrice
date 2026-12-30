@@ -1,0 +1,50 @@
+// Oracle 6aea681e-88d2-48df-a717-3ce0bc95205b; source and Scryfall rulings checked 2026-12-30. CR
+// 603.3c and 700.2b (each mode once for this creature), 707.2 (the copy isn't temporary and copies
+// no counters or earlier choices, so a Hallcreeper that becomes a copy of another Hallcreeper has
+// every mode to choose again).
+(
+  id: "silent_hallcreeper",
+  name: "Silent Hallcreeper",
+  face_id: "silent_hallcreeper",
+  mana_cost: "{1}{U}",
+  types: ["Enchantment", "Creature", "Horror"],
+  power: 1,
+  toughness: 1,
+  static_abilities: [(
+    ability_id: "cant_be_blocked",
+    presentation: OracleLines([1]),
+    definition: SelfCombatRestriction(restriction: (cant_be_blocked: true)),
+  )],
+  triggered_abilities: [(
+    ability_id: "combat_damage",
+    presentation: OracleLines([2, 3, 4, 5]),
+    trigger: WheneverSelfDealsCombatDamageToPlayer,
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      unchosen_modes: Some(ThisObject),
+      modes: [
+        (
+          mode_id: "counters",
+          presentation: OracleLines([3]),
+          effects: [PutCounters(counter: PlusOnePlusOne, count: 2, subject: Source)],
+        ),
+        (
+          mode_id: "draw",
+          presentation: OracleLines([4]),
+          effects: [Draw(count: 1)],
+        ),
+        (
+          mode_id: "copy",
+          presentation: OracleLines([5]),
+          effects: [BecomeCopy(
+            subject: Source,
+            copied: Permanent((kind: Creature, controller: You, excluded_objects: [Source])),
+            duration: Indefinite,
+          )],
+          targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose another target creature you control", effect_indices: [0])])),
+        ),
+      ],
+    )),
+  )],
+)

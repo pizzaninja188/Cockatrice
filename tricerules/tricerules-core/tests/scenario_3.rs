@@ -984,3 +984,6 @@ mod warped_landscape_batch;
 
 #[path = "scenario/issue_405_sacrifice_or_discard.rs"]
 mod issue_405_sacrifice_or_discard;
+
+#[path = "scenario/issue_432_unchosen_modes.rs"]
+mod issue_432_unchosen_modes;

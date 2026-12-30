@@ -1,0 +1,41 @@
+// Oracle 32aee76a-e738-4898-985a-801d1cce15ea; source and Scryfall rulings checked 2026-12-30. CR
+// 603.3c and 700.2b (each mode once a turn, chosen as the ability goes on the stack above the
+// spell).
+(
+  id: "the_vision",
+  name: "The Vision",
+  face_id: "the_vision",
+  mana_cost: "{4}",
+  types: ["Artifact", "Creature", "Robot", "Hero"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 5,
+  keywords: [Flying, Vigilance],
+  triggered_abilities: [(
+    ability_id: "noncreature_cast",
+    presentation: OracleLines([2, 3, 4, 5]),
+    trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      unchosen_modes: Some(ThisTurn),
+      modes: [
+        (
+          mode_id: "solar_beam",
+          presentation: OracleLines([3]),
+          effects: [GrantKeywords(subject: Source, keywords: [DoubleStrike])],
+        ),
+        (
+          mode_id: "density_control",
+          presentation: OracleLines([4]),
+          effects: [GrantKeywords(subject: Source, keywords: [Indestructible])],
+        ),
+        (
+          mode_id: "technopathy",
+          presentation: OracleLines([5]),
+          effects: [Draw(count: 1)],
+        ),
+      ],
+    )),
+  )],
+)

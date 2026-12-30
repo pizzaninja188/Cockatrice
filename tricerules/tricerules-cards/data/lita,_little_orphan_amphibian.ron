@@ -1,0 +1,43 @@
+// Oracle 212fdb7c-1c7e-4eed-b1ed-bcc14a425da8; source and Scryfall rulings checked 2026-12-30. CR
+// 207.2c (alliance is an ability word), 603.6a, 603.3c and 700.2b (each mode once a turn; with
+// three chosen the trigger is removed).
+(
+  id: "lita,_little_orphan_amphibian",
+  name: "Lita, Little Orphan Amphibian",
+  face_id: "lita_little_orphan_amphibian",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Mutant", "Ninja", "Turtle"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "alliance",
+    presentation: OracleLines([1, 2, 3, 4]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Creature), exclude_source: true),
+    ),
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      unchosen_modes: Some(ThisTurn),
+      modes: [
+        (
+          mode_id: "counter",
+          presentation: OracleLines([2]),
+          effects: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+        ),
+        (
+          mode_id: "food",
+          presentation: OracleLines([3]),
+          effects: [CreateTokens(token: "food", count: 1)],
+        ),
+        (
+          mode_id: "scry",
+          presentation: OracleLines([4]),
+          effects: [Scry(count: 1)],
+        ),
+      ],
+    )),
+  )],
+)

@@ -1,0 +1,59 @@
+// Oracle b5fd82b9-77de-4358-9ce7-915cc809a889; source and Scryfall rulings checked 2026-12-30. CR
+// 505.1 (first main phase), 603.3c (with no mode left the ability is removed, so no life is lost),
+// 608.2c (losing 2 life is part of every mode), 608.2d (the opponent is chosen as he returns, not a
+// target), 400.7 (the returned Zuko has every mode to choose again), 111.8.
+(
+  id: "zuko,_conflicted",
+  name: "Zuko, Conflicted",
+  face_id: "zuko_conflicted",
+  mana_cost: "{B}{R}",
+  types: ["Creature", "Human", "Rogue"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "first_main",
+    presentation: OracleLines([1, 2, 3, 4, 5]),
+    trigger: AtBeginningOfFirstMainPhase(player: Controller),
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      unchosen_modes: Some(ThisObject),
+      modes: [
+        (
+          mode_id: "draw",
+          presentation: OracleLines([2]),
+          program: Some((body: (steps: [
+            (id: "lose_two", kind: Perform(LoseLife(amount: Fixed(2), who: Controller))),
+            (id: "draw", kind: Perform(Draw(count: 1))),
+          ]))),
+        ),
+        (
+          mode_id: "counter",
+          presentation: OracleLines([3]),
+          program: Some((body: (steps: [
+            (id: "lose_two", kind: Perform(LoseLife(amount: Fixed(2), who: Controller))),
+            (id: "counter", kind: Perform(PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source))),
+          ]))),
+        ),
+        (
+          mode_id: "mana",
+          presentation: OracleLines([4]),
+          program: Some((body: (steps: [
+            (id: "lose_two", kind: Perform(LoseLife(amount: Fixed(2), who: Controller))),
+            (id: "add_red", kind: Perform(AddMana(amount: (r: 1), retention: EndOfStep))),
+          ]))),
+        ),
+        (
+          mode_id: "change_sides",
+          presentation: OracleLines([5]),
+          program: Some((body: (steps: [
+            (id: "lose_two", kind: Perform(LoseLife(amount: Fixed(2), who: Controller))),
+            (id: "exile", bind: ["exiled"], kind: Perform(ExilePermanents(subjects: [Source]))),
+            (id: "return", input: "exiled", kind: Perform(ReturnExiledCohort(controller: OpponentOfYourChoice))),
+          ]))),
+        ),
+      ],
+    )),
+  )],
+)

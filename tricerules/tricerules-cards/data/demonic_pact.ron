@@ -1,0 +1,45 @@
+// Oracle 19a2f0a0-9e68-4982-a5f5-b77d805befd7; source and Scryfall rulings checked 2026-12-30. CR
+// 700.2b and 603.3c (modes already chosen for this Pact can't be chosen again, even if that ability
+// was countered; with four chosen nothing more happens), 400.7 (a Pact that left and returned
+// starts over), 104.3e (its controller, not its owner, loses).
+(
+  id: "demonic_pact",
+  name: "Demonic Pact",
+  face_id: "demonic_pact",
+  mana_cost: "{2}{B}{B}",
+  types: ["Enchantment"],
+  triggered_abilities: [(
+    ability_id: "upkeep",
+    presentation: OracleLines([1, 2, 3, 4, 5]),
+    trigger: AtBeginningOfUpkeep(player: Controller),
+    modal: Some((
+      min_modes: 1,
+      max_modes: 1,
+      unchosen_modes: Some(ThisObject),
+      modes: [
+        (
+          mode_id: "damage",
+          presentation: OracleLines([2]),
+          effects: [DamageTarget(amount: 4, target: (kind: AnyTarget)), GainLife(amount: 4)],
+          targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [0])])),
+        ),
+        (
+          mode_id: "discard",
+          presentation: OracleLines([3]),
+          effects: [ChooseHandCards(action: Discard, count: 2, target: (kind: OpponentPlayer))],
+          targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target opponent", effect_indices: [0])])),
+        ),
+        (
+          mode_id: "draw",
+          presentation: OracleLines([4]),
+          effects: [Draw(count: 2)],
+        ),
+        (
+          mode_id: "lose",
+          presentation: OracleLines([5]),
+          effects: [LoseGame],
+        ),
+      ],
+    )),
+  )],
+)
