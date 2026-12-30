@@ -278,6 +278,7 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                 SpellEffectKind::AdditionalCombatPhase {
                     after,
                     followed_by_main_phase,
+                    only_attackers: None,
                 } => format!(
                     "After this {}phase, there is an additional combat phase{}.",
                     match after {

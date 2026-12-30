@@ -3293,6 +3293,7 @@ impl GameEngine {
                             .copied()
                             .unwrap_or(0);
                         receipts.push(CounterPlacementReceipt {
+                            actor: event.actor,
                             object: TriggerObjectRef {
                                 object_id: *object_id,
                                 zone_change_generation: generation,
@@ -3304,6 +3305,7 @@ impl GameEngine {
                             after,
                         });
                         game_events.push(GameEvent::CountersPlaced {
+                            actor: event.actor,
                             object: TriggerObjectRef {
                                 object_id: *object_id,
                                 zone_change_generation: generation,

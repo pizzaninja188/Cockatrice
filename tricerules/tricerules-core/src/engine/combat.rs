@@ -1415,6 +1415,21 @@ impl GameEngine {
         if self.effective_combat_restriction(oid).cant_attack {
             return Some("creature cannot attack");
         }
+        if self
+            .state
+            .phase_schedule
+            .attacker_restriction()
+            .is_some_and(|filter| {
+                !super::characteristics::permanent_matches_filter_characteristics(
+                    &self.state,
+                    filter,
+                    oid,
+                    &characteristics,
+                )
+            })
+        {
+            return Some("creature cannot attack during this combat phase");
+        }
         if object.summoning_sick
             && !characteristics.has_keyword(tricerules_card_model::Keyword::Haste)
         {

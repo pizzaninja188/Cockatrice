@@ -352,6 +352,8 @@ pub(crate) struct TargetedPlayerControlCohort {
 /// It is consumed only by the immediately following instruction and never crosses protobuf.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CounterPlacementReceipt {
+    /// Who put the counters there (CR 122.6a for an entering permanent).
+    pub actor: PlayerId,
     pub object: TriggerObjectRef,
     pub counter: CounterKind,
     pub count: u32,

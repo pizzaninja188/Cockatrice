@@ -195,6 +195,7 @@ fn persistent_marshstalker_maps_its_printed_lines() {
     assert_eq!(
         trigger.trigger,
         TriggerCondition::WheneverControllerAttacks {
+            each_attacked_player: false,
             min_attackers: Some(1),
             max_attackers: None,
             attacker_filter: Some(PermanentEventFilter {

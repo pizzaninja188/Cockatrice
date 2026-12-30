@@ -2300,6 +2300,7 @@ impl GameEngine {
                     return None;
                 }
                 (placement.after > placement.before).then_some(GameEvent::CountersPlaced {
+                    actor: placement.actor,
                     object: placement.object,
                     kind: placement.counter,
                     before: placement.before,

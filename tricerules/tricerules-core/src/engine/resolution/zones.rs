@@ -5501,7 +5501,8 @@ pub(super) fn return_triggered_card(
     };
     let object_label = object_display_name(&cx.engine.state, cx.engine.registry, source_id);
     let (entry_counters, entry_counter_placements) = entry_counter_instruction(
-        cx.controller,
+        // CR 122.6a: the player it enters under the control of puts them on it.
+        destination_controller,
         entry_counter_source(cx),
         entry_counters
             .into_iter()
@@ -5835,7 +5836,8 @@ fn return_exiled_card_transformed(
         return Ok(EffectOutcome::Continue);
     }
     let (entry_counters, entry_counter_placements) = entry_counter_instruction(
-        cx.controller,
+        // CR 122.6a: the player it enters under the control of puts them on it.
+        destination_controller,
         entry_counter_source(cx),
         entry_counters
             .into_iter()

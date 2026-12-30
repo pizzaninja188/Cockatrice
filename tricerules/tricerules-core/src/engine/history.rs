@@ -150,7 +150,6 @@ pub(super) fn cohort_value(
             })
             .filter_map(|oid| (readers.battlefield)(oid).map(|c| (oid, c)))
             .filter(move |(oid, c)| battlefield_permanent_matches(state, filter, *oid, c, context))
-            .map(|(_, c)| c)
             .collect::<Vec<_>>()
     };
     let mut members = Vec::new();
@@ -174,18 +173,27 @@ pub(super) fn cohort_value(
             Cohort::Union(_) => {}
         }
     }
-    Some(aggregate_characteristics(aggregate, members))
+    Some(aggregate_members(state, aggregate, members))
 }
 
-/// Reduce a cohort's members' characteristics. Counts are public and clamped to `u32`. A sum or
-/// greatest value stays signed until the consumer's final amount (CR 107.1b clamps the result of
-/// the whole calculation, not each step); an empty cohort's greatest value is 0. A member without
-/// the read characteristic contributes nothing.
-pub(super) fn aggregate_characteristics(
+/// Reduce a cohort's members, each with the characteristics its zone's reader gave. Counts are
+/// public and clamped to `u32`. A sum or greatest value stays signed until the consumer's final
+/// amount (CR 107.1b clamps the result of the whole calculation, not each step); an empty cohort's
+/// greatest value is 0. A member without the read characteristic contributes nothing.
+fn aggregate_members(
+    state: &GameState,
     aggregate: CohortAggregate,
-    members: impl IntoIterator<Item = Characteristics>,
+    members: impl IntoIterator<Item = (ObjectId, Characteristics)>,
 ) -> i64 {
-    let members = members.into_iter();
+    // CR 122.1: counters are on the object, not among its characteristics.
+    if let CohortAggregate::CounterSum(kind) = aggregate {
+        return members
+            .into_iter()
+            .filter_map(|(oid, _)| state.objects.get(&oid))
+            .map(|object| i64::from(object.counter_count(kind)))
+            .fold(0_i64, i64::saturating_add);
+    }
+    let members = members.into_iter().map(|(_, c)| c);
     let value = |c: &Characteristics, characteristic| match characteristic {
         tricerules_card_model::ObjectCharacteristic::Power => c.signed_power(),
         tricerules_card_model::ObjectCharacteristic::Toughness => c.signed_toughness(),
@@ -219,6 +227,10 @@ pub(super) fn aggregate_characteristics(
                 .collect::<HashSet<_>>()
                 .len(),
         )),
+        CohortAggregate::DistinctColors => i64::from(clamp_public_count(
+            members.flat_map(|c| c.colors).collect::<HashSet<_>>().len(),
+        )),
+        CohortAggregate::CounterSum(_) => unreachable!("reduced from the objects above"),
         CohortAggregate::Sum(characteristic) => members
             .filter_map(|c| value(&c, characteristic))
             .fold(0_i64, i64::saturating_add),
@@ -897,7 +909,7 @@ fn graveyard_cohort_members<'a>(
     aggregate: CohortAggregate,
     context: ConditionContext<'_>,
     through_layer_5: &'a impl Fn(ObjectId) -> Option<Characteristics>,
-) -> impl Iterator<Item = Characteristics> + 'a {
+) -> impl Iterator<Item = (ObjectId, Characteristics)> + 'a {
     let controller = context.controller;
     let resolving_spell_id = context.resolving_spell_id;
     let reads_power_or_toughness = aggregate.reads_power_or_toughness();
@@ -921,11 +933,12 @@ fn graveyard_cohort_members<'a>(
                     return None;
                 }
             }
-            if reads_power_or_toughness {
-                super::card_predicates::zone_card_characteristics(state, registry, oid)
+            let characteristics = if reads_power_or_toughness {
+                super::card_predicates::zone_card_characteristics(state, registry, oid)?
             } else {
-                Some(early)
-            }
+                early
+            };
+            Some((oid, characteristics))
         })
 }
 
@@ -982,6 +995,10 @@ pub(super) fn permanent_event_fact_matches(
             .is_none_or(|kind| fact.has_counter(kind))
         && (!filter.requires_any_counter || fact.has_any_counter())
         && (!filter.power_above_base || fact.power_above_base)
+        && filter.power.is_none_or(|comparison| {
+            fact.power
+                .is_some_and(|power| comparison.matches_signed(i64::from(power)))
+        })
         && filter
             .required_keywords
             .iter()
@@ -1681,6 +1698,17 @@ impl GameEngine {
                 .or_else(|| context.stack_item.map(|item| &item.trigger_context))
                 .and_then(|trigger| trigger.entry_cause_matches_trigger_ability)
                 .is_some_and(|matches| !matches),
+            // The cast's committed facts outlast the spell itself, which may have left the stack.
+            GameCondition::TriggeringSpellMatches { filter } => trigger_context
+                .or_else(|| context.stack_item.map(|item| &item.trigger_context))
+                .and_then(|trigger| trigger.triggering_spell)
+                .and_then(|occurrence| {
+                    let casts = &self.state.turn_history.current.spell_casts;
+                    casts.iter().find(|fact| fact.occurrence == occurrence)
+                })
+                .is_some_and(|fact| {
+                    spell_cast_matches(&self.state, filter, fact, context.controller)
+                }),
             GameCondition::TriggeringSpellManaSpent { comparison } => {
                 let spent = trigger_context
                     .or_else(|| context.stack_item.map(|item| &item.trigger_context))
@@ -2333,8 +2361,7 @@ impl GameEngine {
         context: ConditionContext,
     ) -> u32 {
         let matching = self.battlefield_matching_characteristics(filter, context);
-        aggregate_characteristics(aggregate, matching.into_iter().map(|(_, c)| c))
-            .clamp(0, i64::from(u32::MAX)) as u32
+        aggregate_members(&self.state, aggregate, matching).clamp(0, i64::from(u32::MAX)) as u32
     }
 
     #[cfg(test)]

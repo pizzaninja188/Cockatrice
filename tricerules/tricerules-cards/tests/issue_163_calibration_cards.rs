@@ -280,6 +280,7 @@ fn issue_163_uses_generic_target_modal_and_trigger_shapes() {
             min_attackers: None,
             max_attackers: None,
             attacker_filter: None,
+            each_attacked_player: false,
         }
     ));
     assert!(

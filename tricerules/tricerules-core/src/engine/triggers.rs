@@ -376,6 +376,47 @@ impl GameEngine {
         })
     }
 
+    /// Whether a declaration satisfies a `WheneverControllerAttacks` condition: over every attacker,
+    /// or, for "whenever you attack a player" (CR 508.3e), over those attacking `attacked` alone.
+    fn controller_attack_matches(
+        &self,
+        condition: &TriggerCondition,
+        attacks: &[AttackEdgeSnapshot],
+        attacked: Option<PlayerId>,
+        source: &TriggerSourceSnapshot,
+    ) -> bool {
+        let TriggerCondition::WheneverControllerAttacks {
+            min_attackers,
+            max_attackers,
+            attacker_filter,
+            each_attacked_player,
+        } = condition
+        else {
+            return false;
+        };
+        if *each_attacked_player != attacked.is_some() {
+            return false;
+        }
+        // "Attack with one or more Rats" counts only the matching attackers, read as they were
+        // declared (CR 508.1m).
+        let count = attacks
+            .iter()
+            .filter(|attack| {
+                attacked
+                    .is_none_or(|player| attack.defender == CombatDefenderTarget::Player(player))
+            })
+            .filter(|attack| {
+                attacker_filter.as_ref().is_none_or(|filter| {
+                    self.event_object_fact(attack.attacker.object_id)
+                        .is_some_and(|fact| self.event_filter_matches(filter, &fact, source))
+                })
+            })
+            .count();
+        let count = u32::try_from(count).unwrap_or(u32::MAX);
+        min_attackers.is_none_or(|minimum| count >= minimum)
+            && max_attackers.is_none_or(|maximum| count <= maximum)
+    }
+
     pub(super) fn event_filter_matches(
         &self,
         filter: &PermanentEventFilter,
@@ -858,6 +899,90 @@ impl GameEngine {
         triggers
     }
 
+    /// CR 603.2c, 122.6: all counters of one kind that one player puts on a permanent at the same
+    /// time are a single event for "whenever you put one or more counters" abilities, including
+    /// those of separate instructions as it enters. The permanent is matched as it is right after
+    /// the counters are put on it, before state-based actions. Costs of one payment that put the
+    /// same kind on one permanent also count together; no printed cost does that twice.
+    fn counters_put_triggers(
+        &self,
+        actor: PlayerId,
+        recipient: TriggerObjectRef,
+        kind: CounterKind,
+        events: &[GameEvent],
+        sources: &[TriggerSourceSnapshot],
+    ) -> Vec<CollectedTrigger> {
+        let key = Some((
+            actor,
+            recipient.object_id,
+            recipient.zone_change_generation,
+            kind,
+        ));
+        let put = events.iter().fold(0_u32, |total, event| match event {
+            GameEvent::CountersPlaced { before, after, .. } if counters_put_key(event) == key => {
+                total.saturating_add(after.saturating_sub(*before))
+            }
+            _ => total,
+        });
+        if put == 0 {
+            return Vec::new();
+        }
+        let is_current = self
+            .state
+            .zone_change_generation
+            .get(&recipient.object_id)
+            .copied()
+            .unwrap_or(0)
+            == recipient.zone_change_generation;
+        let recipient_fact = if is_current {
+            self.event_object_fact(recipient.object_id)
+        } else {
+            // It received the counters as part of a cost and left the battlefield for another part.
+            events.iter().find_map(|event| match event {
+                GameEvent::LeavesBattlefield { source }
+                | GameEvent::Dies { source, .. }
+                | GameEvent::Sacrificed { source, .. }
+                    if source.object_id == recipient.object_id
+                        && source.zone_change_generation == recipient.zone_change_generation =>
+                {
+                    Some(source.event_fact())
+                }
+                _ => None,
+            })
+        };
+        let Some(recipient_fact) = recipient_fact else {
+            return Vec::new();
+        };
+        let mut triggers = Vec::new();
+        for source in sources {
+            let mut matching = self.matching_snapshot_abilities(source, |condition| {
+                let TriggerCondition::WheneverPlayerPutsCounters {
+                    player,
+                    counter,
+                    controller,
+                    filter,
+                } = condition
+                else {
+                    return false;
+                };
+                *counter == kind
+                    && self.relative_player_matches(*player, actor, source.controller)
+                    && self.relative_player_matches(
+                        *controller,
+                        recipient_fact.controller,
+                        source.controller,
+                    )
+                    && self.event_filter_matches(filter, &recipient_fact, source)
+            });
+            for trigger in &mut matching {
+                trigger.trigger_context.observed_object = Some(recipient);
+                trigger.trigger_context.event_count = Some(put);
+            }
+            triggers.extend(matching);
+        }
+        triggers
+    }
+
     /// CR 603.2c: all damage one source deals to one player at the same time is a single event for
     /// "whenever a source deals damage" abilities. A redirected share joins the rest.
     fn source_damage_to_player_triggers(
@@ -1113,6 +1238,7 @@ impl GameEngine {
         let mut grouped_combat_damage = HashSet::new();
         let mut grouped_entries: HashMap<TriggerUseKey, usize> = HashMap::new();
         let mut damaged_permanents = HashSet::new();
+        let mut counted_placements = HashSet::new();
         for (event_index, event) in events.iter().enumerate() {
             let trigger_player = Self::trigger_player_for(event);
             let event_sources = match event {
@@ -1121,9 +1247,11 @@ impl GameEngine {
                 GameEvent::EntersBattlefield { .. } | GameEvent::AbilityActivated { .. } => {
                     &post_event_sources
                 }
-                // Discarding is not a look-back event (CR 603.10a), so a permanent sacrificed in the
-                // same event does not see it.
-                GameEvent::Discarded(_) => &sources[..present_after_event],
+                // Neither discarding nor putting counters is a look-back event (CR 603.10a), so a
+                // permanent sacrificed in the same event does not see it.
+                GameEvent::Discarded(_) | GameEvent::CountersPlaced { .. } => {
+                    &sources[..present_after_event]
+                }
                 GameEvent::BecameTapped { action, .. } => &action.sources,
                 GameEvent::LeavesBattlefield { source }
                 | GameEvent::Dies { source, .. }
@@ -1170,6 +1298,23 @@ impl GameEngine {
                             ));
                         }
                     }
+                }
+            }
+            if let GameEvent::CountersPlaced {
+                actor,
+                object,
+                kind,
+                ..
+            } = event
+            {
+                if counted_placements.insert(counters_put_key(event)) {
+                    event_triggers.extend(self.counters_put_triggers(
+                        *actor,
+                        *object,
+                        *kind,
+                        events,
+                        event_sources,
+                    ));
                 }
             }
             if let GameEvent::SpellCast { fact } = event {
@@ -1309,10 +1454,7 @@ impl GameEngine {
                         .is_some_and(|condition| {
                             condition.requires_affected_player_context()
                                 || condition.requires_observed_object_context()
-                                || matches!(
-                                    condition,
-                                    GameCondition::TriggeringSpellManaSpent { .. }
-                                )
+                                || condition.requires_triggering_spell_context()
                         });
                 !requires_event_context
                     || self.intervening_if_holds_at_generation(
@@ -2246,6 +2388,7 @@ impl GameEngine {
                 before,
                 after,
                 read_ahead_entry,
+                ..
             } => {
                 if self
                     .state
@@ -2715,39 +2858,21 @@ impl GameEngine {
                     }
                 }
 
-                let attacker_count = u32::try_from(attacks.len()).unwrap_or(u32::MAX);
+                // In declaration order, so the triggers' order is deterministic.
+                let mut attacked_players = Vec::new();
+                for attack in attacks {
+                    if let CombatDefenderTarget::Player(player) = attack.defender {
+                        if !attacked_players.contains(&player) {
+                            attacked_players.push(player);
+                        }
+                    }
+                }
                 for source in sources {
                     if source.controller != *attacking_player {
                         continue;
                     }
                     let mut matching = self.matching_snapshot_abilities(source, |condition| {
-                        let TriggerCondition::WheneverControllerAttacks {
-                            min_attackers,
-                            max_attackers,
-                            attacker_filter,
-                        } = condition
-                        else {
-                            return false;
-                        };
-                        // "Attack with one or more Rats" counts only the matching attackers,
-                        // read as they were declared (CR 508.1m).
-                        let count = match attacker_filter {
-                            None => attacker_count,
-                            Some(filter) => u32::try_from(
-                                attacks
-                                    .iter()
-                                    .filter(|attack| {
-                                        self.event_object_fact(attack.attacker.object_id)
-                                            .is_some_and(|fact| {
-                                                self.event_filter_matches(filter, &fact, source)
-                                            })
-                                    })
-                                    .count(),
-                            )
-                            .unwrap_or(u32::MAX),
-                        };
-                        min_attackers.is_none_or(|minimum| count >= minimum)
-                            && max_attackers.is_none_or(|maximum| count <= maximum)
+                        self.controller_attack_matches(condition, attacks, None, source)
                     });
                     if let [attack] = attacks.as_slice() {
                         for trigger in &mut matching {
@@ -2755,6 +2880,17 @@ impl GameEngine {
                         }
                     }
                     out.extend(matching);
+                    for &player in &attacked_players {
+                        let mut matching = self.matching_snapshot_abilities(source, |condition| {
+                            self.controller_attack_matches(condition, attacks, Some(player), source)
+                        });
+                        for trigger in &mut matching {
+                            trigger.trigger_context.attacking_player = Some(*attacking_player);
+                            trigger.trigger_context.defending_player = Some(player);
+                            trigger.trigger_context.attacked_player = Some(player);
+                        }
+                        out.extend(matching);
+                    }
                 }
 
                 for source in sources {
@@ -3965,7 +4101,7 @@ impl GameEngine {
                     ability.intervening_if.as_ref().is_some_and(|condition| {
                         condition.requires_affected_player_context()
                             || condition.requires_observed_object_context()
-                            || matches!(condition, GameCondition::TriggeringSpellManaSpent { .. })
+                            || condition.requires_triggering_spell_context()
                     });
                 source.event_conditions_checked
                     || (self.trigger_while_condition_holds(
@@ -4762,6 +4898,24 @@ pub(super) fn ability_definition_from(
         card_id,
         face_id,
         ability_path,
+    }
+}
+
+/// The player, permanent and kind that make counter placements in one event set a single event.
+fn counters_put_key(event: &GameEvent) -> Option<(PlayerId, ObjectId, u64, CounterKind)> {
+    match event {
+        GameEvent::CountersPlaced {
+            actor,
+            object,
+            kind,
+            ..
+        } => Some((
+            *actor,
+            object.object_id,
+            object.zone_change_generation,
+            *kind,
+        )),
+        _ => None,
     }
 }
 

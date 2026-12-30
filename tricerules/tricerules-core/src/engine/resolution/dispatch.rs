@@ -162,9 +162,10 @@ pub(super) fn execute_effect(
         SpellEffectKind::AdditionalCombatPhase {
             after,
             followed_by_main_phase,
+            only_attackers,
         } => {
             cx.engine
-                .add_additional_combat_phase(after, followed_by_main_phase);
+                .add_additional_combat_phase(after, followed_by_main_phase, only_attackers);
             EffectOutcome::Continue
         }
         SpellEffectKind::JoinForces => join_forces::begin(cx)?,

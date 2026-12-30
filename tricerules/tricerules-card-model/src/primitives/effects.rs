@@ -1922,6 +1922,11 @@ pub enum SpellEffectKind {
         /// phase (CR 505.1a) and counts toward "second main phase" ordinals (CR 505.1b).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         followed_by_main_phase: bool,
+        /// "Only land creatures can attack during that combat phase" (Bumi, Unleashed): CR 508.1c,
+        /// a restriction on declaring attackers in the added combat alone. Creatures put onto the
+        /// battlefield attacking ignore it (CR 508.4c).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_attackers: Option<Box<ObjectFilter>>,
     },
     /// Memory Jar's simultaneous hidden hand exile, retained for its delayed ability.
     MemoryJarExileHands,
@@ -7467,6 +7472,22 @@ impl SpellEffectKind {
                 "AddOneCounterOfChosenKindToTarget and PutUpToCountersOnSource must be a direct legacy effect-list instruction"
                     .into(),
             );
+        }
+        if let Self::AdditionalCombatPhase {
+            only_attackers: Some(filter),
+            ..
+        } = self
+        {
+            filter.validate_characteristic_constraints()?;
+            if !filter.all_terminal_filters_match(|leaf| leaf.kind == TargetKind::Creature)
+                || !filter.leaves_relations_to_wrapper()
+            {
+                return Err(
+                    "AdditionalCombatPhase only_attackers must select creatures by their own \
+                     characteristics"
+                        .into(),
+                );
+            }
         }
         if matches!(self, Self::TakeExtraTurns { count: 0 }) {
             return Err("TakeExtraTurns count must be nonzero".into());

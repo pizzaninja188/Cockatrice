@@ -3423,6 +3423,7 @@ mod countered_ability_source_tests {
         ));
 
         let receipt = CounterPlacementReceipt {
+            actor: 0,
             object: TriggerObjectRef {
                 controller_at_event: 0,
                 ..source
@@ -3455,6 +3456,7 @@ mod countered_ability_source_tests {
         );
 
         let wrong_source = CounterPlacementReceipt {
+            actor: 0,
             object: TriggerObjectRef {
                 object_id: source.object_id + 1,
                 ..source
@@ -3488,6 +3490,7 @@ mod countered_ability_source_tests {
         );
 
         let wrong_counter = CounterPlacementReceipt {
+            actor: 0,
             counter: CounterKind::Charge,
             ..receipt
         };
@@ -3507,6 +3510,7 @@ mod countered_ability_source_tests {
         ));
 
         let uncommitted = CounterPlacementReceipt {
+            actor: 0,
             count: 2,
             before: 3,
             after: 4,
@@ -3544,6 +3548,7 @@ mod countered_ability_source_tests {
         ));
 
         let stale = CounterPlacementReceipt {
+            actor: 0,
             object: TriggerObjectRef {
                 zone_change_generation: source.zone_change_generation + 1,
                 ..source
@@ -3578,6 +3583,7 @@ mod countered_ability_source_tests {
         top.source_permanent_id = Some(source.object_id);
         top.source_zone_change = source.zone_change_generation;
         let receipt = CounterPlacementReceipt {
+            actor: 0,
             object: source,
             counter: CounterKind::Charge,
             count: 2,
@@ -10665,6 +10671,7 @@ mod ripples_output_capture_tests {
         counter: CounterKind,
     ) -> CounterPlacementReceipt {
         CounterPlacementReceipt {
+            actor: 0,
             object,
             counter,
             count: 1,

@@ -1931,6 +1931,7 @@ impl CharacteristicsEvaluator<'_> {
             | GameCondition::SelfCastCostPaid(_)
             | GameCondition::CastOrigin { .. }
             | GameCondition::TriggeringSpellManaSpent { .. }
+            | GameCondition::TriggeringSpellMatches { .. }
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
             | GameCondition::TriggerObjectWasCastByController
             | GameCondition::ObjectMatches { .. }

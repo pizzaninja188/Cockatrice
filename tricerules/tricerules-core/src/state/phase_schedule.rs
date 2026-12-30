@@ -13,7 +13,7 @@
 //! "the second main phase" is the one with exactly one main phase before it (CR 505.1b).
 
 use super::{GameState, TurnStep};
-use tricerules_card_model::primitives::CurrentPhaseCondition;
+use tricerules_card_model::primitives::{CurrentPhaseCondition, ObjectFilter};
 
 /// CR 500.1: the five phases of a turn.
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,16 +54,20 @@ impl TurnPhase {
 }
 
 /// A phase an effect adds to the current turn (CR 500.8).
-#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) enum AdditionalPhase {
-    Combat,
+    Combat {
+        /// CR 508.1c: only creatures matching this can be declared as attackers during this phase
+        /// (Bumi, Unleashed). `None` when the effect doesn't restrict attacks.
+        only_attackers: Option<Box<ObjectFilter>>,
+    },
     Main,
 }
 
 impl AdditionalPhase {
-    fn phase(self) -> TurnPhase {
+    fn phase(&self) -> TurnPhase {
         match self {
-            Self::Combat => TurnPhase::Combat,
+            Self::Combat { .. } => TurnPhase::Combat,
             // CR 505.1a: only the turn's first main phase is precombat. Every additional main
             // phase is added after an existing phase of the turn, so it is never the first.
             Self::Main => TurnPhase::PostcombatMain,
@@ -82,6 +86,8 @@ pub(crate) enum PhaseSuccessor {
 pub(crate) struct PhaseSchedule {
     /// Additional phases still to occur, in creation order; the last entry occurs next.
     pending: Vec<AdditionalPhase>,
+    /// The additional phase that is current; `None` during a phase of the ordinary sequence.
+    current: Option<AdditionalPhase>,
     /// The ordinary sequence's next phase. `Some` exactly while an additional phase is current.
     resume: Option<PhaseSuccessor>,
     /// Main phases that have ended this turn (CR 505.1b).
@@ -95,7 +101,7 @@ impl PhaseSchedule {
     /// They are pushed last-first, so the whole sequence occurs before any phases created
     /// earlier after the same phase, and in its printed order.
     pub(crate) fn add_after_current_phase(&mut self, phases: &[AdditionalPhase]) {
-        self.pending.extend(phases.iter().rev());
+        self.pending.extend(phases.iter().rev().cloned());
     }
 
     /// Consume the successor of `ending`, the phase that is ending now.
@@ -105,7 +111,8 @@ impl PhaseSchedule {
             TurnPhase::Combat => self.ended_combat_phases += 1,
             TurnPhase::Beginning | TurnPhase::Ending => {}
         }
-        if let Some(additional) = self.pending.pop() {
+        self.current = self.pending.pop();
+        if let Some(additional) = &self.current {
             // Only the first additional phase after an ordinary phase records the resume point;
             // later ones nest inside the same interruption of the ordinary sequence.
             self.resume.get_or_insert(ending.normal_successor());
@@ -120,7 +127,17 @@ impl PhaseSchedule {
     /// ordinary sequence does not resume. The cleanup step that follows then ends the turn.
     pub(crate) fn skip_remaining_phases(&mut self) {
         self.pending.clear();
+        self.current = None;
         self.resume = None;
+    }
+
+    /// CR 508.1c: what a creature must match to attack during the current phase, if the effect that
+    /// added this phase restricts it.
+    pub(crate) fn attacker_restriction(&self) -> Option<&ObjectFilter> {
+        match &self.current {
+            Some(AdditionalPhase::Combat { only_attackers }) => only_attackers.as_deref(),
+            _ => None,
+        }
     }
 
     /// Whether no additional phase is current or still to occur this turn.
@@ -177,6 +194,40 @@ impl GameState {
 mod tests {
     use super::*;
 
+    fn plain_combat() -> AdditionalPhase {
+        AdditionalPhase::Combat {
+            only_attackers: None,
+        }
+    }
+
+    #[test]
+    fn an_attack_restriction_lasts_only_for_the_phase_it_was_added_with() {
+        let lands = ObjectFilter {
+            permanent_types: vec![tricerules_card_model::primitives::PermanentTypeFilter::Land],
+            ..ObjectFilter::default_creature()
+        };
+        let restricted = || AdditionalPhase::Combat {
+            only_attackers: Some(Box::new(lands.clone())),
+        };
+        let mut schedule = PhaseSchedule::default();
+        schedule.add_after_current_phase(&[plain_combat()]);
+        schedule.add_after_current_phase(&[restricted()]);
+        assert_eq!(schedule.attacker_restriction(), None);
+        // The most recent phase occurs first (CR 500.8).
+        schedule.take_successor(TurnPhase::Combat);
+        assert_eq!(schedule.attacker_restriction(), Some(&lands));
+        schedule.take_successor(TurnPhase::Combat);
+        assert_eq!(schedule.attacker_restriction(), None);
+        schedule.add_after_current_phase(&[restricted()]);
+        schedule.take_successor(TurnPhase::Combat);
+        assert_eq!(schedule.attacker_restriction(), Some(&lands));
+        // CR 725.1d: ending the turn ends that phase too.
+        schedule.skip_remaining_phases();
+        assert_eq!(schedule.attacker_restriction(), None);
+        schedule.take_successor(TurnPhase::Ending);
+        assert!(schedule.is_empty());
+    }
+
     #[test]
     fn ordinary_turn_follows_cr_500_1() {
         let mut schedule = PhaseSchedule::default();
@@ -202,7 +253,7 @@ mod tests {
     #[test]
     fn additional_combat_after_combat_precedes_the_postcombat_main_phase() {
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         assert_eq!(
             schedule.take_successor(TurnPhase::Combat),
             PhaseSuccessor::Phase(TurnPhase::Combat)
@@ -218,7 +269,7 @@ mod tests {
     #[test]
     fn additional_combat_after_a_main_phase_precedes_the_ordinary_combat() {
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         assert_eq!(
             schedule.take_successor(TurnPhase::PrecombatMain),
             PhaseSuccessor::Phase(TurnPhase::Combat)
@@ -239,11 +290,11 @@ mod tests {
         // Two combats are added after the first combat; during the first of them a third is
         // added. All three occur before the postcombat main phase, which still occurs once.
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         let mut phases = Vec::new();
         let mut next = schedule.take_successor(TurnPhase::Combat);
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         while let PhaseSuccessor::Phase(phase) = next {
             phases.push(phase);
             if phase == TurnPhase::Ending {
@@ -267,7 +318,7 @@ mod tests {
     #[test]
     fn a_phase_added_during_the_ending_phase_occurs_before_the_turn_ends() {
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         assert_eq!(
             schedule.take_successor(TurnPhase::Ending),
             PhaseSuccessor::Phase(TurnPhase::Combat)
@@ -288,7 +339,7 @@ mod tests {
             schedule.ordinal_of_current(TurnPhase::PrecombatMain),
             Some(1)
         );
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat, AdditionalPhase::Main]);
+        schedule.add_after_current_phase(&[plain_combat(), AdditionalPhase::Main]);
         let mut phase = TurnPhase::PrecombatMain;
         let mut seen = Vec::new();
         while let PhaseSuccessor::Phase(next) = schedule.take_successor(phase) {
@@ -312,8 +363,8 @@ mod tests {
     fn two_combat_main_pairs_from_one_phase_occur_most_recent_pair_first() {
         // Each pair stays combat-then-main; the second pair, created last, occurs first.
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat, AdditionalPhase::Main]);
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat, AdditionalPhase::Main]);
+        schedule.add_after_current_phase(&[plain_combat(), AdditionalPhase::Main]);
+        schedule.add_after_current_phase(&[plain_combat(), AdditionalPhase::Main]);
         let mut phase = TurnPhase::PostcombatMain;
         let mut seen = Vec::new();
         while let PhaseSuccessor::Phase(next) = schedule.take_successor(phase) {
@@ -337,12 +388,12 @@ mod tests {
         // CR 500.8: "directly after the specified phase", so ahead of the main phase that the
         // earlier effect created to follow the combat that is now current.
         let mut schedule = PhaseSchedule::default();
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat, AdditionalPhase::Main]);
+        schedule.add_after_current_phase(&[plain_combat(), AdditionalPhase::Main]);
         assert_eq!(
             schedule.take_successor(TurnPhase::PrecombatMain),
             PhaseSuccessor::Phase(TurnPhase::Combat)
         );
-        schedule.add_after_current_phase(&[AdditionalPhase::Combat]);
+        schedule.add_after_current_phase(&[plain_combat()]);
         let mut phase = TurnPhase::Combat;
         let mut seen = Vec::new();
         while let PhaseSuccessor::Phase(next) = schedule.take_successor(phase) {

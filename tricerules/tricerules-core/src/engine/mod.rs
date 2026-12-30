@@ -1186,9 +1186,11 @@ enum GameEvent {
         searcher: PlayerId,
         library_owner: PlayerId,
     },
-    /// CR 714.2b: one atomic counter-placement edge. Chapter triggers inspect the exact
+    /// CR 122.6, 714.2b: one atomic counter-placement edge. Chapter triggers inspect the exact
     /// generation and before/after lore counts rather than reconstructing an event from state.
     CountersPlaced {
+        /// Who put the counters there (CR 122.6a for an entering permanent).
+        actor: PlayerId,
         object: TriggerObjectRef,
         kind: CounterKind,
         before: u32,

@@ -22,6 +22,7 @@ impl GameEngine {
         &mut self,
         after: AdditionalPhaseAnchor,
         followed_by_main_phase: bool,
+        only_attackers: Option<Box<tricerules_card_model::primitives::ObjectFilter>>,
     ) {
         let anchored = match after {
             AdditionalPhaseAnchor::ThisPhase => true,
@@ -32,12 +33,11 @@ impl GameEngine {
         if !anchored {
             return;
         }
-        let phases: &[AdditionalPhase] = if followed_by_main_phase {
-            &[AdditionalPhase::Combat, AdditionalPhase::Main]
-        } else {
-            &[AdditionalPhase::Combat]
-        };
-        self.state.phase_schedule.add_after_current_phase(phases);
+        let mut phases = vec![AdditionalPhase::Combat { only_attackers }];
+        if followed_by_main_phase {
+            phases.push(AdditionalPhase::Main);
+        }
+        self.state.phase_schedule.add_after_current_phase(&phases);
     }
 
     /// End the current beginning, main or combat phase, whose last step has just ended with an
@@ -284,7 +284,7 @@ mod tests {
         let mut engine = engine();
         engine.state.turn_step = TurnStep::EndStep;
         let (turn_instance, active) = (engine.state.turn_instance, engine.state.active_player_id());
-        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisPhase, false);
+        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisPhase, false, None);
 
         engine
             .adv_on_empty_stack(&mut Vec::new())
@@ -328,14 +328,14 @@ mod tests {
             TurnStep::EndStep,
         ] {
             engine.state.turn_step = step;
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, false);
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, false, None);
             assert!(engine.state.phase_schedule.is_empty(), "{step:?}");
         }
         for step in [TurnStep::Main1, TurnStep::Main2] {
             engine.state.phase_schedule = Default::default();
             engine.state.turn_step = step;
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
+            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
             assert!(!engine.state.phase_schedule.is_empty(), "{step:?}");
         }
     }
@@ -355,7 +355,7 @@ mod tests {
         assert!(!engine.state.is_second_main_phase());
 
         // The first combat, from beginning of combat through end of combat.
-        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true);
+        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
         engine.end_phase(&mut Vec::new()).expect("main 1 ends");
         assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
         assert_eq!(holds(&engine), [false, true, true, false]);

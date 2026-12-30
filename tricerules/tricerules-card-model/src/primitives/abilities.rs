@@ -1478,6 +1478,11 @@ pub enum TriggerCondition {
         /// "attack with one or more" templates). Omitted when every attacker counts.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attacker_filter: Option<super::PermanentEventFilter>,
+        /// CR 508.3e: "whenever you attack a player [with ...]". One trigger for each player
+        /// attacked, with the bounds counting only the creatures attacking that player; attacks on
+        /// planeswalkers and battles don't count. Bitter Work, Akiri, Horizon Explorer.
+        #[serde(default, skip_serializing_if = "is_false")]
+        each_attacked_player: bool,
     },
     /// CR 508.1m / 508.3a: whenever a matching creature attacks, once for each such creature,
     /// matched as it was declared. The attacker is the `TriggerObject`. J. Jonah Jameson asks for
@@ -1524,6 +1529,22 @@ pub enum TriggerCondition {
     WheneverPermanentIsDealtDamage {
         #[serde(default)]
         controller: CastTriggerPlayer,
+        filter: super::PermanentEventFilter,
+    },
+    /// CR 122.6: whenever `player` puts one or more counters of this kind on a permanent matching
+    /// `controller` and `filter`, including as it enters (CR 122.6a names who puts those).
+    /// It triggers once for each permanent, supplies that permanent as `TriggerObject`, and supplies
+    /// the number put on it at once as `Amount::EventCount`. Earth Kingdom General watches any
+    /// creature; Terrasymbiosis and Casey Jones, Back Alley Brute watch creatures you control.
+    WheneverPlayerPutsCounters {
+        /// Who puts the counters, relative to this ability's controller.
+        #[serde(default)]
+        player: CastTriggerPlayer,
+        counter: super::CounterKind,
+        /// Whose permanent receives them, relative to this ability's controller.
+        #[serde(default = "any_player_trigger")]
+        controller: CastTriggerPlayer,
+        #[serde(default)]
         filter: super::PermanentEventFilter,
     },
     /// CR 508.3b: whenever the player this Aura is attached to is attacked. This fires once for
@@ -1951,6 +1972,12 @@ impl TriggerCondition {
             Self::WheneverCreatureAttacks { filter, .. }
             | Self::WheneverCreatureDealsCombatDamageToPlayer { filter, .. }
             | Self::WheneverPermanentIsDealtDamage { filter, .. } => filter.validate(),
+            Self::WheneverPlayerPutsCounters {
+                counter, filter, ..
+            } => {
+                counter.validate()?;
+                filter.validate()
+            }
             Self::WheneverPermanentTurnedFaceUp { filter, .. }
             | Self::WheneverCreatureDies { filter, .. }
             | Self::WheneverPlayerSacrificesPermanent { filter, .. } => filter.validate(),
@@ -1965,7 +1992,7 @@ impl TriggerCondition {
             // CR 122.2, 400.7: a permanent's counters and designations are gone once it is a card
             // in a graveyard.
             Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_permanent_status() => {
-                Err("WheneverCardsLeaveGraveyard cannot read counters or designations, nor base power".into())
+                Err("WheneverCardsLeaveGraveyard cannot read counters or designations, nor power".into())
             }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
             Self::WheneverOneOrMorePutIntoExile { from } => {
@@ -1977,7 +2004,7 @@ impl TriggerCondition {
                     ExileDeparture::Graveyard { filter, .. }
                         if filter.reads_keywords() || filter.reads_permanent_status() =>
                     {
-                        Err("a graveyard ExileDeparture cannot read keywords, counters or designations, nor base power"
+                        Err("a graveyard ExileDeparture cannot read keywords, counters or designations, nor power"
                             .into())
                     }
                     ExileDeparture::Graveyard { filter, .. } => filter.validate(),
@@ -2000,6 +2027,13 @@ impl TriggerCondition {
             {
                 Err("WheneverControllerAttacks min_attackers cannot exceed max_attackers".into())
             }
+            // CR 508.3e: a player attacked only by creatures the bounds don't count isn't attacked
+            // "with" any.
+            Self::WheneverControllerAttacks {
+                min_attackers: None | Some(0),
+                each_attacked_player: true,
+                ..
+            } => Err("WheneverControllerAttacks each_attacked_player requires a positive min_attackers".into()),
             Self::WheneverControllerAttacks {
                 attacker_filter: Some(filter),
                 ..
@@ -2080,10 +2114,12 @@ impl TriggerCondition {
                 }
                 | Self::WheneverAttachedObjectIsDealtDamage
                 | Self::WheneverPermanentIsDealtDamage { .. }
+                | Self::WheneverPlayerPutsCounters { .. }
                 | Self::WheneverControllerAttacks {
                     min_attackers: Some(1),
                     max_attackers: Some(1),
                     attacker_filter: None,
+                    each_attacked_player: false,
                 }
                 | Self::WheneverSelfBecomesTarget { .. }
                 | Self::WheneverPermanentBecomesTarget { .. }
@@ -2165,6 +2201,7 @@ impl TriggerCondition {
                 | Self::WheneverSelfIsDealtDamage { .. }
                 | Self::WheneverAttachedObjectIsDealtDamage
                 | Self::WheneverPermanentIsDealtDamage { .. }
+                | Self::WheneverPlayerPutsCounters { .. }
                 | Self::WheneverSourceDealsDamageToPlayer { .. }
         )
     }
@@ -2200,6 +2237,10 @@ impl TriggerCondition {
                 | Self::WheneverAttachedObjectAttacks
                 | Self::WheneverAttachedPlayerIsAttacked
                 | Self::WheneverOpponentAttackGroup { .. }
+                | Self::WheneverControllerAttacks {
+                    each_attacked_player: true,
+                    ..
+                }
         )
     }
 

@@ -7,6 +7,7 @@ use tricerules_cards::GameCondition;
 const ADD_COMBAT_AFTER_THIS_PHASE: SpellEffectKind = SpellEffectKind::AdditionalCombatPhase {
     after: AdditionalPhaseAnchor::ThisPhase,
     followed_by_main_phase: false,
+    only_attackers: None,
 };
 
 #[test]

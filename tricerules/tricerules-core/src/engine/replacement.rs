@@ -3627,6 +3627,7 @@ impl GameEngine {
         for placement in &event.entry_counter_placements {
             for (&counter, &count) in &placement.counters {
                 if let Some(placed) = self.commit_prepared_entry_counters_with_event(
+                    placement.actor,
                     event.object_id,
                     counter,
                     count,

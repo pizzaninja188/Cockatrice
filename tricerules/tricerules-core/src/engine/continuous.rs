@@ -707,6 +707,7 @@ impl GameEngine {
         }
         let after = self.state.objects.get(&target)?.counter_count(kind);
         Some(GameEvent::CountersPlaced {
+            actor: self.controller_of(target)?,
             object: TriggerObjectRef {
                 object_id: target,
                 zone_change_generation: self
@@ -730,6 +731,7 @@ impl GameEngine {
     /// again would duplicate the replacement.
     pub(super) fn commit_prepared_entry_counters_with_event(
         &mut self,
+        actor: PlayerId,
         target: ObjectId,
         kind: CounterKind,
         count: u32,
@@ -752,6 +754,7 @@ impl GameEngine {
             .add_counters(kind, count, timestamp);
         let after = self.state.objects.get(&target)?.counter_count(kind);
         Some(GameEvent::CountersPlaced {
+            actor,
             object: TriggerObjectRef {
                 object_id: target,
                 zone_change_generation: self

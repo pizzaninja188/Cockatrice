@@ -1975,7 +1975,10 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
         )
         | (
             SpellEffectKind::MoveGraveyardCards {
-                destination: GraveyardDestination::Exile | GraveyardDestination::Battlefield { .. },
+                destination:
+                    GraveyardDestination::Exile
+                    | GraveyardDestination::Battlefield { .. }
+                    | GraveyardDestination::Hand,
                 ..
             },
             ProgramTargetRole::Target,
@@ -4992,8 +4995,29 @@ fn compile_operation(
                     },
                 }])
             }
+            // "You may [pay a cost]. If you do, return target ... card from your graveyard to your
+            // hand" (Toph, Hardheaded Teacher; Eternal Taskmaster; Veinwitch Coven).
+            SpellEffectKind::MoveGraveyardCards {
+                destination: GraveyardDestination::Hand,
+                linked_exile_id: None,
+                entry_modifiers,
+                modified_cards: None,
+                one_to_battlefield: None,
+                attached_to: None,
+                ..
+            } if context == EffectContext::Ability && entry_modifiers.is_empty() => {
+                chosen_single_target_group(
+                    &instruction.id,
+                    &compiler.target_references,
+                    compiler.targeting,
+                    ProgramTargetRole::Target,
+                    "ability_program graveyard Hand",
+                )?;
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
             SpellEffectKind::MoveGraveyardCards { .. } => Err(
-                "MoveGraveyardCards in a resolution program supports only targeted ability-owned graveyard Exile, the singleton artifact Battlefield profile, or a spell's single-target Battlefield return".into(),
+                "MoveGraveyardCards in a resolution program supports only targeted ability-owned graveyard Exile, an ability's single-target return to hand, the singleton artifact Battlefield profile, or a spell's single-target Battlefield return".into(),
             ),
             SpellEffectKind::Destroy {
                 subject: EffectSubject::Chosen(filter),

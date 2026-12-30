@@ -27458,7 +27458,7 @@ fn permanent_event_counter_predicates_are_exact_and_fail_closed() {
 /// Base power is known for a permanent on the battlefield, never for a graveyard card or for a
 /// permanent projected through layer 5 as it enters, and a repeating observer reads no filter.
 #[test]
-fn power_above_base_is_read_only_where_it_is_known() {
+fn event_filters_read_power_only_where_it_is_known() {
     let validate = |trigger: &str| {
         ron::from_str::<TriggerCondition>(trigger)
             .expect(trigger)
@@ -27467,6 +27467,8 @@ fn power_above_base_is_read_only_where_it_is_known() {
     for branch in [
         "power_above_base: true",
         "any_of: Some([(power_above_base: true)])",
+        "power: Some(AtLeast(4))",
+        "any_of: Some([(power: Some(AtLeast(4)))])",
     ] {
         for trigger in ["WheneverCreatureDies", "WheneverPermanentIsDealtDamage"] {
             assert_eq!(validate(&format!("{trigger}(filter: ({branch}))")), Ok(()));
@@ -27579,4 +27581,70 @@ fn investigate_batch_shapes_reject_what_the_engine_cannot_run() {
             (r#"linked_exile_id: "cards""#, r#"linked_exile_id: "other""#),
         ],
     );
+}
+
+/// The vocabulary added for the rest of the #431 Earthbend cards.
+#[test]
+fn earthbend_cohort_vocabulary_rejects_what_the_engine_cannot_run() {
+    let trigger = |ron: &str| {
+        ron::from_str::<TriggerCondition>(ron)
+            .expect(ron)
+            .validate()
+    };
+    // CR 508.3e: a player attacked by nothing the bounds count isn't attacked "with" any.
+    assert_eq!(
+        trigger("WheneverControllerAttacks(min_attackers: Some(1), each_attacked_player: true)"),
+        Ok(())
+    );
+    trigger("WheneverControllerAttacks(each_attacked_player: true)").unwrap_err();
+    trigger("WheneverControllerAttacks(min_attackers: Some(0), each_attacked_player: true)")
+        .unwrap_err();
+
+    let puts = "WheneverPlayerPutsCounters(counter: PlusOnePlusOne";
+    assert_eq!(
+        trigger(&format!(
+            "{puts}, filter: (permanent_type: Some(Creature)))"
+        )),
+        Ok(())
+    );
+    trigger(&format!(
+        "{puts}, filter: (source_only: true, exclude_source: true))"
+    ))
+    .unwrap_err();
+
+    let combat = |filter: &str| {
+        ron::from_str::<SpellEffectKind>(&format!(
+            "AdditionalCombatPhase(only_attackers: Some(({filter})))"
+        ))
+        .expect(filter)
+        .validate(super::EffectContext::Ability)
+    };
+    assert_eq!(combat("kind: Creature, permanent_types: [Land]"), Ok(()));
+    combat("kind: AnyPermanent, permanent_types: [Land]").unwrap_err();
+    // The phase outlives the ability, so nothing in it may be relative to a controller.
+    combat("kind: Creature, controller: You").unwrap_err();
+
+    let cohort = |zone: &str, aggregate: &str| {
+        let cohort: super::Cohort = ron::from_str(zone).expect(zone);
+        cohort.validate(ron::from_str(aggregate).expect(aggregate))
+    };
+    for aggregate in ["DistinctColors", "CounterSum(PlusOnePlusOne)"] {
+        assert_eq!(
+            cohort(
+                "Battlefield((controllers: Controller, matching: (kind: AnyPermanent)))",
+                aggregate
+            ),
+            Ok(())
+        );
+        cohort("Graveyard(owners: Controller)", aggregate).unwrap_err();
+    }
+
+    let spell = |filter: &str| {
+        ron::from_str::<GameCondition>(&format!("TriggeringSpellMatches(filter: ({filter}))"))
+            .expect(filter)
+    };
+    let lesson = spell("required_subtypes: [\"Lesson\"]");
+    assert_eq!(lesson.validate_trigger_condition(), Ok(()));
+    lesson.validate_live().unwrap_err();
+    spell("").validate_trigger_condition().unwrap_err();
 }

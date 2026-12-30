@@ -3227,6 +3227,7 @@ impl GameEngine {
         }
         let controller = self.controller_of(object_id).unwrap_or(placement.actor);
         payment.trigger_events.push(GameEvent::CountersPlaced {
+            actor: placement.actor,
             object: TriggerObjectRef {
                 object_id,
                 zone_change_generation,

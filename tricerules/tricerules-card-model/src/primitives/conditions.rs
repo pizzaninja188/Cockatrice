@@ -63,6 +63,10 @@ pub enum GameCondition {
     TriggeringSpellManaSpent {
         comparison: SpellManaSpentComparison,
     },
+    /// "If that spell is a Lesson" (Toph, Hardheaded Teacher): the spell whose cast triggered this
+    /// ability, matched as it was cast. Valid where [`Self::TriggeringSpellManaSpent`] is. An
+    /// ability that triggers only on matching casts filters its trigger instead.
+    TriggeringSpellMatches { filter: super::SpellCastFilter },
     /// Whether the active player belongs to a player set relative to the condition's controller.
     /// `Controller` is "during your turn" (Daggersail Aeronaut); `Opponents` supports the inverse
     /// without assuming a two-player game.
@@ -229,9 +233,9 @@ impl GameCondition {
         })
     }
 
-    pub(crate) fn requires_triggering_spell_context(&self) -> bool {
+    pub fn requires_triggering_spell_context(&self) -> bool {
         match self {
-            Self::TriggeringSpellManaSpent { .. } => true,
+            Self::TriggeringSpellManaSpent { .. } | Self::TriggeringSpellMatches { .. } => true,
             Self::AllOf(branches) | Self::AnyOf(branches) => {
                 branches.iter().any(Self::requires_triggering_spell_context)
             }
@@ -533,6 +537,12 @@ impl GameCondition {
             | GameCondition::TriggerObjectWasNotPutWithThisAbility
             | GameCondition::TriggerObjectWasCastByController
             | GameCondition::TriggeringSpellManaSpent { .. } => Ok(()),
+            GameCondition::TriggeringSpellMatches { filter } => {
+                if *filter == super::SpellCastFilter::default() {
+                    return Err("TriggeringSpellMatches requires a predicate".into());
+                }
+                filter.validate()
+            }
             // Admitted only by `validate_direct_activated_legacy_effect`: resolutions are counted
             // for activated abilities whose own effect list asks.
             GameCondition::AbilityResolvedThisTurn { .. } => Err(
@@ -999,6 +1009,10 @@ pub struct PermanentEventFilter {
     /// effect that sets power and a characteristic-defining ability are part of it (CR 613.4).
     #[serde(default, skip_serializing_if = "is_false")]
     pub power_above_base: bool,
+    /// The permanent's power at the event: "one or more creatures with power 4 or greater" (Bitter
+    /// Work; Jolene, Plundering Pugilist). A noncreature has no power and never matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power: Option<super::PowerComparison>,
     /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
     /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
@@ -1022,20 +1036,17 @@ impl PermanentEventFilter {
             || self.any_of.iter().flatten().any(Self::reads_counters)
     }
 
-    fn reads_power_above_base(&self) -> bool {
+    fn reads_power(&self) -> bool {
         self.power_above_base
-            || self
-                .any_of
-                .iter()
-                .flatten()
-                .any(Self::reads_power_above_base)
+            || self.power.is_some()
+            || self.any_of.iter().flatten().any(Self::reads_power)
     }
 
-    /// Whether matching reads a fact only a permanent has: its counters, designations or a power
-    /// raised above its base power.
+    /// Whether matching reads a fact recorded only for a permanent: its counters, its designations
+    /// or its power, alone or against its base power.
     pub(crate) fn reads_permanent_status(&self) -> bool {
         self.reads_counters()
-            || self.reads_power_above_base()
+            || self.reads_power()
             || !self.required_designations.is_empty()
             || self
                 .any_of
@@ -1048,7 +1059,7 @@ impl PermanentEventFilter {
     /// and its characteristics are known only through layer 5.
     pub(crate) fn validate_entering(&self) -> Result<(), String> {
         self.reject_entering_designations()?;
-        if self.reads_power_above_base() {
+        if self.reads_power() {
             return Err("an entering permanent's power is not yet known".into());
         }
         self.validate()
