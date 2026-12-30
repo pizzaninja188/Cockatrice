@@ -1387,7 +1387,8 @@ fn permanent_choice_filter_legal_inner(
     let Some(characteristics) = engine.characteristics(oid) else {
         return false;
     };
-    target_owner_matches(&engine.state, filter.owner, chooser, oid)
+    (filter.kind != TargetKind::Creature || characteristics.has_type("Creature"))
+        && target_owner_matches(&engine.state, filter.owner, chooser, oid)
         && (controller_is_in_cohort
             || target_controller_matches(
                 &engine.state,

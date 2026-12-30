@@ -1,0 +1,11 @@
+// "A creature you control" chosen as an ability resolves is never another kind of permanent.
+[
+  (
+    name: "whitemane lion returns a creature, so alone among noncreatures it returns itself",
+    setup: [Hand(card: "whitemane_lion"), Battlefield(card: "sol_ring"), Battlefield(card: "forest")],
+    play: [
+      Cast(card: "whitemane_lion"), ResolveAll,
+      Expect([InZone("whitemane_lion", "Hand"), InZone("sol_ring", "Battlefield"), InZone("forest", "Battlefield")]),
+    ],
+  ),
+]
