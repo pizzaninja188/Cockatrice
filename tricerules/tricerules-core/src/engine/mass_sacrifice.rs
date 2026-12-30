@@ -39,6 +39,7 @@ fn discard_arrival(card: &crate::state::DiscardReceipt) -> zone_events::ZoneChan
             colors: Vec::new(),
             keywords: Vec::new(),
             power: None,
+            power_above_base: false,
             counters: Default::default(),
             designations: Vec::new(),
         },

@@ -5543,6 +5543,9 @@ pub struct TurnObjectFact {
     pub colors: Vec<Color>,
     pub keywords: Vec<Keyword>,
     pub power: Option<u32>,
+    /// Power was greater than base power at the event; for a departure, immediately before it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub power_above_base: bool,
     /// Counters at the event; for a departure, immediately before it (CR 603.10a).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub counters: BTreeMap<CounterKind, u32>,

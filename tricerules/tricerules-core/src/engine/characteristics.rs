@@ -55,6 +55,8 @@ pub struct Characteristics {
     /// `power`/`toughness` above are their nonnegative damage projections.
     pub(crate) signed_power: Option<i64>,
     pub(crate) signed_toughness: Option<i64>,
+    /// Power after layers 7a and 7b (CR 613.4a-b), before anything modifies it.
+    pub(crate) signed_base_power: Option<i64>,
 }
 
 /// The nonnegative projection used for combat damage and other quantities that cannot be
@@ -77,6 +79,7 @@ impl Characteristics {
     /// nonnegative projection in step.
     pub(crate) fn set_base_power_toughness(&mut self, power: Option<i32>, toughness: Option<i32>) {
         self.signed_power = power.map(i64::from);
+        self.signed_base_power = self.signed_power;
         self.signed_toughness = toughness.map(i64::from);
         self.power = self.signed_power.map(unsigned_projection);
         self.toughness = self.signed_toughness.map(unsigned_projection);
@@ -85,6 +88,13 @@ impl Characteristics {
     /// Signed current power (CR 208.1); `power` is its nonnegative damage projection.
     pub fn signed_power(&self) -> Option<i64> {
         self.signed_power
+    }
+
+    /// "Power greater than its base power" (Kutzil, Malamet Exemplar).
+    pub(crate) fn power_above_base(&self) -> bool {
+        self.signed_power
+            .zip(self.signed_base_power)
+            .is_some_and(|(power, base)| power > base)
     }
 
     /// Signed current toughness (CR 208.1); `toughness` is its nonnegative projection.
@@ -607,6 +617,7 @@ pub(super) fn spell_cast_characteristics(
             .map(|value| unsigned_projection(i64::from(value))),
         signed_power: face.power.map(i64::from),
         signed_toughness: face.toughness.map(i64::from),
+        signed_base_power: face.power.map(i64::from),
     };
     CharacteristicsEvaluator::new(state, registry).evaluate_spell_layers(oid, characteristics)
 }
@@ -1391,6 +1402,7 @@ impl CharacteristicsEvaluator<'_> {
             },
             signed_power: None,
             signed_toughness: None,
+            signed_base_power: None,
             // CR 110.2 base value set by the instruction that put the object onto the battlefield.
             // Layer 2 below applies control-changing continuous effects on top.
             controller,
@@ -3136,6 +3148,8 @@ impl CharacteristicsEvaluator<'_> {
             }
         }
 
+        let mut base_power = power;
+
         // CR 613.4c: modifying effects and P/T counters. Both are additive here, so applying the
         // counters after the other modifiers within the sublayer does not change the result.
         for effect in effects {
@@ -3208,7 +3222,9 @@ impl CharacteristicsEvaluator<'_> {
         if object.zone == Zone::Battlefield && !result.is_creature() {
             power = None;
             toughness = None;
+            base_power = None;
         }
+        result.signed_base_power = base_power;
         result.signed_power = power;
         result.signed_toughness = toughness;
         result.power = power.map(unsigned_projection);

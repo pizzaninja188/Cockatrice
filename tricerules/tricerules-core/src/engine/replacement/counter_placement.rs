@@ -535,6 +535,8 @@ impl GameEngine {
                                 colors: characteristics.colors.clone(),
                                 keywords: characteristics.keywords.clone(),
                                 power: characteristics.power,
+                                // Projected through layer 5 only; validation rejects a reader.
+                                power_above_base: false,
                                 // Its entry counters are the event being replaced.
                                 counters: BTreeMap::new(),
 

@@ -2144,6 +2144,20 @@ impl GameEngine {
             && had_chosen_targets
             && !targeted_effects.is_empty()
         {
+            // CR 603.2h: "Do this only once each turn", and the controller already did.
+            if self.once_each_turn_action_taken(&top) {
+                events.push(ev_log(format!(
+                    "{spell_label} does nothing: its action was already taken this turn."
+                )));
+                let progress = self.finish_deferred_stack_exit_with_context(
+                    ParkedStackResolution::dedicated(top.clone()),
+                    DeferredStackExit::Resolved,
+                    crate::state::StackExitTail::ExitOnly,
+                    spell_label.clone(),
+                    events,
+                )?;
+                return Ok(progress);
+            }
             if top.triggered_ability.as_ref().is_some_and(|ability| {
                 direct_draw_effect_is_selectable(
                     self,

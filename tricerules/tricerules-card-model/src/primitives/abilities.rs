@@ -1474,6 +1474,15 @@ pub enum TriggerCondition {
     /// Damage dealt to it simultaneously by several sources is one event whose amounts add up;
     /// separate events never combine. Enrage (Ripjaw Raptor) uses 1, Innocent Bystander 3.
     WheneverSelfIsDealtDamage { minimum: u32 },
+    /// CR 120.3 / 603.2c: whenever a permanent matching `controller` and `filter` is dealt damage:
+    /// "a creature you control" (The Sensational She-Hulk), "a Dragon you control" (Wrathful Red
+    /// Dragon). It triggers once for each damaged permanent, supplies that permanent as
+    /// `TriggerObject`, and supplies all the damage dealt to it at once as `Amount::EventCount`.
+    WheneverPermanentIsDealtDamage {
+        #[serde(default)]
+        controller: CastTriggerPlayer,
+        filter: super::PermanentEventFilter,
+    },
     /// CR 508.3b: whenever the player this Aura is attached to is attacked. This fires once for
     /// the declaration event regardless of the number of creatures attacking that player.
     /// Curse of Opulence and Curse of Disturbance use this shape.
@@ -1512,6 +1521,10 @@ pub enum TriggerCondition {
         source_controller: CastTriggerPlayer,
         #[serde(default = "any_player_trigger")]
         damaged_player: CastTriggerPlayer,
+        /// The damaging creature as it is right after the damage is dealt: "with power greater
+        /// than its base power" (Kutzil, Malamet Exemplar).
+        #[serde(default)]
+        filter: super::PermanentEventFilter,
         /// Whether this observer triggers for each combat-damage creature event or once per
         /// damaged player across one simultaneous damage-step batch. Enduring Curiosity uses the
         /// default; Nature's Will uses the grouped form.
@@ -1892,7 +1905,9 @@ impl TriggerCondition {
             Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_keywords() => {
                 Err("WheneverCardsLeaveGraveyard cannot read keywords".into())
             }
-            Self::WheneverCreatureAttacks { filter, .. } => filter.validate(),
+            Self::WheneverCreatureAttacks { filter, .. }
+            | Self::WheneverCreatureDealsCombatDamageToPlayer { filter, .. }
+            | Self::WheneverPermanentIsDealtDamage { filter, .. } => filter.validate(),
             Self::WheneverPermanentTurnedFaceUp { filter, .. }
             | Self::WheneverCreatureDies { filter, .. }
             | Self::WheneverPlayerSacrificesPermanent { filter, .. } => filter.validate(),
@@ -1907,7 +1922,7 @@ impl TriggerCondition {
             // CR 122.2, 400.7: a permanent's counters and designations are gone once it is a card
             // in a graveyard.
             Self::WheneverCardsLeaveGraveyard { filter, .. } if filter.reads_permanent_status() => {
-                Err("WheneverCardsLeaveGraveyard cannot read counters or designations".into())
+                Err("WheneverCardsLeaveGraveyard cannot read counters or designations, nor base power".into())
             }
             Self::WheneverCardsLeaveGraveyard { filter, .. } => filter.validate(),
             Self::WheneverOneOrMorePutIntoExile { from } => {
@@ -1919,7 +1934,7 @@ impl TriggerCondition {
                     ExileDeparture::Graveyard { filter, .. }
                         if filter.reads_keywords() || filter.reads_permanent_status() =>
                     {
-                        Err("a graveyard ExileDeparture cannot read keywords, counters or designations"
+                        Err("a graveyard ExileDeparture cannot read keywords, counters or designations, nor base power"
                             .into())
                     }
                     ExileDeparture::Graveyard { filter, .. } => filter.validate(),
@@ -2021,6 +2036,7 @@ impl TriggerCondition {
                     ..
                 }
                 | Self::WheneverAttachedObjectIsDealtDamage
+                | Self::WheneverPermanentIsDealtDamage { .. }
                 | Self::WheneverControllerAttacks {
                     min_attackers: Some(1),
                     max_attackers: Some(1),
@@ -2105,6 +2121,7 @@ impl TriggerCondition {
                 | Self::WheneverControllerUntapsOneOrMorePermanents
                 | Self::WheneverSelfIsDealtDamage { .. }
                 | Self::WheneverAttachedObjectIsDealtDamage
+                | Self::WheneverPermanentIsDealtDamage { .. }
                 | Self::WheneverSourceDealsDamageToPlayer { .. }
         )
     }
@@ -2910,7 +2927,7 @@ impl TriggeredAbilityDef {
         }
         if self.once_each_turn_action && !self.has_single_optional_action() {
             return Err(
-                "once_each_turn_action requires one optional action: an untargeted `may` or a Program with one optional Choose"
+                "once_each_turn_action requires one optional action: a `may` whose targets, if any, are required, or a Program with one optional Choose"
                     .into(),
             );
         }
@@ -2929,12 +2946,17 @@ impl TriggeredAbilityDef {
             return false;
         }
         let Some(program) = &self.program else {
+            // CR 603.5: a targeted `may` is offered on resolution, but only once a target was
+            // chosen, so an ability whose every target is optional could skip the offer.
             return self.may
                 && !self.effect.is_empty()
-                && self
+                && (self
                     .effect
                     .iter()
-                    .all(|effect| effect.target_roles().is_empty());
+                    .all(|effect| effect.target_roles().is_empty())
+                    || self.targeting.as_ref().is_none_or(|targeting| {
+                        targeting.groups.iter().any(|group| group.min > 0)
+                    }));
         };
         // The engine closes every later choice once the action is taken, so nested ones count too.
         fn choices(block: &super::AuthoredBlock) -> usize {
@@ -5683,6 +5705,7 @@ mod combat_damage_trigger_cardinality_tests {
         let grouped = TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
             source_controller: CastTriggerPlayer::Controller,
             damaged_player: CastTriggerPlayer::AnyPlayer,
+            filter: Default::default(),
             cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
         };
         assert!(!grouped.supplies_trigger_object());
@@ -5690,6 +5713,7 @@ mod combat_damage_trigger_cardinality_tests {
         let each_creature = TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
             source_controller: CastTriggerPlayer::Controller,
             damaged_player: CastTriggerPlayer::AnyPlayer,
+            filter: Default::default(),
             cardinality: CombatDamageTriggerCardinality::EachCreature,
         };
         assert!(each_creature.supplies_trigger_object());
@@ -6086,5 +6110,28 @@ mod once_each_turn_action_tests {
         assert!(single(&choose("outer", draw)));
         assert!(!single(draw));
         assert!(!single(&choose("outer", &choose("inner", draw))));
+    }
+
+    /// CR 603.5: a targeted `may` is offered on resolution once a target was chosen, so at least
+    /// one target must be required.
+    #[test]
+    fn a_limited_targeted_action_requires_a_target() {
+        let limited = |fields: &str| {
+            ron::from_str::<TriggeredAbilityDef>(&format!(
+                r#"(ability_id: "limited", presentation: Fallback, once_each_turn_action: true,
+                    trigger: WhenSelfEntersBattlefield, {fields}
+                    effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))])"#
+            ))
+            .unwrap()
+            .validate_trigger_limit()
+            .is_ok()
+        };
+        let group = |min: u32| {
+            format!("targeting: Some((groups: [(min: {min}, max: 1, effect_indices: [0])])),")
+        };
+        assert!(limited("may: true,"));
+        assert!(limited(&format!("may: true, {}", group(1))));
+        assert!(!limited(&format!("may: true, {}", group(0))));
+        assert!(!limited(""));
     }
 }

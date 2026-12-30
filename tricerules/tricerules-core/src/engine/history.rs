@@ -981,6 +981,7 @@ pub(super) fn permanent_event_fact_matches(
             .required_counter
             .is_none_or(|kind| fact.has_counter(kind))
         && (!filter.requires_any_counter || fact.has_any_counter())
+        && (!filter.power_above_base || fact.power_above_base)
         && filter
             .required_keywords
             .iter()
@@ -4287,6 +4288,7 @@ mod tests {
                 colors: vec![],
                 keywords: vec![],
                 power: Some(2),
+                power_above_base: false,
                 counters: Default::default(),
 
                 designations: Vec::new(),

@@ -364,6 +364,7 @@ impl GameEngine {
             owner: object.owner,
             controller: c.controller,
             is_token: object.is_token(),
+            power_above_base: c.power_above_base(),
             types: c.types,
             supertypes: c.supertypes,
             all_creature_types: c.all_creature_types,
@@ -797,7 +798,9 @@ impl GameEngine {
     }
 
     /// CR 603.2c: all damage one simultaneous batch deals to a permanent is a single event for
-    /// "is dealt damage" abilities, whether it has the ability or an attachment on it does.
+    /// "is dealt damage" abilities, whether it, an attachment on it or another permanent has the
+    /// ability. The permanent is matched as it is right after the damage, before state-based
+    /// actions.
     fn damaged_permanent_triggers(
         &self,
         recipient: ObjectId,
@@ -819,6 +822,9 @@ impl GameEngine {
         let Some(recipient_ref) = self.trigger_object_ref(recipient) else {
             return Vec::new();
         };
+        let Some(recipient_fact) = self.event_object_fact(recipient) else {
+            return Vec::new();
+        };
         let mut triggers = Vec::new();
         for source in sources {
             let attached = source.attached_to
@@ -828,14 +834,18 @@ impl GameEngine {
                 ));
             let damaged = source.object_id == recipient
                 && source.zone_change_generation == recipient_ref.zone_change_generation;
-            if !attached && !damaged {
-                continue;
-            }
             let mut matching =
                 self.matching_snapshot_abilities(source, |condition| match condition {
                     TriggerCondition::WheneverAttachedObjectIsDealtDamage => attached,
                     TriggerCondition::WheneverSelfIsDealtDamage { minimum } => {
                         damaged && dealt >= *minimum
+                    }
+                    TriggerCondition::WheneverPermanentIsDealtDamage { controller, filter } => {
+                        self.relative_player_matches(
+                            *controller,
+                            recipient_fact.controller,
+                            source.controller,
+                        ) && self.event_filter_matches(filter, &recipient_fact, source)
                     }
                     _ => false,
                 });
@@ -2939,6 +2949,10 @@ impl GameEngine {
                                         && source.controller == event.source.controller
                                         && source.types.iter().any(|kind| kind == "Creature")
                                 });
+                        // CR 603.10: the creature as it is right after dealing the damage.
+                        let creature = self
+                            .event_object_fact(source_id)
+                            .filter(|fact| fact.zone_change_generation == source_generation);
                         if source_was_creature {
                             for source in sources {
                                 let mut matching =
@@ -2946,7 +2960,8 @@ impl GameEngine {
                                         let TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
                                             source_controller,
                                             damaged_player,
-                                            ..
+                                            filter,
+                                            cardinality: _,
                                         } = condition
                                         else {
                                             return false;
@@ -2959,7 +2974,10 @@ impl GameEngine {
                                             *damaged_player,
                                             defender_id,
                                             source.controller,
-                                        )
+                                        ) && (*filter == PermanentEventFilter::default()
+                                            || creature.as_ref().is_some_and(|creature| {
+                                                self.event_filter_matches(filter, creature, source)
+                                            }))
                                     });
                                 for trigger in &mut matching {
                                     if matches!(
@@ -3739,6 +3757,9 @@ impl GameEngine {
                 .as_ref()
                 .map(|c| (c.signed_power, c.signed_toughness))
                 .unwrap_or_default(),
+            power_above_base: characteristics
+                .as_ref()
+                .is_some_and(|c| c.power_above_base()),
             event_conditions_checked: false,
             object_id: source_id,
             triggered_abilities,
@@ -4677,6 +4698,7 @@ impl TriggerSourceSnapshot {
             colors: self.colors.clone(),
             keywords: self.keywords.clone(),
             power: self.power_toughness.0.map(|p| p.max(0) as u32),
+            power_above_base: self.power_above_base,
             counters: self.counters.clone(),
             designations: self.designations.clone(),
         }
@@ -6043,6 +6065,7 @@ mod tests {
             colors: Vec::new(),
             types: vec!["Creature".into()],
             power_toughness: (None, None),
+            power_above_base: false,
             event_conditions_checked: false,
             object_id: 100,
             card_id: "wandertale_mentor".into(),
@@ -6150,6 +6173,7 @@ mod tests {
             colors: Vec::new(),
             types: vec!["Enchantment".into(), "Creature".into()],
             power_toughness: (Some(4), Some(3)),
+            power_above_base: false,
             event_conditions_checked: false,
             object_id: 100,
             card_id: "enduring_curiosity".into(),
@@ -6248,6 +6272,7 @@ mod tests {
             TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
                 source_controller: CastTriggerPlayer::AnyPlayer,
                 damaged_player: CastTriggerPlayer::Opponent,
+                filter: Default::default(),
                 cardinality: CombatDamageTriggerCardinality::EachCreature,
             };
         for damaged_player in [0, 1, 2] {
@@ -6266,6 +6291,114 @@ mod tests {
                 damaged_player != 1
             );
         }
+    }
+
+    /// "Each with power greater than its base power" is asked of each damaging creature before the
+    /// grouping by damaged player, about the exact incarnation that dealt the damage.
+    #[test]
+    fn issue_420_combat_damage_filter_reads_each_creature_before_grouping_by_player() {
+        let (mut engine, boosted) = trigger_limit_source();
+        let plain = engine.state.players[0].hand[0];
+        engine.state.objects.get_mut(&plain).unwrap().card_id = "grizzly_bears".into();
+        move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            plain,
+            Zone::Battlefield,
+            None,
+        )
+        .unwrap();
+        engine
+            .state
+            .objects
+            .get_mut(&boosted)
+            .unwrap()
+            .set_counter(CounterKind::PlusOnePlusOne, 1);
+        add_limited_grant(
+            &mut engine,
+            plain,
+            TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
+                source_controller: CastTriggerPlayer::Controller,
+                damaged_player: CastTriggerPlayer::AnyPlayer,
+                filter: PermanentEventFilter {
+                    power_above_base: true,
+                    ..Default::default()
+                },
+                cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
+            },
+        );
+        let hit = |object, player| {
+            let recipient = DamageRecipient::Player(player);
+            let mut event = DamageEvent::combat(object, 0, "source", recipient, 2);
+            event.source.types = vec!["Creature".into()];
+            event
+        };
+        let damaged_players = |events: Vec<DamageEvent>| {
+            let events: Vec<_> = events
+                .into_iter()
+                .map(|event| GameEvent::DamageDealt { event })
+                .collect();
+            engine
+                .collect_event_triggers(&events)
+                .iter()
+                .map(|trigger| trigger.trigger_context.affected_player)
+                .collect::<Vec<_>>()
+        };
+        let both = vec![hit(boosted, 1), hit(plain, 1), hit(plain, 0)];
+        assert_eq!(damaged_players(both), [Some(1)]);
+        let split = vec![hit(boosted, 1), hit(boosted, 0), hit(boosted, 1)];
+        assert_eq!(damaged_players(split), [Some(1), Some(0)]);
+        let mut stale = hit(boosted, 1);
+        stale.source.zone_change_generation = Some(999);
+        assert!(damaged_players(vec![stale]).is_empty());
+    }
+
+    /// CR 603.2c: each damaged permanent is its own event, with all the damage dealt to it at once.
+    #[test]
+    fn issue_420_each_damaged_permanent_is_one_occurrence_with_its_total() {
+        let (mut engine, source) = trigger_limit_source();
+        let other = engine.state.players[0].hand[0];
+        engine.state.objects.get_mut(&other).unwrap().card_id = "grizzly_bears".into();
+        move_object_to_zone(
+            &mut engine.state,
+            engine.registry,
+            other,
+            Zone::Battlefield,
+            None,
+        )
+        .unwrap();
+        add_limited_grant(
+            &mut engine,
+            source,
+            TriggerCondition::WheneverPermanentIsDealtDamage {
+                controller: CastTriggerPlayer::Controller,
+                filter: PermanentEventFilter {
+                    permanent_type: Some(PermanentTypeFilter::Creature),
+                    ..Default::default()
+                },
+            },
+        );
+        let damage = |object, recipient, amount| GameEvent::DamageDealt {
+            event: DamageEvent::combat(object, 1, "source", recipient, amount),
+        };
+        let triggers = engine.collect_event_triggers(&[
+            damage(200, DamageRecipient::Permanent(other), 2),
+            damage(200, DamageRecipient::Permanent(source), 1),
+            damage(201, DamageRecipient::Permanent(other), 3),
+            damage(201, DamageRecipient::Player(0), 4),
+            damage(202, DamageRecipient::Permanent(source), 0),
+        ]);
+        let contexts: Vec<_> = triggers
+            .iter()
+            .map(|trigger| {
+                let context = trigger.trigger_context;
+                (
+                    context.observed_object.map(|object| object.object_id),
+                    context.event_count,
+                )
+            })
+            .collect();
+        assert_eq!(contexts, [(Some(other), Some(5)), (Some(source), Some(1))]);
     }
 
     /// CR 603.2c: one source's simultaneous damage to one player is one event, so a redirected
@@ -6805,6 +6938,7 @@ mod tests {
             colors: Vec::new(),
             types: vec!["Enchantment".into()],
             power_toughness: (None, None),
+            power_above_base: false,
             event_conditions_checked: false,
             object_id: 100,
             card_id: "curse_of_disturbance".into(),
@@ -6930,6 +7064,7 @@ mod tests {
             colors: Vec::new(),
             types: vec!["Artifact".into()],
             power_toughness: (None, None),
+            power_above_base: false,
             event_conditions_checked: false,
             object_id: 100,
             card_id: "coveted_jewel".into(),
@@ -7039,6 +7174,7 @@ mod tests {
             colors: Vec::new(),
             types: vec!["Artifact".into()],
             power_toughness: (None, None),
+            power_above_base: false,
             event_conditions_checked: false,
             object_id: 100,
             card_id: "coveted_jewel".into(),

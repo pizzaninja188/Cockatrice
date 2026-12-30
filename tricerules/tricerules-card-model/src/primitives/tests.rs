@@ -27455,6 +27455,48 @@ fn permanent_event_counter_predicates_are_exact_and_fail_closed() {
     assert!(!default.contains("counter"));
 }
 
+/// Base power is known for a permanent on the battlefield, never for a graveyard card or for a
+/// permanent projected through layer 5 as it enters, and a repeating observer reads no filter.
+#[test]
+fn power_above_base_is_read_only_where_it_is_known() {
+    let validate = |trigger: &str| {
+        ron::from_str::<TriggerCondition>(trigger)
+            .expect(trigger)
+            .validate()
+    };
+    for branch in [
+        "power_above_base: true",
+        "any_of: Some([(power_above_base: true)])",
+    ] {
+        for trigger in ["WheneverCreatureDies", "WheneverPermanentIsDealtDamage"] {
+            assert_eq!(validate(&format!("{trigger}(filter: ({branch}))")), Ok(()));
+        }
+        validate(&format!("WheneverCardsLeaveGraveyard(filter: ({branch}))")).unwrap_err();
+        let filter: crate::primitives::PermanentEventFilter =
+            ron::from_str(&format!("({branch})")).unwrap();
+        filter.validate_entering().unwrap_err();
+    }
+    // Both damage triggers validate their filter.
+    let contradictory = "filter: (source_only: true, exclude_source: true)";
+    for trigger in [
+        "WheneverCreatureDealsCombatDamageToPlayer",
+        "WheneverPermanentIsDealtDamage",
+    ] {
+        validate(&format!("{trigger}({contradictory})")).unwrap_err();
+    }
+
+    let repeating = |filter: &str| {
+        ron::from_str::<SpellEffectKind>(&format!(
+            "CreateRepeatingDelayedTrigger(ability: (ability_id: \"later\", presentation: Fallback, \
+             trigger: WheneverCreatureDealsCombatDamageToPlayer({filter}), effect: [Investigate(count: 1)]))"
+        ))
+        .unwrap()
+        .validate(super::EffectContext::Ability)
+    };
+    assert_eq!(repeating(""), Ok(()));
+    repeating("filter: (power_above_base: true)").unwrap_err();
+}
+
 /// The checks added with the #339 investigate cards.
 #[test]
 fn investigate_batch_shapes_reject_what_the_engine_cannot_run() {

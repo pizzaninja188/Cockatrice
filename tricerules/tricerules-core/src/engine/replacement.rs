@@ -7263,6 +7263,7 @@ mod tests {
                     colors: Vec::new(),
                     keywords: Vec::new(),
                     power: Some(1),
+                    power_above_base: false,
                     counters: BTreeMap::new(),
 
                     designations: Vec::new(),

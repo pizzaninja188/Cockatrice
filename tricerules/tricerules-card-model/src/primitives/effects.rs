@@ -9938,25 +9938,18 @@ impl SpellEffectKind {
                         controller: CastTriggerPlayer::AnyPlayer,
                         filter: Default::default(),
                     };
-                let expected_trigger = matches!(
-                    ability.trigger,
+                // Jace, Cunning Castaway triggers once for each damaged player, Mistway Spy once for
+                // each such creature. The observer reads no filter.
+                let combat_damage = matches!(
+                    &ability.trigger,
                     TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
                         source_controller: CastTriggerPlayer::Controller,
                         damaged_player: CastTriggerPlayer::AnyPlayer,
-                        cardinality: CombatDamageTriggerCardinality::OneOrMorePerDamagedPlayer,
-                    }
+                        filter,
+                        cardinality: _,
+                    } if *filter == super::PermanentEventFilter::default()
                 );
-                // Mistway Spy: "whenever a creature you control deals combat damage to a player,
-                // investigate" triggers once for each such creature.
-                let each_creature = matches!(
-                    ability.trigger,
-                    TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
-                        source_controller: CastTriggerPlayer::Controller,
-                        damaged_player: CastTriggerPlayer::AnyPlayer,
-                        cardinality: CombatDamageTriggerCardinality::EachCreature,
-                    }
-                );
-                if !expected_trigger && !creature_dies && !each_creature {
+                if !combat_damage && !creature_dies {
                     return Err(
                         "CreateRepeatingDelayedTrigger requires a controller-creature combat-damage-to-any-player, an unfiltered creature-dies or a spell-cast trigger".into(),
                     );
@@ -9993,7 +9986,13 @@ impl SpellEffectKind {
                                 .into(),
                         );
                     }
-                } else if each_creature {
+                } else if matches!(
+                    ability.trigger,
+                    TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
+                        cardinality: CombatDamageTriggerCardinality::EachCreature,
+                        ..
+                    }
+                ) {
                     if !matches!(
                         ability.effect.as_slice(),
                         [SpellEffectKind::Investigate { .. }

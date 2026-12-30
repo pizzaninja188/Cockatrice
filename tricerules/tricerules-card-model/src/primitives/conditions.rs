@@ -994,6 +994,11 @@ pub struct PermanentEventFilter {
     /// The permanent was this color at the event: "saddled by a blue creature" (Rideable Mantis).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_color: Option<super::Color>,
+    /// The permanent's power was greater than its base power at the event: a counter or effect in
+    /// layer 7c raised it (Kutzil, Malamet Exemplar). Base power is the value after layer 7b, so an
+    /// effect that sets power and a characteristic-defining ability are part of it (CR 613.4).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub power_above_base: bool,
     /// CR 607.2d: the event permanent must have the creature type chosen by this source's linked
     /// [`super::StaticAbilityDef::AsEntersChoose`] ability (Molten Echoes). The engine narrows the
     /// filter to the choice recorded at event time; with none it matches nothing. Only a printed
@@ -1017,9 +1022,20 @@ impl PermanentEventFilter {
             || self.any_of.iter().flatten().any(Self::reads_counters)
     }
 
-    /// Whether matching reads a fact only a permanent has: its counters or designations.
+    fn reads_power_above_base(&self) -> bool {
+        self.power_above_base
+            || self
+                .any_of
+                .iter()
+                .flatten()
+                .any(Self::reads_power_above_base)
+    }
+
+    /// Whether matching reads a fact only a permanent has: its counters, designations or a power
+    /// raised above its base power.
     pub(crate) fn reads_permanent_status(&self) -> bool {
         self.reads_counters()
+            || self.reads_power_above_base()
             || !self.required_designations.is_empty()
             || self
                 .any_of
@@ -1028,9 +1044,13 @@ impl PermanentEventFilter {
                 .any(Self::reads_permanent_status)
     }
 
-    /// As [`Self::validate`], for a permanent seen as it enters, which has no designation yet.
+    /// As [`Self::validate`], for a permanent projected as it enters: it has no designation yet,
+    /// and its characteristics are known only through layer 5.
     pub(crate) fn validate_entering(&self) -> Result<(), String> {
         self.reject_entering_designations()?;
+        if self.reads_power_above_base() {
+            return Err("an entering permanent's power is not yet known".into());
+        }
         self.validate()
     }
 

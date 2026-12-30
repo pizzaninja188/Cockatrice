@@ -1102,6 +1102,7 @@ struct TriggerSourceSnapshot {
     all_creature_types: bool,
     colors: Vec<Color>,
     power_toughness: (Option<i64>, Option<i64>),
+    power_above_base: bool,
     object_id: ObjectId,
     card_id: String,
     face_name: String,

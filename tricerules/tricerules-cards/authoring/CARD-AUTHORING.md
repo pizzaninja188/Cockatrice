@@ -157,7 +157,9 @@ only other attackers whose power is greater than this creature's as attackers ar
 
 "You may [do something]. Do this only once each turn" is `may: true, once_each_turn_action: true`
 (Baron Strucker, HYDRA Overlord). Every trigger still goes on the stack; choosing to do it spends
-the turn's use, and declining keeps it available for the next trigger.
+the turn's use, and declining keeps it available for the next trigger. The action may have targets
+(The Sensational She-Hulk) if at least one is required: they are chosen as the ability goes on the
+stack, and the choice is still made on resolution (CR 603.5).
 
 "Whenever you waterbend, earthbend, firebend, or airbend" is `WheneverPlayerBends(player:
 Controller)`. The condition `ForPlayers(.., predicate: BentAllElementsThisTurn)` reads the turn
@@ -1921,7 +1923,7 @@ A permanent carries it as `StaticAbilityDef::ProhibitSpellCasts(...)`; an emblem
 value as `StaticEmblemEffect::ProhibitSpellCasts(...)`. Steel Golem is `ProhibitSpellCasts((players:
 Controller, spell_type: Some(Creature)))`, Narset Transcendent's emblem `(players: Opponents,
 spell_type: Some(Noncreature))`. "Your opponents can't cast spells during your turn" (Voice of
-Victory, Dragonlord Dromoka) is `(players: Opponents)` with the wrapper condition
+Victory, Dragonlord Dromoka, Kutzil, Jennifer Walters) is `(players: Opponents)` with the wrapper condition
 `Some(ActivePlayer(players: Controller))`. The engine reads every functioning prohibition through
 one query at each cast offer and each begin/commit, judging the face that would be cast (so a
 face-down, Prototype or modal-face cast is judged by its own characteristics, CR 601.3a/601.3e).
@@ -2246,6 +2248,20 @@ time is added together and triggers once. "That much" is `Amount::EventCount`, t
 when it exceeds toughness: Barbed Servitor uses
 `TargetPlayerLosesLife(amount: EventCount, target: (kind: OpponentPlayer))`. The enchanted or
 equipped form, `WheneverAttachedObjectIsDealtDamage`, supplies it too.
+
+"Whenever a creature you control is dealt damage" is `WheneverPermanentIsDealtDamage(controller:
+Controller, filter: (permanent_type: Some(Creature)))` (The Sensational She-Hulk). It triggers once
+for each damaged permanent, which is the `TriggerObject`, and supplies that permanent's own total.
+Name the permanent type: without one, planeswalkers and battles match too.
+
+### Which creatures deal combat damage, and base power
+
+`WheneverCreatureDealsCombatDamageToPlayer` takes a `filter` for the damaging creature, read right
+after the damage is dealt. "One or more creatures you control each with power greater than its base
+power" is `filter: (power_above_base: true), cardinality: OneOrMorePerDamagedPlayer` (Kutzil, Malamet
+Exemplar). Base power is the value after layer 7b, so an effect that sets power and a */* ability are
+part of it, while counters and +X/+Y effects are not. `power_above_base` is rejected for graveyard
+cards and entry replacements, and a repeating delayed trigger accepts no `filter`.
 
 ### Damage a source deals to a player
 

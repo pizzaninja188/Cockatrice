@@ -1121,6 +1121,7 @@ impl GameEngine {
                             colors,
                             keywords: vec![],
                             power: None,
+                            power_above_base: false,
                             counters: Default::default(),
 
                             designations: Vec::new(),
