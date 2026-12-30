@@ -469,6 +469,12 @@ pub(crate) fn move_graveyard_object_to_exile(
         .or_default() += 1;
 }
 
+pub(crate) fn inject_exiled_card(engine: &mut GameEngine, player: usize, card_id: &str) -> u32 {
+    let object = inject_graveyard_card(engine, player, card_id);
+    move_graveyard_object_to_exile(engine, player, object);
+    object
+}
+
 pub(crate) fn resolve_entire_stack_three_player(engine: &mut GameEngine) {
     loop {
         answer_trigger_order_in_engine_order(engine);

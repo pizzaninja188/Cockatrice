@@ -2898,6 +2898,13 @@ pub enum SpellEffectKind {
         #[serde(default)]
         attached_to: Option<ObjectFilter>,
     },
+    /// Move each targeted card from exile to its owner's hand or library. Any face-up exiled card
+    /// the filter matches is a legal target; cards tied to the source that exiled them use
+    /// `ReturnLinkedExiledCards`.
+    MoveExiledCards {
+        filter: super::ExiledCardFilter,
+        destination: super::ExiledCardDestination,
+    },
     /// CR 611.2a: each targeted graveyard card gains a keyword until end of turn. The grant belongs
     /// to that exact card object, so any zone change ends it (CR 400.7). The Flashback instant and
     /// Sphinx of Forgotten Lore grant flashback, Songcrafter Mage harmonize, and Cursecloth
@@ -3795,6 +3802,10 @@ pub struct ZoneCardFilter {
     /// Edgewall Inn and Seek Thrills inspect the presence of Adventure characteristics.
     #[serde(default)]
     pub has_adventure: Option<bool>,
+    /// The card has the warp ability (CR 702.185a), however it reached its zone: Blade of the
+    /// Swarm's "exiled card with warp". A "warped" card in exile (CR 702.185b) is a narrower set.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub has_warp: bool,
     #[serde(default)]
     pub printed_power: Option<PowerComparison>,
 }
@@ -3986,7 +3997,7 @@ impl ZoneCardFilter {
     /// Whether one physical card outside the battlefield and stack matches this filter. `card`
     /// supplies its characteristics in that zone: the printed reading
     /// ([`crate::PrintedOutsideStack`]) or the engine's derived characteristics, which include
-    /// characteristic-defining abilities (CR 604.3). The Adventure and printed-power leaves read
+    /// characteristic-defining abilities (CR 604.3). The Adventure, warp and printed-power leaves read
     /// the physical card's printed data by definition.
     pub fn matches_card(
         &self,
@@ -4030,6 +4041,7 @@ impl ZoneCardFilter {
             && self
                 .has_adventure
                 .is_none_or(|required| (definition.layout == crate::Layout::Adventure) == required)
+            && (!self.has_warp || definition.has_warp_outside_stack())
             && self.printed_power.is_none_or(|comparison| {
                 card.printed_power(definition)
                     .is_some_and(|power| comparison.matches_signed(i64::from(power)))
@@ -6337,6 +6349,9 @@ impl SpellEffectKind {
             | SpellEffectKind::CastTargetGraveyardCard { filter } => {
                 vec![TargetRole::GraveyardCard(filter)]
             }
+            SpellEffectKind::MoveExiledCards { filter, .. } => {
+                vec![TargetRole::ExiledCard(filter)]
+            }
             SpellEffectKind::ReturnLinkedExiledCards {
                 producer_ability_id,
                 linked_exile_id,
@@ -6537,6 +6552,7 @@ impl SpellEffectKind {
                 | TargetRole::StackSpellOrAbility(_)
                 | TargetRole::StackObjectWithSingleTarget
                 | TargetRole::GraveyardCard(_)
+                | TargetRole::ExiledCard(_)
                 | TargetRole::LinkedExileCard { .. } => None,
             })
             .collect()
@@ -7995,6 +8011,9 @@ impl SpellEffectKind {
                     "GrantGraveyardKeyword does not support a trigger-object mana value".into(),
                 );
             }
+        }
+        if let SpellEffectKind::MoveExiledCards { filter, .. } = self {
+            filter.card.validate()?;
         }
         if let SpellEffectKind::CastTargetGraveyardCard { filter } = self {
             filter.validate()?;

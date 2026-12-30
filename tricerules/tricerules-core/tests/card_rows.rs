@@ -50,6 +50,8 @@ enum Setup {
     Battlefield(Place),
     Hand(Place),
     Graveyard(Place),
+    /// Face up, with nothing linked to it.
+    Exile(Place),
     /// Goes on top, so the last one listed is the top card.
     LibraryTop(Place),
 }
@@ -232,6 +234,7 @@ impl Run {
             Setup::Battlefield(place) => (place, inject_permanent_on_battlefield),
             Setup::Hand(place) => (place, inject_card_into_hand),
             Setup::Graveyard(place) => (place, inject_graveyard_card),
+            Setup::Exile(place) => (place, inject_exiled_card),
             Setup::LibraryTop(place) => (place, put_on_library_top),
         };
         assert!(
@@ -273,8 +276,13 @@ impl Run {
                 let object = self.object(name);
                 let mut target = target_object(object).remove(0);
                 // As a client does; a group that takes cards from both zones tells them apart.
-                if self.engine.state.objects[&object].zone == Zone::Graveyard {
-                    target.kind = TargetRefKind::Graveyard as i32;
+                let card_zone = match self.engine.state.objects[&object].zone {
+                    Zone::Graveyard => Some(TargetRefKind::Graveyard),
+                    Zone::Exile => Some(TargetRefKind::Exile),
+                    _ => None,
+                };
+                if let Some(kind) = card_zone {
+                    target.kind = kind as i32;
                     // A target bound to X names the exact card.
                     target.expected_zone_change_generation =
                         Some(self.reference(object).zone_change_generation);

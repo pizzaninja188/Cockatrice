@@ -440,6 +440,9 @@ pub enum TargetRole<'a> {
     /// first filter matches or a graveyard card the second does (Aurelia's Vindicator). A target
     /// keeps the zone it was chosen in (CR 608.2b).
     PermanentOrGraveyardCard(&'a ObjectFilter, &'a GraveyardFilter),
+    /// A face-up card in exile constrained by its owner and card characteristics, whoever or
+    /// whatever exiled it.
+    ExiledCard(&'a ExiledCardFilter),
     /// A face-up card in exile that the source exiled with the named linked ability (CR 607.2a).
     LinkedExileCard {
         producer_ability_id: &'a crate::AbilityId,
@@ -480,6 +483,7 @@ impl TargetRole<'_> {
             | Self::StackAbility
             | Self::StackSpellOrAbility(_)
             | Self::StackObjectWithSingleTarget
+            | Self::ExiledCard(_)
             | Self::LinkedExileCard { .. } => false,
         }
     }
@@ -494,6 +498,7 @@ impl TargetRole<'_> {
             | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
+            | Self::ExiledCard(_)
             | Self::LinkedExileCard { .. } => true,
         }
     }
@@ -510,6 +515,7 @@ impl TargetRole<'_> {
             | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
+            | Self::ExiledCard(_)
             | Self::LinkedExileCard { .. } => false,
         }
     }
@@ -526,6 +532,7 @@ impl TargetRole<'_> {
             | Self::StackObjectWithSingleTarget
             | Self::GraveyardCard(_)
             | Self::PermanentOrGraveyardCard(..)
+            | Self::ExiledCard(_)
             | Self::LinkedExileCard { .. } => false,
         }
     }
@@ -2327,12 +2334,14 @@ impl TargetController {
 }
 
 /// CR 110.2 ownership is independent of current control. Get Out's targets and Brand's
-/// untargeted selection restrict permanents to ones you own under any player's control.
+/// untargeted selection restrict permanents to ones you own under any player's control. Sentinel
+/// of Lost Lore's modes restrict exiled cards to ones you own and ones you don't.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum TargetOwner {
     #[default]
     Any,
     You,
+    NotYou,
 }
 
 /// Inclusive comparison against a permanent's current derived power.
@@ -2535,6 +2544,27 @@ impl GraveyardFilter {
         }
         self.card.as_ref().map_or(Ok(()), ZoneCardFilter::validate)
     }
+}
+
+/// "Target exiled card with warp" (Blade of the Swarm), "target card you own in exile that has an
+/// Adventure" (Sentinel of Lost Lore). `card` is required because a face-down exiled card has no
+/// characteristics (CR 406.3a), so it never matches.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExiledCardFilter {
+    #[serde(default)]
+    pub owner: TargetOwner,
+    pub card: ZoneCardFilter,
+}
+
+/// Where a targeted exiled card goes. Blade of the Swarm uses the library, Runic Repetition the
+/// hand, and Sentinel of Lost Lore each of them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExiledCardDestination {
+    /// The card goes to its owner's hand.
+    Hand,
+    /// The card goes on the bottom of its owner's library.
+    LibraryBottom,
 }
 
 /// Where a card returned from the graveyard lands (CR 400.1).

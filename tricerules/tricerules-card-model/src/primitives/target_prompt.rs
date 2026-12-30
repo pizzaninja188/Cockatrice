@@ -359,11 +359,16 @@ fn battlefield(
             (TargetController::AffectedPlayer, _, _) => phrase.add("that player controls"),
         }
     }
-    if *owner == TargetOwner::You {
-        phrase.add(match chooser {
-            TargetChooser::Controller => "you own",
-            TargetChooser::ChosenOpponent => "the ability's controller owns",
-        });
+    match (owner, chooser) {
+        (TargetOwner::Any, _) => {}
+        (TargetOwner::You, TargetChooser::Controller) => phrase.add("you own"),
+        (TargetOwner::You, TargetChooser::ChosenOpponent) => {
+            phrase.add("the ability's controller owns")
+        }
+        (TargetOwner::NotYou, TargetChooser::Controller) => phrase.add("you don't own"),
+        (TargetOwner::NotYou, TargetChooser::ChosenOpponent) => {
+            phrase.add("the ability's controller doesn't own")
+        }
     }
     phrase
         .qualifiers
@@ -503,6 +508,7 @@ fn zone_card(filter: &ZoneCardFilter, plural: bool, location: &str) -> Option<Ph
         excluded_subtypes,
         required_supertypes,
         has_adventure: None,
+        has_warp,
         printed_power: None,
     } = filter
     else {
@@ -576,6 +582,9 @@ fn zone_card(filter: &ZoneCardFilter, plural: bool, location: &str) -> Option<Ph
     phrase
         .qualifiers
         .extend(bounds("mana value", *min_mana_value, *max_mana_value));
+    if *has_warp {
+        phrase.add("with warp");
+    }
     phrase.add(location);
     if excludes_instants_and_sorceries {
         phrase.add("excluding instants and sorceries");
@@ -742,6 +751,15 @@ fn role_phrase(role: TargetRole<'_>, group: &TargetGroupDef, plural: bool) -> Op
         ),
         // Each such card authors its own prompt.
         TargetRole::PermanentOrGraveyardCard(..) => None,
+        TargetRole::ExiledCard(filter) => zone_card(
+            &filter.card,
+            plural,
+            match filter.owner {
+                TargetOwner::Any => "in exile",
+                TargetOwner::You => "you own in exile",
+                TargetOwner::NotYou => "you don't own in exile",
+            },
+        ),
         // "Exiled with" names the source, so the card authors its own prompt.
         TargetRole::LinkedExileCard { .. } => None,
     }

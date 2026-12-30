@@ -83,6 +83,8 @@ mod destruction;
 #[cfg(test)]
 mod destruction_tests;
 mod dispatch;
+#[cfg(test)]
+mod exiled_card_move_tests;
 mod gift;
 #[cfg(test)]
 mod hand_entry_cohort_tests;
@@ -650,10 +652,14 @@ impl EffectCx<'_> {
             })
     }
 
-    /// This instruction's targets that are still the same cards in a graveyard. Their filter was
+    fn current_graveyard_targets(&self) -> Vec<ObjectId> {
+        self.current_card_targets(Zone::Graveyard)
+    }
+
+    /// This instruction's targets that are still the same cards in `zone`. Their filter was
     /// checked once, before the first instruction (CR 608.2b): an earlier instruction may have
     /// changed what it counts.
-    fn current_graveyard_targets(&self) -> Vec<ObjectId> {
+    fn current_card_targets(&self, zone: Zone) -> Vec<ObjectId> {
         self.targets
             .iter()
             .copied()
@@ -662,7 +668,7 @@ impl EffectCx<'_> {
                     .state
                     .objects
                     .get(&object_id)
-                    .is_some_and(|object| object.zone == Zone::Graveyard)
+                    .is_some_and(|object| object.zone == zone)
                     && self.target_receipts.iter().any(|receipt| {
                         receipt.object_id == object_id
                             && receipt.zone_change_generation.is_some()

@@ -2074,7 +2074,13 @@ with AND; `any_of` contains at least two distinct branches and cannot share a no
 Required subtypes all match, excluded subtypes/types must not match, and mana-value bounds are
 inclusive. `has_adventure` tests the presence of Adventure characteristics, not which face was
 last cast. `printed_power` inspects the normal/front printed numeric power; it does not evaluate
-battlefield modifiers.
+battlefield modifiers. `has_warp` is a card "with warp": it has the ability, however it reached its
+zone. A "warped" card in exile (CR 702.185b) is only one its warp trigger exiled.
+
+`MoveExiledCards` targets face-up cards in exile and puts them into their owners' hands or on the
+bottom of their owners' libraries. Its `ExiledCardFilter` has an `owner` (`Any`, `You`, `NotYou`) and
+a required `card` predicate; a face-down card never matches (CR 406.3a). Cards tied to the ability
+that exiled them use `ReturnLinkedExiledCards`.
 
 `GraveyardFilter` adds target context around an optional `card` predicate. Its `owner` and
 generation-aware `excluded_objects` apply to every branch. Omit `card` for any card in the allowed

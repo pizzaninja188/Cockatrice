@@ -3640,6 +3640,7 @@ fn zone_filter_matches_characteristics(
     }
     let printed_filter = ZoneCardFilter {
         has_adventure: filter.has_adventure,
+        has_warp: filter.has_warp,
         printed_power: filter.printed_power,
         ..Default::default()
     };
@@ -5141,6 +5142,23 @@ pub(super) fn move_graveyard_cards(
         destination,
         battlefield_candidates,
     )
+}
+
+/// Put each target card still in exile into its owner's hand or library (CR 608.2b), through the
+/// same owner-zone transaction as graveyard moves.
+pub(super) fn move_exiled_cards(
+    cx: &mut EffectCx<'_>,
+    destination: tricerules_card_model::primitives::ExiledCardDestination,
+) -> Result<EffectOutcome, EngineError> {
+    use tricerules_card_model::primitives::ExiledCardDestination;
+    let targets = cx.current_card_targets(Zone::Exile);
+    let destination = match destination {
+        ExiledCardDestination::Hand => OwnerZoneDestination::Hand,
+        ExiledCardDestination::LibraryBottom => {
+            OwnerZoneDestination::Library(LibraryPlacement::Bottom)
+        }
+    };
+    super::battlefield_returns::begin_battlefield_cohort_move(cx, targets, destination, Vec::new())
 }
 
 pub(super) fn return_linked_exiled_cards(

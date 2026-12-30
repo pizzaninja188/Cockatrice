@@ -1692,6 +1692,7 @@ impl CardDefinition {
             && filter
                 .has_adventure
                 .is_none_or(|required| (self.layout == Layout::Adventure) == required)
+            && (!filter.has_warp || face.warp_cost.is_some())
             && filter.printed_power.is_none_or(|comparison| {
                 face.power
                     .is_some_and(|power| comparison.matches_signed(i64::from(power)))
@@ -1790,6 +1791,16 @@ impl CardDefinition {
             self.faces_iter().any(|face| face.has_subtype(subtype))
         } else {
             self.primary_face().has_subtype(subtype)
+        }
+    }
+
+    /// Whether this physical card has warp (CR 702.185a) outside the battlefield and stack. Split
+    /// cards combine both halves; other multiface layouts use only their normal/front face.
+    pub fn has_warp_outside_stack(&self) -> bool {
+        if matches!(self.layout, Layout::Split | Layout::Room) {
+            self.faces_iter().any(|face| face.warp_cost.is_some())
+        } else {
+            self.primary_face().warp_cost.is_some()
         }
     }
 

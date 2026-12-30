@@ -638,6 +638,9 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::MoveGraveyardCards { .. } => {
             zones::move_graveyard_cards(cx, effect)?
         }
+        SpellEffectKind::MoveExiledCards { destination, .. } => {
+            zones::move_exiled_cards(cx, destination)?
+        }
         effect @ SpellEffectKind::GrantGraveyardKeyword { .. } => {
             zones::grant_graveyard_keyword(cx, effect)?
         }

@@ -155,6 +155,8 @@ fn issue_198_printed_characteristics_preserve_multiface_and_changeling_semantics
         ("changeling_wayfinder", "(excluded_subtypes: [\"Pirate\"])", false),
         ("changeling_wayfinder", "(required_subtypes: [\"Forest\"])", false),
         ("forest", "(printed_power: Some(AtMost(0)))", false),
+        ("knight_luminary", "(has_warp: true)", true),
+        ("grizzly_bears", "(has_warp: true)", false),
     ] {
         let definition = tricerules_cards::registry::global().get(id).expect(id);
         let filter: ZoneCardFilter = ron::from_str(predicate).unwrap();

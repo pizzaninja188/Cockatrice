@@ -793,6 +793,10 @@ pub(super) fn target_owner_matches(
             .objects
             .get(&oid)
             .is_some_and(|o| o.owner == reference_player),
+        TargetOwner::NotYou => state
+            .objects
+            .get(&oid)
+            .is_some_and(|o| o.owner != reference_player),
     }
 }
 
@@ -839,7 +843,9 @@ pub(super) fn target_ref_role_legality_error(
                 kind
             }
             TargetRole::PermanentOrGraveyardCard(..) => rv1::TargetRefKind::Graveyard,
-            TargetRole::LinkedExileCard { .. } => rv1::TargetRefKind::Exile,
+            TargetRole::ExiledCard(_) | TargetRole::LinkedExileCard { .. } => {
+                rv1::TargetRefKind::Exile
+            }
             TargetRole::Filtered(_) => unreachable!(),
         };
         if kind != expected {
@@ -949,6 +955,11 @@ pub(super) fn target_ref_role_legality_error(
             },
             "target must be a matching permanent or graveyard card",
         ),
+        TargetRole::ExiledCard(filter) => (
+            exiled_card_matches(engine, tid, &filter.card)
+                && target_owner_matches(&engine.state, filter.owner, caster, tid),
+            "target must be a matching face-up card in exile",
+        ),
         TargetRole::LinkedExileCard {
             producer_ability_id,
             linked_exile_id,
@@ -970,6 +981,26 @@ pub(super) fn target_ref_role_legality_error(
     } else {
         Err(EngineError::Illegal(message))
     }
+}
+
+/// A card in exile that `filter` matches. A face-down one has no characteristics (CR 406.3a), so
+/// it never does.
+fn exiled_card_matches(
+    engine: &GameEngine,
+    oid: ObjectId,
+    filter: &tricerules_card_model::primitives::ZoneCardFilter,
+) -> bool {
+    engine
+        .state
+        .objects
+        .get(&oid)
+        .is_some_and(|object| object.zone == Zone::Exile)
+        && super::card_predicates::zone_card_matches_filter(
+            &engine.state,
+            engine.registry,
+            oid,
+            Some(filter),
+        )
 }
 
 /// A face-up card in exile that this exact source incarnation exiled with the named linked ability
@@ -1003,11 +1034,7 @@ fn linked_exile_target_legal(
             .then(|| engine.linked_exile_occurrence(source.object_id))
             .flatten()
     });
-    engine
-        .state
-        .objects
-        .get(&tid)
-        .is_some_and(|object| object.zone == Zone::Exile && !object.face_down)
+    exiled_card_matches(engine, tid, filter)
         && engine
             .state
             .linked_exile_records
@@ -1025,12 +1052,6 @@ fn linked_exile_target_legal(
                             && linked.zone_change_generation == generation_of(tid)
                     })
             })
-        && super::card_predicates::zone_card_matches_filter(
-            &engine.state,
-            engine.registry,
-            tid,
-            Some(filter),
-        )
 }
 
 pub(super) fn target_role_legal_at_resolution(

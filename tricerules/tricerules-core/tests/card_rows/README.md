@@ -45,7 +45,7 @@ The game has two players, 0 and 1, and starts in player 0's first main phase wit
 libraries and opening hands. `player` defaults to 0. Give two copies of a card different `name`s;
 steps use the `name`, which defaults to the card ID. A name follows its card between zones.
 
-- **Setup:** `Battlefield`, `Hand`, `Graveyard`, `LibraryTop`. Nothing triggers, and permanents can
+- **Setup:** `Battlefield`, `Hand`, `Graveyard`, `Exile` (face up), `LibraryTop`. Nothing triggers, and permanents can
   attack and tap at once. Planeswalkers have their printed loyalty. To test an enters trigger, cast the card.
   Cast a permanent whose static ability counts things too: a placed one starts counting only once it has entered properly.
 - **Play:** `Cast(card, player, mana, x, face, targets, modes, costs, discard, waterbend, gift, face_down)`, `Activate(source, player, ability, mana,
