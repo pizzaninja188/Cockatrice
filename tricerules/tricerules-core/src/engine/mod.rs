@@ -1212,6 +1212,14 @@ enum GameEvent {
     BecamePlotted {
         object: TriggerObjectRef,
     },
+    /// CR 702.29c: a card was discarded to pay the cost of its own cycling ability. `card` is the
+    /// incarnation the discard made of it, in whatever zone it ended up. Emitted with the
+    /// ability's other cost events, alongside its `Discarded`.
+    Cycled {
+        card: TriggerObjectRef,
+        /// The X paid in the cycling cost; zero for a cost without X.
+        chosen_x: u32,
+    },
     /// One actual untapped-to-tapped status edge. The generation and controller are captured at
     /// the event boundary so attached-object triggers never rebind after a zone change.
     BecameTapped {

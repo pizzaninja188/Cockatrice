@@ -805,6 +805,22 @@ fn validate_scoped_granted_activation_metadata(
     Ok(())
 }
 
+/// CR 702.29c: "When you cycle this card" needs a cycling ability on the same face to trigger it.
+fn validate_cycled_triggers(face: &CardFace) -> Result<(), String> {
+    let cycles = face
+        .activated_abilities
+        .iter()
+        .any(|ability| ability.is_cycling());
+    let triggers = face
+        .triggered_abilities
+        .iter()
+        .any(|ability| ability.trigger == TriggerCondition::WhenSelfCycled);
+    if triggers && !cycles {
+        return Err("a when-you-cycle-this trigger needs a cycling ability on its face".into());
+    }
+    Ok(())
+}
+
 /// `TargetGroupDef::max_is_x` and an X total-mana-value limit read the X announced while turning
 /// their own source face up. A reflexive ability's targeting is checked by the program that pays X.
 fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
@@ -4811,7 +4827,9 @@ impl CardRegistry {
                         reason: "Disguise requires a single-face permanent card".into(),
                     });
                 }
-                if let Err(reason) = validate_x_target_groups(face) {
+                if let Err(reason) =
+                    validate_cycled_triggers(face).and_then(|()| validate_x_target_groups(face))
+                {
                     return Err(RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,

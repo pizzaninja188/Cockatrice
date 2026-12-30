@@ -4,9 +4,9 @@ use super::{
     AbilityCost, ActivatedCostModifier, Amount, CardTypeFilter, CastCostReceiptCondition, Color,
     CounterKind, EffectContext, EffectSubject, GameCondition, Keyword, ManaSpendingRestriction,
     ObjectCastCostKind, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
-    PermanentEventFilter, PowerComparison, RelativePlayerSet, SpecialActionManaPurpose,
-    SpellCostFilter, SpellEffectKind, SpellKeyword, StackSpellFilter, TargetController, TargetKind,
-    TargetingDef, ZoneCardFilter,
+    PermanentEventFilter, PlayerRecipient, PowerComparison, RelativePlayerSet,
+    SpecialActionManaPurpose, SpellCostFilter, SpellEffectKind, SpellKeyword, StackSpellFilter,
+    TargetController, TargetKind, TargetingDef, ZoneCardFilter,
 };
 use crate::{AbilityId, AbilityLinkId, AbilityPresentation, ManaAmount, ManaCost, ModalDef};
 use serde::{Deserialize, Serialize};
@@ -570,6 +570,43 @@ impl ActivatedAbilityDef {
                 SpellEffectKind::Equip { .. } | SpellEffectKind::EquipPlaneswalker { .. }
             )
         })
+    }
+
+    /// CR 702.29a, 702.29e-f: "Cycling [cost]" means "[Cost], Discard this card: Draw a card", and
+    /// typecycling, which is also cycling, searches for a card of the type instead. Cards author
+    /// that meaning, so the meaning identifies the ability. Other abilities that discard their own
+    /// card (channel, bloodrush, transmute's sorcery timing) differ in effect or restrictions.
+    pub fn is_cycling(&self) -> bool {
+        let draws_or_searches = match self.effect.as_slice() {
+            [SpellEffectKind::Draw { who, count }] => {
+                *who == PlayerRecipient::Controller && *count == Amount::Fixed(1)
+            }
+            [SpellEffectKind::SearchLibrary {
+                who: PlayerRecipient::Controller,
+                optional: false,
+                count: Amount::Fixed(1),
+                filter: Some(_),
+                mana_value_x: None,
+                selection_constraint: None,
+                slots,
+                zones,
+                destination: super::SearchDestination::Hand,
+                conditional_destination: None,
+                shuffle: true,
+                reveal: true,
+                selection_bounds: None,
+            }] => slots.is_empty() && *zones == super::SearchZoneSelection::default(),
+            _ => false,
+        };
+        draws_or_searches
+            && self.source_zone == AbilitySourceZone::Hand
+            && self.costs.contains(&AbilityCost::DiscardSelf)
+            && self.timing == ActivationTiming::Normal
+            && self.program.is_none()
+            && self.modal.is_none()
+            && self.targeting.is_none()
+            && self.conditions.is_empty()
+            && self.activation_limit.is_none()
     }
 
     pub fn is_loyalty_ability(&self) -> bool {
@@ -1323,6 +1360,12 @@ pub enum TriggerCondition {
     /// an effect. The card is in exile by then, so the ability functions from exile and must
     /// declare `source_zone: Exile`. Aloe Alchemist and Longhorn Sharpshooter.
     WhenSelfBecomesPlotted,
+    /// CR 702.29c: "When you cycle this card", that is, when it is discarded to pay the cost of
+    /// one of its own cycling or typecycling abilities. Declare `source_zone: Graveyard`, where the
+    /// card normally ends up; the engine matches it in whatever zone the discard put it (exile,
+    /// under Leyline of the Void). `"X"` reads the X paid in that cycling cost. Valor's Flagship,
+    /// Shark Typhoon and Magmakin Artillerist.
+    WhenSelfCycled,
     /// CR 702.179d: "Whenever one or more opponents lose life during your turn", the event of the
     /// rules' own sourceless speed ability ([`crate::speed`]). The engine matches it where life
     /// changes are committed, so it has no permanent source; the registry rejects it on cards.
@@ -2130,8 +2173,9 @@ impl TriggerCondition {
     /// These are the event families the engine matches against graveyard trigger sources:
     /// phase and step beginnings (CR 603.2b; Flamewake and Darklight Phoenix), committed
     /// crimes (CR 700.13; Forsaken Miner) and the controller's attack declaration (CR 508.1m;
-    /// Persistent Marshstalker). Self, attachment and zone-change conditions describe a
-    /// permanent, so they never function from a graveyard.
+    /// Persistent Marshstalker). A cycled card's own trigger (CR 702.29c) is matched against that
+    /// card alone. Other self, attachment and zone-change conditions describe a permanent, so
+    /// they never function from a graveyard.
     pub(crate) fn observable_from_graveyard(&self) -> bool {
         matches!(
             self,
@@ -2143,6 +2187,7 @@ impl TriggerCondition {
                 | Self::AtBeginningOfEndStep { .. }
                 | Self::WheneverPlayerCommitsCrime { .. }
                 | Self::WheneverControllerAttacks { .. }
+                | Self::WhenSelfCycled
         )
     }
 
@@ -2805,6 +2850,7 @@ impl TriggeredAbilityDef {
                 TriggerCondition::WhenSelfBecomesPlotted => {
                     Some(format!("When {face_name} becomes plotted"))
                 }
+                TriggerCondition::WhenSelfCycled => Some(format!("When you cycle {face_name}")),
                 TriggerCondition::WhenSelfDies => Some(format!("When {face_name} dies")),
                 TriggerCondition::WheneverWatchedObjectDealsCombatDamage => {
                     Some("Whenever that creature deals combat damage".into())
@@ -3061,6 +3107,9 @@ impl TriggeredAbilityDef {
             {
                 Err("a becomes-plotted trigger functions from exile".into())
             }
+            AbilitySourceZone::Battlefield if self.trigger == TriggerCondition::WhenSelfCycled => {
+                Err("a when-you-cycle-this trigger declares source_zone Graveyard".into())
+            }
             AbilitySourceZone::Battlefield => Ok(()),
             AbilitySourceZone::Exile => {
                 // CR 702.170: the plotted card is the only exiled source the engine matches.
@@ -3083,7 +3132,7 @@ impl TriggeredAbilityDef {
             AbilitySourceZone::Graveyard => {
                 if !self.trigger.observable_from_graveyard() {
                     return Err(
-                        "a graveyard triggered ability requires a phase-beginning, crime or controller-attack trigger"
+                        "a graveyard triggered ability requires a phase-beginning, crime or controller-attack trigger, or WhenSelfCycled"
                             .into(),
                     );
                 }

@@ -4,7 +4,7 @@
 //!
 //! Governing rules (CR 2026-11-06): 609.4 (an "as though" applies only to the stated effect),
 //! 702.122a / 702.171a (crew and saddle count the total power of the tapped creatures), 613.11
-//! (rule-changing effects), 603.2h (once each turn), 614.1d, 608.2b and 208.3. Rulings 2025-02-07
+//! (rule-changing effects), 702.29c (when you cycle this card), 603.2h (once each turn), 614.1d, 608.2b and 208.3. Rulings 2025-02-07
 //! and 2021-02-05: saddling or crewing never changes the creature's own power or toughness.
 use super::helpers::generation_of;
 use crate::helpers::ScenarioCommandExt;
@@ -629,4 +629,67 @@ fn issue_422_interface_ace_untaps_once_each_turn_and_only_during_your_turn() {
     assert!(pay(&mut engine, 0, crusher, crew, &[ace]));
     resolve_entire_stack_two_player(&mut engine);
     assert!(engine.state.objects[&ace].tapped);
+}
+
+#[test]
+fn issue_422_a_cycled_card_triggers_from_the_zone_the_discard_put_it_in() {
+    let mut engine = new_engine(422_240, &["valors_flagship"]);
+    inject_permanent_on_battlefield(&mut engine, 1, "leyline_of_the_void");
+    let flagship = inject_card_into_hand(&mut engine, 0, "valors_flagship");
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            w: 1,
+            c: 5,
+            ..Default::default()
+        },
+    );
+    let mut command = activate_from_hand(&engine, flagship, 1);
+    let Some(Cmd::ActivateAbility(activation)) = command.cmd.as_mut() else {
+        unreachable!()
+    };
+    activation.x_value = 3;
+    engine
+        .apply_scenario_command(0, &command)
+        .expect("cycle for X = 3");
+    // Leyline of the Void exiles the discarded card instead, and it triggers from there.
+    assert_eq!(engine.state.objects[&flagship].zone, Zone::Exile);
+    let stack = &engine.state.stack;
+    assert_eq!(stack.len(), 2);
+    assert!(!stack[0].is_triggered && stack[1].is_triggered);
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(battlefield_token_oids(&engine, 0, PILOT).len(), 3);
+}
+
+#[test]
+fn issue_422_discarding_a_card_without_cycling_it_does_not_trigger() {
+    let mut engine = new_engine(422_241, &[]);
+    let rot = inject_card_into_hand(&mut engine, 0, "mind_rot");
+    let flagship = inject_card_into_hand(&mut engine, 1, "valors_flagship");
+    let other = inject_card_into_hand(&mut engine, 1, "forest");
+    give_mana(
+        &mut engine,
+        0,
+        ManaGift {
+            b: 1,
+            c: 2,
+            ..Default::default()
+        },
+    );
+    let index = engine.state.players[0]
+        .hand
+        .iter()
+        .position(|object| *object == rot)
+        .unwrap();
+    engine
+        .apply_scenario_command(0, &cast_spell(index, target_player(1)))
+        .expect("cast Mind Rot");
+    pass_both_players(&mut engine);
+    engine
+        .apply_scenario_command(1, &submit_resolution_choice(vec![flagship, other]))
+        .expect("discard both");
+    assert_eq!(engine.state.objects[&flagship].zone, Zone::Graveyard);
+    assert!(engine.state.stack.is_empty());
+    assert!(battlefield_token_oids(&engine, 1, PILOT).is_empty());
 }

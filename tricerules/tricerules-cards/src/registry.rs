@@ -933,6 +933,72 @@ mod tests {
     }
 
     #[test]
+    fn issue_422_a_cycled_trigger_needs_a_cycling_ability_and_a_graveyard_source() {
+        let load = |discard_ability: &str, zone: &str| {
+            let card = format!(
+                r#"(id: "cycled_test", name: "Cycled Test", face_id: "cycled_test", mana_cost: "{{1}}", types: ["Artifact"],
+                activated_abilities: [(ability_id: "discard", presentation: Fallback, source_zone: Hand, costs: [Mana("{{X}}"), DiscardSelf], {discard_ability})],
+                triggered_abilities: [(ability_id: "cycled", presentation: Fallback, source_zone: {zone}, trigger: WhenSelfCycled, effect: [GainLife(amount: "X")])])"#
+            );
+            super::from_chunks(&[&card])
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        };
+        let search = |destination: &str| {
+            format!(
+                "effect: [SearchLibrary(filter: Some((card_type: Some(BasicLand))), reveal: true{destination})]"
+            )
+        };
+        assert_eq!(load("effect: [Draw(count: 1)]", "Graveyard"), Ok(()));
+        assert_eq!(load(&search(""), "Graveyard"), Ok(()), "typecycling");
+        // Channel, transmute and the like discard their own card without being cycling.
+        for other in [
+            "effect: [Draw(count: 2)]".to_owned(),
+            "effect: [GainLife(amount: 1)]".to_owned(),
+            format!("{}, timing: SorcerySpeed", search("")),
+            search(", destination: Battlefield(tapped: true)"),
+        ] {
+            let error = load(&other, "Graveyard").expect_err(&other);
+            assert!(
+                error.contains("needs a cycling ability"),
+                "{other}: {error}"
+            );
+        }
+        let error = load("effect: [Draw(count: 1)]", "Battlefield").unwrap_err();
+        assert!(error.contains("source_zone Graveyard"), "{error}");
+    }
+
+    #[test]
+    fn issue_422_every_shipped_cycling_ability_is_recognized() {
+        use crate::primitives::SpellEffectKind;
+        use crate::{AbilityCost, ActivationTiming};
+        let mut recognized = 0;
+        for definition in super::global().definitions() {
+            for ability in definition
+                .faces
+                .iter()
+                .flat_map(|face| &face.activated_abilities)
+                .filter(|ability| ability.costs.contains(&AbilityCost::DiscardSelf))
+            {
+                let cycling_text = ability.timing == ActivationTiming::Normal
+                    && matches!(
+                        ability.effect.as_slice(),
+                        [SpellEffectKind::Draw { .. } | SpellEffectKind::SearchLibrary { .. }]
+                    );
+                assert_eq!(
+                    ability.is_cycling(),
+                    cycling_text,
+                    "{}: {}",
+                    definition.id,
+                    ability.ability_id
+                );
+                recognized += usize::from(cycling_text);
+            }
+        }
+        assert!(recognized > 200, "{recognized}");
+    }
+
+    #[test]
     fn issue_164_trigger_caps_preserve_defaults_and_lifetime_limits() {
         for (limit, expected) in [
             ("", None),

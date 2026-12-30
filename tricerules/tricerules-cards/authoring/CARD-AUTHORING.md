@@ -131,7 +131,7 @@ Activated and triggered abilities share `source_zone` (CR 113.6), defaulting to 
 printed triggered ability that returns "this card from your graveyard" uses `source_zone: Graveyard`
 (CR 113.6k/m): it observes its trigger only while the card is in its owner's graveyard, its owner
 controls it (CR 108.4a), and the battlefield copy never fires it. Graveyard triggers admit
-phase-beginning, crime and `WheneverControllerAttacks` conditions and reject trigger limits.
+phase-beginning, crime, `WheneverControllerAttacks` and `WhenSelfCycled` conditions and reject trigger limits.
 `source_zone: Exile` is only for a becomes-plotted trigger (see Plot below).
 `PutAbilitySourceOntoBattlefield()` returns the exact source if it has not changed zones since it
 triggered or was activated (CR 400.7), as a flat effect or, for a trigger, in a `Choose` payment
@@ -2216,6 +2216,14 @@ is `trigger: WhenSelfBecomesPlotted` with `source_zone: Exile` (CR 113.6): that 
 required both ways, it rejects trigger limits, and activated abilities don't yet function from
 exile (Longhorn Sharpshooter, Aloe Alchemist). The registry rejects `plot_cost` on lands. Effects
 that plot other cards (Kellan Joins Up, Lilah, Undefeated Slickshot) are not modeled yet.
+
+"When you cycle this card" (CR 702.29c) is `trigger: WhenSelfCycled` with `source_zone: Graveyard`.
+It fires only when the card is discarded to pay its own cycling or typecycling cost, from whatever
+zone the discard put it in, and it goes on the stack above the cycling ability. `"X"` in its effects
+is the X paid in the cycling cost (Valor's Flagship). The engine recognizes a cycling ability by its
+meaning: a hand ability that discards its own card and only draws a card, or searches for a card,
+reveals it and puts it into your hand. Triggers that watch other cards being cycled ("whenever you
+cycle a card") and target groups that read X are not modeled yet.
 
 "Plotting cards from your hand costs {2} less" is
 `SpecialActionGenericReduction(action: Plot, amount: 2)` (Doc Aurlock). `action` is the special

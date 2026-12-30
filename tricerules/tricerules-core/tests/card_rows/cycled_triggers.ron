@@ -1,0 +1,44 @@
+[
+  (
+    name: "valors flagship makes X pilots when cycled, before the draw",
+    setup: [Hand(card: "valors_flagship")],
+    play: [
+      Rejected(Activate(source: "valors_flagship", ability: 1, x: 2, mana: "{3}{W}")),
+      Activate(source: "valors_flagship", ability: 1, x: 2, mana: "{4}{W}"),
+      Expect([InZone("valors_flagship", "Graveyard"), StackSize(2), LibraryLost(0, 0)]),
+      Pass,
+      Expect([Tokens(0, "pilot_c_1_1", 2), StackSize(1), LibraryLost(0, 0)]),
+      ResolveAll,
+      Expect([LibraryLost(0, 1), Tokens(0, "pilot_c_1_1", 2)]),
+    ],
+  ),
+  (
+    name: "valors flagship cycled for an X of 0 draws and makes no pilot",
+    setup: [Hand(card: "valors_flagship")],
+    play: [
+      Activate(source: "valors_flagship", ability: 1, mana: "{2}{W}"),
+      ResolveAll,
+      Expect([InZone("valors_flagship", "Graveyard"), LibraryLost(0, 1), Tokens(0, "pilot_c_1_1", 0)]),
+    ],
+  ),
+  (
+    name: "valors flagship needs crew 3 to become a flying first striking lifelinker",
+    setup: [
+      Battlefield(card: "valors_flagship"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "grizzly_bears", name: "second bear"),
+    ],
+    play: [
+      Rejected(Activate(source: "valors_flagship", tap: ["grizzly_bears"])),
+      Activate(source: "valors_flagship", tap: ["grizzly_bears", "second bear"]),
+      ResolveAll,
+      Attack(["valors_flagship"]),
+      Expect([
+        PowerToughness("valors_flagship", 7, 7),
+        Has("valors_flagship", Flying),
+        Has("valors_flagship", FirstStrike),
+        Has("valors_flagship", Lifelink),
+      ]),
+    ],
+  ),
+]

@@ -3690,6 +3690,18 @@ impl GameEngine {
             );
             payment.trigger_events.extend(events);
         }
+        if ability.is_cycling() {
+            payment.trigger_events.push(GameEvent::Cycled {
+                card: crate::state::TriggerObjectRef {
+                    object_id: permanent_id,
+                    zone_change_generation: self
+                        .payment_object_ref(permanent_id)
+                        .zone_change_generation,
+                    controller_at_event: player,
+                },
+                chosen_x: x_value,
+            });
+        }
         let ability_annotation = if ability.costs.contains(&AbilityCost::LoyaltyX) {
             format!("{ability_text} (X = {x_value})")
         } else {

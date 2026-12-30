@@ -2044,6 +2044,26 @@ impl GameEngine {
                     })
                 })
                 .unwrap_or_default(),
+            // CR 702.29c: matched wherever the card ended up, so not through the graveyard sources.
+            GameEvent::Cycled { card, chosen_x } => {
+                let mut matching = self
+                    .trigger_source_snapshot_functioning_in(
+                        card.object_id,
+                        true,
+                        AbilitySourceZone::Graveyard,
+                    )
+                    .filter(|source| source.zone_change_generation == card.zone_change_generation)
+                    .map(|source| {
+                        self.matching_snapshot_abilities(&source, |condition| {
+                            *condition == TriggerCondition::WhenSelfCycled
+                        })
+                    })
+                    .unwrap_or_default();
+                for trigger in &mut matching {
+                    trigger.trigger_context.source_chosen_x = Some(*chosen_x);
+                }
+                matching
+            }
             GameEvent::TurnedFaceUp { object, .. } => {
                 let Some(fact) = self.event_object_fact(object.object_id) else {
                     return vec![];
