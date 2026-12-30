@@ -24,12 +24,13 @@ use super::{
     is_private_affected_player_discard_profile, Amount, AttachedTokenHosts, CardResultAction,
     CardResultFilter, CardResultSource, CardSearchZone, CardTypeFilter, CastCostGroupDef,
     CastCostReceiptCondition, ChooseCardSource, CohortPartitionSelection, ConditionObjectRef,
-    CountExpression, EffectContext, EffectSubject, GameCondition, GraveyardDestination,
-    LibraryBottomOrder, LifeAmount, ObjectCharacteristic, ObjectFilter, PermanentChoiceConstraint,
-    PlayerRecipient, ProgramBoundResultAggregation, QuantityTerm, RelativePlayerSet,
-    ResolutionBranchRequirement, ResolutionCost, ResolvingEffectDuration, SearchDestination,
-    SearchSelectionBounds, SearchSelectionConstraint, SearchZoneSelection, SpellEffectKind,
-    TargetGroupSchema, TargetKind, TargetSchema, TargetingDef, TokenCopySource, ZoneCardFilter,
+    CountExpression, CreatureScopeController, CreatureScopeFilter, EffectContext, EffectSubject,
+    GameCondition, GraveyardDestination, LibraryBottomOrder, LifeAmount, ObjectCharacteristic,
+    ObjectFilter, PermanentChoiceConstraint, PlayerRecipient, ProgramBoundResultAggregation,
+    QuantityTerm, RelativePlayerSet, ResolutionBranchRequirement, ResolutionCost,
+    ResolvingEffectDuration, SearchDestination, SearchSelectionBounds, SearchSelectionConstraint,
+    SearchZoneSelection, SpellEffectKind, TargetGroupSchema, TargetKind, TargetSchema,
+    TargetingDef, TokenCopySource, ZoneCardFilter,
 };
 use crate::{
     choice_fallback, AbilityId, AbilityLinkId, ChoiceId, ChoicePresentation, ModeId, ProgramOwnerId,
@@ -1866,6 +1867,29 @@ fn authored_target_role_index(effect: &SpellEffectKind, role: ProgramTargetRole)
             }
             | SpellEffectKind::Draw {
                 who: PlayerRecipient::TargetedPlayer { .. },
+                ..
+            }
+            | SpellEffectKind::Mill {
+                who: PlayerRecipient::TargetedPlayer { .. },
+                ..
+            },
+            ProgramTargetRole::Target,
+        )
+        | (
+            SpellEffectKind::PumpAll {
+                filter:
+                    CreatureScopeFilter {
+                        controller: Some(CreatureScopeController::TargetedPlayer { .. }),
+                        ..
+                    },
+                ..
+            }
+            | SpellEffectKind::GrantKeywordsAll {
+                filter:
+                    CreatureScopeFilter {
+                        controller: Some(CreatureScopeController::TargetedPlayer { .. }),
+                        ..
+                    },
                 ..
             },
             ProgramTargetRole::Target,
@@ -5545,15 +5569,18 @@ fn compile_operation(
             SpellEffectKind::PhaseOut { .. } => Err(
                 "PhaseOut in a CardProgram supports only the typed Proliferate selection form".into(),
             ),
-            SpellEffectKind::GrantKeywordsAll { filter, .. } => {
+            // "Creatures target player controls get +1/+1 and gain haste" (Grub's Command). A mass
+            // pump's bonus is fixed here; a scaled one stays in effect lists.
+            SpellEffectKind::GrantKeywordsAll { .. } | SpellEffectKind::PumpAll { scale: None, .. } => {
                 effect.validate(context)?;
-                if matches!(
-                    filter.controller,
-                    Some(super::CreatureScopeController::TargetedPlayer { .. })
-                ) {
-                    return Err(
-                        "GrantKeywordsAll in a resolution program does not support TargetedPlayer scopes without a target-role binding".into(),
-                    );
+                if effect.targeted_mass_scope().is_some() {
+                    chosen_single_target_group(
+                        &instruction.id,
+                        &compiler.target_references,
+                        compiler.targeting,
+                        ProgramTargetRole::Target,
+                        "a TargetedPlayer creature scope",
+                    )?;
                 }
                 Ok(Vec::new())
             }
@@ -5860,7 +5887,17 @@ fn compile_operation(
                 }
 
                 effect.validate(context)?;
-                validate_program_recipient(*who, context, "Mill recipient")?;
+                if matches!(who, PlayerRecipient::TargetedPlayer { .. }) {
+                    chosen_single_target_group(
+                        &instruction.id,
+                        &compiler.target_references,
+                        compiler.targeting,
+                        ProgramTargetRole::Target,
+                        "Mill by a targeted player",
+                    )?;
+                } else {
+                    validate_program_recipient(*who, context, "Mill recipient")?;
+                }
                 validate_program_amount(count)?;
                 Ok(vec![ResultType::CardResultCohort {
                     action: CardResultAction::Mill,
@@ -6139,12 +6176,6 @@ fn compile_operation(
                     )
                 })?;
                 filter.validate()?;
-                if !filter.proves_nonpermanent_cards() {
-                    return Err(
-                        "PutMilledCardsIntoHand requires a filter that matches only instants and sorceries"
-                            .into(),
-                    );
-                }
                 Ok(Vec::new())
             }
             SpellEffectKind::ExileRandomGraveyardCard => Ok(vec![ResultType::CardResultCohort {

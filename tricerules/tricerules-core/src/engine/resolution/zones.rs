@@ -3374,7 +3374,8 @@ fn budgeted_choice_alternatives(
     alternatives
 }
 
-/// Every milled card that matches goes to its owner's hand as one event.
+/// Every milled card that matches goes to its owner's hand as one event, once each commander's
+/// owner has chosen its destination (CR 903.9b).
 pub(super) fn put_milled_cards_into_hand(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -3382,7 +3383,7 @@ pub(super) fn put_milled_cards_into_hand(
     let SpellEffectKind::PutMilledCardsIntoHand { filter } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
-    let moves = cx
+    let cards = cx
         .previous_effect_result
         .card_entries()
         .iter()
@@ -3395,32 +3396,21 @@ pub(super) fn put_milled_cards_into_hand(
                 &filter,
             )
         })
-        .map(|card| (card.object_id, Zone::Hand, None))
+        .map(|card| card.object_id)
         .collect::<Vec<_>>();
-    if moves.is_empty() {
+    if cards.is_empty() {
         cx.events.push(ev_log(format!(
             "No milled card goes to a hand ({}).",
             cx.spell_label
         )));
         return Ok(EffectOutcome::Continue);
     }
-    cx.engine
-        .commit_observed_zone_move_batch(&moves, cx.events)?;
-    for &(object_id, _, _) in &moves {
-        let owner = cx.engine.state.objects[&object_id].owner;
-        cx.events.push(ev_log(format!(
-            "P{owner} puts {} into their hand ({}).",
-            object_display_name(&cx.engine.state, cx.engine.registry, object_id),
-            cx.spell_label
-        )));
-        cx.events.push(permanent_moved_event(
-            &cx.engine.state,
-            object_id,
-            owner,
-            rv1::permanent_moved::Destination::Hand,
-        ));
-    }
-    Ok(EffectOutcome::Continue)
+    super::battlefield_returns::begin_battlefield_cohort_move(
+        cx,
+        cards,
+        OwnerZoneDestination::Hand,
+        Vec::new(),
+    )
 }
 
 fn committed_choose_card_candidate(

@@ -3035,10 +3035,10 @@ pub enum SpellEffectKind {
     /// batch so replacement effects and other entry choices see the simultaneous event.
     ReturnDifferentNamedPermanentsFromGraveyard,
     /// "Mill six cards, then put all instant and sorcery cards from among them into your hand"
-    /// (Gleam of Death). Reads the bound Mill result; there is no choice. A card a replacement put
-    /// into another public zone still counts as milled. Limited to cards that can't be permanents:
-    /// Seek Thrills and Cantankerous Keepers can find a commander, whose owner would have to be
-    /// asked about the command zone (CR 903.9b).
+    /// (Gleam of Death); "puts each Goblin card milled this way into their hand" (Grub's Command).
+    /// Reads the bound Mill result; there is no choice, and each card goes to its owner's hand,
+    /// which is the milling player's. A card a replacement put into another public zone still
+    /// counts as milled.
     PutMilledCardsIntoHand {
         filter: ZoneCardFilter,
     },
@@ -3952,21 +3952,6 @@ impl ZoneCardFilter {
             None => self
                 .card_type
                 .is_some_and(CardTypeFilter::proves_permanent_card),
-        }
-    }
-
-    /// Whether every card this filter matches is an instant or sorcery card.
-    pub(crate) fn proves_nonpermanent_cards(&self) -> bool {
-        match &self.any_of {
-            Some(branches) => branches.iter().all(Self::proves_nonpermanent_cards),
-            None => matches!(
-                self.card_type,
-                Some(
-                    CardTypeFilter::Instant
-                        | CardTypeFilter::Sorcery
-                        | CardTypeFilter::InstantOrSorcery
-                )
-            ),
         }
     }
 
@@ -5210,6 +5195,11 @@ impl SpellEffectKind {
                 ..
             }
             | Self::Draw {
+                who: PlayerRecipient::TargetedPlayer { group_index, kind },
+                ..
+            }
+            // "Target player mills five cards, then ..." (Grub's Command).
+            | Self::Mill {
                 who: PlayerRecipient::TargetedPlayer { group_index, kind },
                 ..
             }

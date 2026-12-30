@@ -576,10 +576,11 @@ and fails closed in legacy effect lists or if it survives compilation. Existing 
 `PreviousEffect` count forms remain supported only under their existing exact typed-input checks;
 they are compatibility syntax, not an ambient result lookup.
 
-`GrantKeywordsAll` is also an accepted resultless `Perform` leaf when the ordinary effect
-validator accepts its complete `CreatureScopeFilter`. Every untargeted validated scope can use it
-with the operation's existing keyword values in a spell or ability Program; `TargetedPlayer` controller scopes remain
-unsupported because this operation has no Program target-role binding. The existing one-shot resolver
+`GrantKeywordsAll`, and `PumpAll` without a `scale`, are also accepted resultless `Perform` leaves
+when the ordinary effect validator accepts their complete `CreatureScopeFilter`. Every untargeted
+validated scope can use them in a spell or ability Program. "Creatures target player controls" is a
+`TargetedPlayer` controller scope, and each instruction then needs its own `Target` binding to that
+player's `1..1` group (Grub's Command). The existing one-shot resolver
 snapshots the matching creatures at resolution, grants the keywords in layer 6 for `duration`
 (until end of turn by default; `UntilControllerNextTurn` for Elspeth, Storm Slayer), and does
 not include later entrants (CR 611.2c, 613.1f, 702.111). Lord Skitter's Butcher uses the
@@ -2379,8 +2380,13 @@ many" (Bruvac the Grandiloquent). The milling player orders an addition and a do
 nobody is asked when only one kind applies.
 
 "Mill six cards, then put all instant and sorcery cards from among them into your hand" binds the
-`Mill` result and passes it to `PutMilledCardsIntoHand(filter: ..)` (Gleam of Death). The filter must
-match only instant and sorcery cards.
+`Mill` result and passes it to `PutMilledCardsIntoHand(filter: ..)` (Gleam of Death). Any card filter
+works, there is no choice, and all the cards move together. The owner of a commander among them is
+asked first whether it goes to the command zone (CR 903.9b).
+
+"Target player mills five cards, then puts each Goblin card milled this way into their hand" (Grub's
+Command) mills with `who: TargetedPlayer(group_index: 0, kind: AnyPlayer)` and one `Target` binding
+for the `Mill`; the second instruction needs no binding, because each card goes to its owner's hand.
 
 ### Playing exiled cards, and a target player's discard
 

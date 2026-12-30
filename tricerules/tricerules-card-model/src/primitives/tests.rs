@@ -18997,7 +18997,7 @@ fn program_grant_keywords_all_admits_untargeted_spell_and_ability_scopes() {
 }
 
 #[test]
-fn program_grant_keywords_all_rejects_targeted_player_and_invalid_scopes() {
+fn program_grant_keywords_all_rejects_unbound_targeted_player_and_invalid_scopes() {
     let targeted = program_fixture(
         r#"(steps: [(id: "grant_targeted", bind: [], input: None,
             kind: Perform(GrantKeywordsAll(
@@ -19008,7 +19008,7 @@ fn program_grant_keywords_all_rejects_targeted_player_and_invalid_scopes() {
     let reason = invalid_program_reason(&targeted);
     assert!(
         reason.contains("TargetedPlayer"),
-        "a targeted player scope has no GrantKeywordsAll Program target-role binding: {reason}"
+        "a targeted player scope needs its explicit target-role binding: {reason}"
     );
 
     let invalid_scope = program_fixture(
@@ -19023,6 +19023,55 @@ fn program_grant_keywords_all_rejects_targeted_player_and_invalid_scopes() {
         reason.contains("cannot combine any-counter and specific-counter requirements"),
         "GrantKeywordsAll still runs ordinary CreatureScopeFilter validation: {reason}"
     );
+}
+
+/// Grub's Command: a target player mills, and that player's creatures are pumped and gain haste.
+#[test]
+fn program_binds_a_targeted_players_mill_pump_and_keyword_grant() {
+    let bound = r#"[(instruction_id: "effect", role: Target, target_group_index: 0)]"#;
+    let load = |effect: &str, bindings: &str, min, max| {
+        let fixture =
+            targeted_spell_effect_program_fixture("targeted_player", effect, bindings, min, max);
+        crate::CardRegistry::from_chunks_and_tokens(&[&fixture], &[]).map(|_| ())
+    };
+    for effect in [
+        "Mill(count: 5, who: TargetedPlayer(group_index: GROUP, kind: AnyPlayer))",
+        "PumpAll(filter: (controller: Some(TargetedPlayer(group_index: GROUP, kind: AnyPlayer))), power: 1, toughness: 1)",
+        "GrantKeywordsAll(filter: (controller: Some(TargetedPlayer(group_index: GROUP, kind: AnyPlayer))), keywords: [Haste])",
+    ] {
+        let own_group = effect.replace("GROUP", "0");
+        load(&own_group, bound, 1, 1).unwrap_or_else(|error| panic!("{effect}: {error}"));
+        for (effect, bindings, max, why) in [
+            (own_group.as_str(), "[]", 1, "no target binding"),
+            (own_group.as_str(), bound, 2, "two target players"),
+            (&effect.replace("GROUP", "1"), bound, 1, "another group's player"),
+            (&own_group.replace("AnyPlayer", "Creature"), bound, 1, "a creature target"),
+        ] {
+            assert!(load(effect, bindings, 1, max).is_err(), "{why}: {effect}");
+        }
+    }
+    let scaled = "PumpAll(filter: (controller: Some(TargetedPlayer(group_index: 0, kind: AnyPlayer))), power: 0, toughness: 0, scale: Some((basis: Amount(X), power_per_unit: 1, toughness_per_unit: 1)))";
+    assert!(load(scaled, bound, 1, 1).is_err(), "a scaled mass pump");
+}
+
+/// The cards come only from a bound mill, and any card filter may choose among them.
+#[test]
+fn program_puts_only_its_own_mills_matching_cards_into_hand() {
+    let fixture = |producer: &str, input: &str| {
+        program_fixture(&format!(
+            r#"(steps: [
+                (id: "first", bind: ["first"], input: None, kind: Perform({producer})),
+                (id: "take", bind: [], input: {input}, kind: Perform(PutMilledCardsIntoHand(
+                    filter: (required_subtypes: ["Goblin"])))),
+            ], yields: [])"#
+        ))
+    };
+    let mill = "Mill(count: 5)";
+    let valid = fixture(mill, r#"Some("first")"#);
+    crate::CardRegistry::from_chunks_and_tokens(&[&valid], &[]).expect("a bound mill");
+    assert!(invalid_program_reason(&fixture(mill, "None")).contains("input"));
+    let other = fixture("ExileRandomGraveyardCard", r#"Some("first")"#);
+    assert!(invalid_program_reason(&other).contains("wrong type"));
 }
 
 #[test]
