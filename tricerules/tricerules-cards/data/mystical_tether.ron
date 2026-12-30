@@ -1,0 +1,30 @@
+// Oracle fb1a6986-39f7-4592-9039-7e30f5ccd009; Oracle text and rulings fetched from Scryfall 2026-12-29.
+// CR 601.3c (as though it had flash if a cost is paid), 118.8 (the {2} is an additional cost),
+// 603.6a (enters trigger) and 610.3 (linked one-shot exile; nothing is exiled if Mystical Tether
+// has already left the battlefield, 610.3b and its ruling).
+(
+  id: "mystical_tether",
+  name: "Mystical Tether",
+  face_id: "mystical_tether",
+  mana_cost: "{2}{W}",
+  types: ["Enchantment"],
+  cast_cost_groups: [(
+    group_id: "flash",
+    presentation: OracleLines([1]),
+    min: 0,
+    max: 1,
+    options: [Mana(option_id: "pay", kind: AdditionalPayment, cost: "{2}")],
+  )],
+  instant_speed_cast_cost: Some((group_id: "flash", option_id: "pay", expected_selected: true)),
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [ExileUntilSourceLeaves(target: (kind: AnyPermanent, controller: Opponent, permanent_types: [Artifact, Creature]))],
+      targeting: Some((groups: [
+        (min: 1, max: 1, prompt: "Choose target artifact or creature an opponent controls", effect_indices: [0]),
+      ])),
+    ),
+  ],
+)

@@ -458,6 +458,8 @@ mod issue_320_plot_cohort;
 
 #[path = "scenario/issue_353_flash_permission.rs"]
 mod issue_353_flash_permission;
+#[path = "scenario/issue_421_flash_for_two_more.rs"]
+mod issue_421_flash_for_two_more;
 
 #[path = "scenario/issue_332_library_top.rs"]
 mod issue_332_library_top;

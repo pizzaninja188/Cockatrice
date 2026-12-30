@@ -2489,53 +2489,15 @@ fn candidate_refs(group: &rv1::LegalTargetGroup) -> Vec<rv1::TargetCandidateRef>
     .collect()
 }
 
-fn cast_cost_timing_condition_available(
-    face: &CardFace,
-    costs: &rv1::LegalCostChoices,
-    condition: &CastCostReceiptCondition,
-) -> bool {
-    let Some((group_index, option_index)) = face
-        .cast_cost_groups
-        .iter()
-        .position(|group| group.group_id == condition.group_id)
-        .and_then(|group_index| {
-            face.cast_cost_groups[group_index]
-                .options
-                .iter()
-                .position(|option| option.option_id() == &condition.option_id)
-                .map(|option_index| (group_index as u32, option_index as u32))
-        })
-    else {
-        return false;
-    };
-    let Some(group) = costs
-        .cast_cost_groups
-        .iter()
-        .find(|group| group.group_index == group_index)
-    else {
-        return false;
-    };
-    let selected_available = group
-        .options
-        .iter()
-        .any(|option| option.option_index == option_index && option.selectable);
-    if condition.expected_selected {
-        selected_available
-    } else {
-        group.min == 0
-            || group
-                .options
-                .iter()
-                .any(|option| option.option_index != option_index && option.selectable)
-    }
-}
-
+/// Whether `face` may be cast now. When it can only be cast because a cost lets it be cast as though
+/// it had flash (CR 601.3c), `costs` is changed to offer that cost as required, so a player isn't
+/// offered an announcement that [`GameEngine::prepare_spell_cast`] rejects.
 fn face_cast_timing_available(
     eng: &GameEngine,
     pid: PlayerId,
     oid: ObjectId,
     face: &CardFace,
-    costs: &rv1::LegalCostChoices,
+    costs: &mut rv1::LegalCostChoices,
     instant_ok: bool,
     sorcery_ok: bool,
 ) -> bool {
@@ -2543,12 +2505,34 @@ fn face_cast_timing_available(
     sorcery_ok
         || (instant_ok
             && (eng.castable_at_instant_speed(pid, oid, face)
-                || face
-                    .instant_speed_cast_cost
-                    .as_ref()
-                    .is_some_and(|condition| {
-                        cast_cost_timing_condition_available(face, costs, condition)
-                    })))
+                || require_instant_speed_cast_cost(face, costs)))
+}
+
+/// Makes the face's [`CardFace::instant_speed_cast_cost`] option required. False if the face has
+/// none or it can't be chosen now. The registry admits only conditions that select an option.
+fn require_instant_speed_cast_cost(face: &CardFace, costs: &mut rv1::LegalCostChoices) -> bool {
+    let Some(condition) = &face.instant_speed_cast_cost else {
+        return false;
+    };
+    let link = CastCostOptionRef {
+        group_id: condition.group_id.clone(),
+        option_id: condition.option_id.clone(),
+    };
+    let Some((required, true)) = legal_cast_cost_link(face, costs, &link) else {
+        return false;
+    };
+    for group in &mut costs.cast_cost_groups {
+        if group.group_index != required.group_index {
+            continue;
+        }
+        group.min = group.min.max(1);
+        if group.max == 1 {
+            for option in &mut group.options {
+                option.selectable &= option.option_index == required.option_index;
+            }
+        }
+    }
+    true
 }
 
 /// The typed part of a spell's cost reduction, as mana symbols; empty when there is none.
@@ -2621,14 +2605,14 @@ fn disguise_cast(
         return None;
     }
     let card_id = &eng.state.objects[&oid].card_id;
-    let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face_down, None);
+    let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face_down, None);
     if !cost_choices.non_mana_costs_payable
         || !face_cast_timing_available(
             eng,
             pid,
             oid,
             face_down,
-            &cost_choices,
+            &mut cost_choices,
             instant_ok,
             sorcery_ok,
         )
@@ -2946,14 +2930,14 @@ fn legal_hand_actions_for_slots(
             if !face_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
-            let cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
+            let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
             let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
                 && face_cast_timing_available(
                     eng,
                     pid,
                     oid,
                     face,
-                    &cost_choices,
+                    &mut cost_choices,
                     instant_ok,
                     sorcery_ok,
                 );
@@ -3187,7 +3171,7 @@ fn legal_zone_cast_actions_for(
                         pid,
                         oid,
                         face,
-                        &cost_choices,
+                        &mut cost_choices,
                         instant_ok,
                         sorcery_ok,
                     );
@@ -3355,7 +3339,7 @@ fn legal_zone_cast_actions_for(
             if !normal_cast_permitted && !prototype_cast_permitted {
                 continue;
             }
-            let cost_choices =
+            let mut cost_choices =
                 legal_spell_cost_choices(eng, pid, object.id, &object.card_id, face, None);
             // CR 702.170d: a plotted card is cast at sorcery timing whatever its type.
             let timing_ok = if permission.origin.requires_sorcery_timing() {
@@ -3366,7 +3350,7 @@ fn legal_zone_cast_actions_for(
                     pid,
                     object.id,
                     face,
-                    &cost_choices,
+                    &mut cost_choices,
                     instant_ok,
                     sorcery_ok,
                 )
@@ -3692,7 +3676,7 @@ fn legal_zone_face_cast_actions(
     if !face_cast_permitted && !prototype_cast_permitted {
         return Vec::new();
     }
-    let cost_choices = legal_spell_cost_choices(
+    let mut cost_choices = legal_spell_cost_choices(
         eng,
         pid,
         object_id,
@@ -3706,7 +3690,7 @@ fn legal_zone_face_cast_actions(
             pid,
             object_id,
             face,
-            &cost_choices,
+            &mut cost_choices,
             free_cast || instant_timing_step_allowed(&eng.state),
             free_cast || sorcery_speed_available(&eng.state, pid),
         )
@@ -4206,10 +4190,10 @@ fn legal_labels(eng: &GameEngine, pid: PlayerId) -> Vec<String> {
                         }
                     }
                 } else if !combat_decl_lock && eng.spell_cast_permitted(pid, face) {
-                    let costs = legal_spell_cost_choices(eng, pid, oid, cid, face, None);
+                    let mut costs = legal_spell_cost_choices(eng, pid, oid, cid, face, None);
                     let cast_ok = eng.legendary_spell_cast_allowed(pid, face)
                         && face_cast_timing_available(
-                            eng, pid, oid, face, &costs, instant_ok, sorcery_ok,
+                            eng, pid, oid, face, &mut costs, instant_ok, sorcery_ok,
                         );
                     if cast_ok {
                         let needs_target = target_schema_with_program(
@@ -4383,12 +4367,15 @@ mod cast_cost_timing_tests {
             true,
         )
         .expect("engine");
-        let available = |costs: &rv1::LegalCostChoices, instant_ok, sorcery_ok| {
+        let available = |costs: &mut rv1::LegalCostChoices, instant_ok, sorcery_ok| {
             face_cast_timing_available(&engine, 0, 0, &face, costs, instant_ok, sorcery_ok)
         };
-        assert!(!available(&costs, true, false));
+        assert!(!available(&mut costs, true, false));
+        assert_eq!(costs.cast_cost_groups[0].min, 0);
         costs.cast_cost_groups[0].options[0].selectable = true;
-        assert!(available(&costs, true, false));
-        assert!(available(&costs, true, true));
+        assert!(available(&mut costs, true, true));
+        assert_eq!(costs.cast_cost_groups[0].min, 0);
+        assert!(available(&mut costs, true, false));
+        assert_eq!(costs.cast_cost_groups[0].min, 1);
     }
 }

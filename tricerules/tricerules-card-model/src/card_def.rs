@@ -805,8 +805,9 @@ pub struct CardFace {
     /// Faerie Fencing and Steer Clear share this automatic, nonpayment vocabulary.
     #[serde(default)]
     pub cast_conditions: Vec<GameCondition>,
-    /// This normally sorcery-speed face may be announced at instant timing only when the named
-    /// cast-cost option is selected. Molten Exhale is the calibration consumer.
+    /// CR 601.3c: this normally sorcery-speed face may be announced at instant timing only when the
+    /// named cast-cost option is selected: paying {2} more (Harbinger of the Tides) or beholding a
+    /// Dragon (Molten Exhale). At sorcery timing the option stays optional.
     #[serde(default)]
     pub instant_speed_cast_cost: Option<CastCostReceiptCondition>,
     /// Face-authored adjustments used to determine this spell's total cost (CR 601.2f).

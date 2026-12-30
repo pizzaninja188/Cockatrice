@@ -1944,8 +1944,20 @@ Two statics change when a spell may be cast (CR 601.3b, 601.3d, 609.4). Both tak
   (Serpent of the Pass). It works in every zone the card can be cast from (CR 113.6e).
 
 The spell doesn't gain flash. Lands, activated abilities, prohibitions and plot's own timing are
-unaffected. Printed flash stays `keywords: [Flash]`, and "if you pay [cost] as an additional cost" is
-the face's `instant_speed_cast_cost`. Not covered: any player's spells (Vernal Equinox), color or
+unaffected. Printed flash stays `keywords: [Flash]`.
+
+"You may cast this spell as though it had flash if you pay {2} more to cast it" (CR 601.3c) is an
+optional cast-cost group plus the face's `instant_speed_cast_cost`, which names its option
+(Harbinger of the Tides). Any cast-cost option works, such as beholding a Dragon (Molten Exhale):
+
+```ron
+cast_cost_groups: [(group_id: "flash", presentation: OracleLines([1]), min: 0, max: 1,
+    options: [Mana(option_id: "pay", kind: AdditionalPayment, cost: "{2}")])],
+instant_speed_cast_cost: Some((group_id: "flash", option_id: "pay", expected_selected: true)),
+```
+
+The engine offers the option as optional while the spell could be cast anyway, and as required while
+only paying it allows the cast. Not covered: any player's spells (Vernal Equinox), color or
 subtype filters (Yeva, Nature's Herald), and a permission that a spell or ability gives for a turn.
 
 ### Entering doesn't cause triggers

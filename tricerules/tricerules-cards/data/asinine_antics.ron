@@ -1,0 +1,20 @@
+// Oracle 0a0a051c-59ed-4286-b842-a34da7ef15d5; Oracle text and rulings fetched from Scryfall 2026-12-29.
+// CR 601.3c (as though it had flash if a cost is paid), 118.8 (the {2} is an additional cost),
+// 111.10j (Cursed Role), 303.4i (a token its host cannot be enchanted by is not created) and
+// 303.7a / 704.5z (one Role per controller). No creature is a target.
+(
+  id: "asinine_antics",
+  name: "Asinine Antics",
+  face_id: "asinine_antics",
+  mana_cost: "{2}{U}{U}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "flash",
+    presentation: OracleLines([1]),
+    min: 0,
+    max: 1,
+    options: [Mana(option_id: "pay", kind: AdditionalPayment, cost: "{2}")],
+  )],
+  instant_speed_cast_cost: Some((group_id: "flash", option_id: "pay", expected_selected: true)),
+  spell_effect: [CreateAttachedTokens(token: "cursed_role", attached_to: Each((controller: Some(Opponents), matching: (kind: Creature))))],
+)
