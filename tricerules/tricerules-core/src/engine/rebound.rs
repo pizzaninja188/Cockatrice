@@ -1,5 +1,6 @@
 //! Exact-cast Rebound grants and delayed upkeep consumption.
 use super::*;
+use tricerules_card_model::primitives::SpellCastOrigin;
 use tricerules_card_model::PresentationPathComponent;
 use tricerules_card_model::{AbilityPresentation, SpellCastFilter};
 
@@ -105,6 +106,7 @@ impl GameEngine {
                 caster: CastTriggerPlayer::Controller,
                 filter: SpellCastFilter {
                     card_type: Some(CardTypeFilter::InstantOrSorcery),
+                    origin: Some(SpellCastOrigin::Hand),
                     ..Default::default()
                 },
                 ordinal: None,
@@ -139,7 +141,10 @@ impl GameEngine {
         );
         self.state.active_event_observers.push(ActiveEventObserver {
             watched: Some(source),
-            matcher: EventObserverMatcher::NextHandInstantOrSorceryThisTurn { controller },
+            matcher: EventObserverMatcher::PlayerCastsSpell {
+                duration: EffectDuration::UntilEndOfTurn,
+                once: true,
+            },
             payload: EventObserverPayload::StageDelayedTrigger(Box::new(DelayedTriggerPayload {
                 source,
                 controller,

@@ -3,8 +3,7 @@
 // CR 603.7a-b (a delayed triggered ability that triggers later in the turn), 707.10a-d (a copy is
 // put on the stack, is not cast, and its controller may choose new targets) and 707.2 (a copy
 // copies the original's choices, modes and X).
-// One typed entry. `SpellEffectKind::CopyNextSpellThisTurn` is the shipped one-shot observer from
-// Pigment Wrangler // Striking Palette; this card is that payload with nothing else printed.
+// One delayed trigger, the same as Pigment Wrangler // Striking Palette's.
 // The eight pinned 2018-07-13 rulings, in pinned order:
 //   1. "If you cast one Doublecast after another, you'll copy the second Doublecast. Each resolves,
 //      creating two delayed triggered abilities. The next spell you cast after that will be copied
@@ -36,5 +35,10 @@
   face_id: "doublecast",
   mana_cost: "{R}{R}",
   types: ["Sorcery"],
-  spell_effect: [CopyNextSpellThisTurn],
+  spell_effect: [CreateDelayedTrigger(subject: None, ability: (
+    ability_id: "copy_next_spell",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+    effect: [CopyTriggeringSpell()],
+  ))],
 )

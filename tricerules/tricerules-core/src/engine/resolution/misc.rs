@@ -887,6 +887,7 @@ pub(super) fn create_repeating_delayed_trigger(
                         }
                     }
                 },
+                once: false,
             }
         }
         _ => {
@@ -1132,13 +1133,15 @@ fn create_delayed_trigger_inner(
         || memory_jar_delayed
         || matches!(
             ability.trigger,
-            TriggerCondition::AtBeginningOfNextTurnUpkeep | TriggerCondition::AtEndOfCombat
+            TriggerCondition::AtBeginningOfNextTurnUpkeep
+                | TriggerCondition::AtEndOfCombat
+                | TriggerCondition::WheneverPlayerCastsSpell { .. }
         )
     {
         None
     } else {
         return Err(EngineError::Illegal(
-            "subjectless delayed trigger requires a temporal trigger condition",
+            "subjectless delayed trigger requires a temporal or spell-cast trigger condition",
         ));
     };
     let card_name = cx.spell_label.to_owned();
@@ -1208,6 +1211,13 @@ fn create_delayed_trigger_inner(
                 EventObserverMatcher::AtBeginningOfNextTurnUpkeep {
                     created_turn_instance: cx.engine.state.turn_instance,
                     target_turn_instance: None,
+                }
+            }
+            // "When you next cast ... this turn" (CR 603.7b).
+            TriggerCondition::WheneverPlayerCastsSpell { .. } => {
+                EventObserverMatcher::PlayerCastsSpell {
+                    duration: EffectDuration::UntilEndOfTurn,
+                    once: true,
                 }
             }
             TriggerCondition::WhenControllerLosesControlOf => {

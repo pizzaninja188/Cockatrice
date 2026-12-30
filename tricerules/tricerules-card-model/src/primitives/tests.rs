@@ -27045,6 +27045,40 @@ fn issue_319_delayed_triggers_reject_a_while_condition() {
     );
 }
 
+/// "When you next cast a Lesson spell this turn, copy it" (#443).
+#[test]
+fn delayed_cast_triggers_reject_what_they_cannot_observe() {
+    let check = |fields: &str, trigger: &str, extra: &str| {
+        ron::from_str::<SpellEffectKind>(&format!(
+            "CreateDelayedTrigger({fields} ability: (ability_id: \"next\", presentation: Fallback, \
+             trigger: WheneverPlayerCastsSpell({trigger}), effect: [CopyTriggeringSpell()], {extra}))"
+        ))
+        .unwrap()
+        .validate(super::EffectContext::Ability)
+    };
+    let lesson = "filter: (required_subtypes: [\"Lesson\"])";
+    assert_eq!(check("subject: None,", lesson, ""), Ok(()));
+    for (fields, trigger, extra) in [
+        ("subject: Some(Source),", lesson, ""),
+        ("subject: None,", "ordinal: Some(2)", ""),
+        ("subject: None,", "filter: (mana_from_source: true)", ""),
+        (
+            "subject: None,",
+            "filter: (source_chosen_quality: Some(\"color\"))",
+            "",
+        ),
+        ("subject: None,", lesson, "may: true"),
+        ("subject: None,", lesson, "triggers_only_once: true"),
+        (
+            "subject: None,",
+            lesson,
+            "while_condition: Some(ActivePlayer(players: Controller))",
+        ),
+    ] {
+        check(fields, trigger, extra).expect_err(&format!("{fields} {trigger} {extra}"));
+    }
+}
+
 #[test]
 fn exile_instead_of_graveyard_admits_its_three_subjects_and_rejects_unsupported_scopes() {
     let card = |definition: &str| {

@@ -5312,12 +5312,6 @@ pub(crate) struct PendingStackExit {
 /// Object events compare both ObjectId and zone-change generation (CR 400.7).
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub enum EventObserverMatcher {
-    NextInstantOrSorceryThisTurn {
-        controller: PlayerId,
-    },
-    NextHandInstantOrSorceryThisTurn {
-        controller: PlayerId,
-    },
     AtBeginningOfNextEndStep,
     AtEndOfCombat,
     AtBeginningOfControllerNextTurnEndStep {
@@ -5342,10 +5336,12 @@ pub enum EventObserverMatcher {
         controller: PlayerId,
         created_turn_instance: u64,
     },
-    /// "Whenever [a player] casts a spell" for a stated time (Season of the Bold). The payload's
-    /// own trigger condition names the caster and the spells.
+    /// "Whenever [a player] casts a spell" for a stated time (Season of the Bold), or with `once`
+    /// "when you next cast a spell" within it (Doublecast). The payload's own trigger condition
+    /// names the caster and the spells.
     PlayerCastsSpell {
         duration: EffectDuration,
+        once: bool,
     },
     WatchedObjectCombatDamageUntilControllerNextTurn {
         controller: PlayerId,
@@ -5380,11 +5376,6 @@ pub struct ActiveEventObserver {
 
 #[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ObservedGameEvent {
-    SpellCast {
-        controller: PlayerId,
-        origin: Zone,
-        instant_or_sorcery: bool,
-    },
     TurnBegan {
         active_player: PlayerId,
         turn_instance: u64,
@@ -6461,22 +6452,6 @@ impl GameState {
             };
             let mut expired = false;
             let matched = match (&mut observer.matcher, event) {
-                (
-                    EventObserverMatcher::NextInstantOrSorceryThisTurn { controller },
-                    ObservedGameEvent::SpellCast {
-                        controller: caster,
-                        instant_or_sorcery,
-                        ..
-                    },
-                ) => *controller == caster && instant_or_sorcery,
-                (
-                    EventObserverMatcher::NextHandInstantOrSorceryThisTurn { controller },
-                    ObservedGameEvent::SpellCast {
-                        controller: caster,
-                        origin,
-                        instant_or_sorcery,
-                    },
-                ) => *controller == caster && origin == Zone::Hand && instant_or_sorcery,
                 (
                     EventObserverMatcher::WhenWatchedObjectDiesOrIsExiled,
                     ObservedGameEvent::BattlefieldDeparture {

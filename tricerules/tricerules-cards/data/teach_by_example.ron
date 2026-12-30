@@ -3,7 +3,7 @@
 // CR 603.7a-b (delayed triggered ability), 707.10a-d (a copy is not cast), 707.2 (a copy takes the
 // original's modes, X and targets) and 601.2f (a hybrid symbol is one printed symbol paid with
 // either half, so the mana value is unchanged whichever half is chosen).
-// One typed entry: the shipped `CopyNextSpellThisTurn` observer. The printed hybrid cost is a value
+// One delayed trigger. The printed hybrid cost is a value
 // of `ManaCost`, which already ships on Abandon Attachments and Boros Recruit; it is not a second
 // semantic clause.
 // The seven pinned 2024-11-08 rulings:
@@ -16,7 +16,7 @@
 //   4. "If the copied spell divides damage or distributes counters ... the division and number of
 //      targets can't be changed." -> N/A for this cohort: no family member copies a dividing or
 //      distributing spell, so no test here can observe the target-count constraint. The
-//      `CopyCapturedSpell` executor derives the copy's target count from the copied spell
+//      `CopyTriggeringSpell` executor derives the copy's target count from the copied spell
 //      (`stack_ops.rs`), which is where the rule is carried.
 //   5. "If the spell that's copied has an X ... the copy will have the same value of X."
 //      -> N/A for this cohort's tests: the shared scenario copies a fixed-cost spell, so a
@@ -31,5 +31,10 @@
   face_id: "teach_by_example",
   mana_cost: "{U/R}{U/R}",
   types: ["Instant"],
-  spell_effect: [CopyNextSpellThisTurn],
+  spell_effect: [CreateDelayedTrigger(subject: None, ability: (
+    ability_id: "copy_next_spell",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+    effect: [CopyTriggeringSpell()],
+  ))],
 )

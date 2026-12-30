@@ -4,7 +4,7 @@
 // the original's modes, X and targets). Two independent typed entries: the shipped one-shot copy
 // observer and the printed flashback alternative cost.
 // The card's fourteen pinned rulings split three ways.
-//   Copy rules (2021-09-24), same text as Doublecast and carried by `CopyCapturedSpell`:
+//   Copy rules (2021-09-24), same text as Doublecast and carried by `CopyTriggeringSpell`:
 //   1. "will copy any instant or sorcery spell, not just one with targets" -> EXERCISED: the canary
 //      copies a targetless draw spell.
 //   2. "created on the stack, so it's not 'cast'" -> EXERCISED by the canary's cast-count assertion.
@@ -28,5 +28,10 @@
   mana_cost: "{U}{R}",
   flashback_cost: Some("{1}{U}{R}"),
   types: ["Instant"],
-  spell_effect: [CopyNextSpellThisTurn],
+  spell_effect: [CreateDelayedTrigger(subject: None, ability: (
+    ability_id: "copy_next_spell",
+    presentation: OracleLines([1]),
+    trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+    effect: [CopyTriggeringSpell()],
+  ))],
 )

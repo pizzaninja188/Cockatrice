@@ -528,11 +528,6 @@ pub(super) fn execute_effect(
         effect @ SpellEffectKind::SetSuspected { .. } => misc::set_suspected(cx, effect)?,
         effect @ SpellEffectKind::TurnFaceUp { .. } => misc::turn_face_up(cx, effect)?,
         effect @ SpellEffectKind::BecomeSaddled { .. } => misc::become_saddled(cx, effect)?,
-        SpellEffectKind::CopyNextSpellThisTurn => {
-            cx.engine
-                .register_next_spell_copy(cx.top, cx.controller, cx.spell_label);
-            EffectOutcome::Continue
-        }
         SpellEffectKind::NextHandInstantOrSorceryGainsReboundThisTurn => {
             cx.engine
                 .register_next_hand_spell_rebound(cx.top, cx.controller, cx.spell_label);

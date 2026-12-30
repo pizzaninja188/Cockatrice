@@ -2888,7 +2888,8 @@ fn validate_face_spell_effect_metadata(face: &CardFace) -> Result<(), String> {
         validate_nested_effect_metadata(effect)?;
     }
     for effect in face_activated_abilities(face).flat_map(|ability| &ability.effect) {
-        if let SpellEffectKind::CreateRepeatingDelayedTrigger { ability, .. }
+        if let SpellEffectKind::CreateDelayedTrigger { ability, .. }
+        | SpellEffectKind::CreateRepeatingDelayedTrigger { ability, .. }
         | SpellEffectKind::CreateWatchedCombatDamageDrawUntilNextTurn { ability, .. } = effect
         {
             ability.ability_id.validate()?;

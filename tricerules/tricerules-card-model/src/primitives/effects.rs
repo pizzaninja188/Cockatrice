@@ -2465,16 +2465,14 @@ pub enum SpellEffectKind {
         #[serde(default, skip_serializing_if = "is_false")]
         keeps_this_ability: bool,
     },
-    /// Striking Palette and Doublecast: a one-shot delayed copy trigger, expiring this turn.
-    CopyNextSpellThisTurn,
     /// Narset Transcendent's Phase B observer: register for the next own-hand instant or
     /// sorcery cast this turn, then stage an ordinary trigger that grants the captured spell
     /// Rebound. The trigger stores only the exact committed cast occurrence.
     NextHandInstantOrSorceryGainsReboundThisTurn,
     /// CR 707.10: "copy that spell" for the exact spell whose cast created this untargeted trigger;
     /// its controller may choose new targets for each copy. The spell is copied as it last existed
-    /// on the stack if it has left (CR 608.2h). Leyline of Resonance and Reflective Golem print it;
-    /// storm and [`Self::CopyNextSpellThisTurn`] use the same instruction.
+    /// on the stack if it has left (CR 608.2h). Leyline of Resonance and Fire Lord Azula print it,
+    /// Doublecast inside a [`Self::CreateDelayedTrigger`]; storm uses the same instruction.
     CopyTriggeringSpell {
         #[serde(default = "one")]
         count: u32,
@@ -2650,8 +2648,9 @@ pub enum SpellEffectKind {
     /// is not a transforming double-faced card, and nothing happens if it has left exile.
     ReturnCraftedSource,
     /// CR 603.7: create a one-shot delayed triggered ability that observes `subject`. The
-    /// definition must use a delayed-only trigger condition. `subject: None` is reserved for a
-    /// subjectless temporal observer. `affected_player` captures the exact player context needed
+    /// definition must use a delayed-only trigger condition, or `WheneverPlayerCastsSpell` for
+    /// "when you next cast a [filter] spell this turn" (Doublecast; Jeong Jeong, the Deserter).
+    /// `subject: None` is reserved for a temporal observer or that next cast. `affected_player` captures the exact player context needed
     /// by the delayed ability through an explicit typed Program input.
     CreateDelayedTrigger {
         #[serde(default = "default_delayed_trigger_subject")]
@@ -6453,7 +6452,6 @@ impl SpellEffectKind {
                     | TokenCopySource::LinkedExile { .. },
                 ..
             }
-            | SpellEffectKind::CopyNextSpellThisTurn
             | SpellEffectKind::CopyTriggeringSpell { .. }
             | SpellEffectKind::NextHandInstantOrSorceryGainsReboundThisTurn
             | SpellEffectKind::CastReboundedCard
@@ -9957,6 +9955,16 @@ impl SpellEffectKind {
                         "watched combat damage requires its fixed next-turn draw profile".into(),
                     );
                 }
+                if let TriggerCondition::WheneverPlayerCastsSpell { ordinal, .. } = &ability.trigger
+                {
+                    if subject.is_some() || affected_player.is_some() || ordinal.is_some() {
+                        return Err(
+                            "a next-cast CreateDelayedTrigger has no subject, affected player or ordinal"
+                                .into(),
+                        );
+                    }
+                    return ability.validate_delayed_cast_trigger();
+                }
                 if let Some(EffectSubject::Chosen(target)) = subject {
                     if !target.all_terminal_filters_match(|leaf| {
                         matches!(leaf.kind, TargetKind::Creature | TargetKind::AnyPermanent)
@@ -10080,25 +10088,7 @@ impl SpellEffectKind {
                 TriggerCondition::WheneverPlayerCastsSpell { .. }
             ) =>
             {
-                if ability.trigger.reads_mana_from_source() {
-                    return Err("a delayed trigger has no source that produces mana".into());
-                }
-                if ability.program.is_some()
-                    || ability.modal.is_some()
-                    || ability.may
-                    || ability.intervening_if.is_some()
-                    || ability.while_condition.is_some()
-                    || ability.has_trigger_limit()
-                {
-                    return Err(
-                        "a spell-cast CreateRepeatingDelayedTrigger cannot have a Program, modes, optionality, conditions or a trigger limit".into(),
-                    );
-                }
-                ability
-                    .trigger
-                    .validate()
-                    .and_then(|()| ability.validate_trigger_limit())?;
-                ability.validate_shape()
+                ability.validate_delayed_cast_trigger()
             }
             SpellEffectKind::CreateRepeatingDelayedTrigger {
                 damaged_player,

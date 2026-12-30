@@ -783,17 +783,33 @@ impl GameEngine {
     }
 
     /// The delayed triggers a committed cast sets off (CR 603.7b): "until end of your next turn,
-    /// whenever you cast a spell" (Season of the Bold).
+    /// whenever you cast a spell" (Season of the Bold), or once, "when you next cast a spell this
+    /// turn" (Doublecast). A one-shot watch that triggers is used up.
     pub(super) fn collect_spell_cast_watch_triggers(
         &mut self,
         fact: &crate::state::SpellCastFact,
     ) -> Vec<CollectedTrigger> {
-        let watchers =
-            self.collect_repeating_observers(&[GameEvent::SpellCast { fact: fact.clone() }]);
-        watchers
+        let mut fired = Vec::new();
+        let mut observers = std::mem::take(&mut self.state.active_event_observers);
+        observers.retain(|observer| {
+            let EventObserverMatcher::PlayerCastsSpell { once, .. } = &observer.matcher else {
+                return true;
+            };
+            let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload else {
+                return true;
+            };
+            if !self.spell_cast_trigger_matches(&payload.ability.trigger, fact, payload.controller)
+            {
+                return true;
+            }
+            fired.push(payload.as_ref().clone());
+            !once
+        });
+        self.state.active_event_observers = observers;
+        fired
             .into_iter()
-            .map(|(watched, payload)| {
-                let mut trigger = self.collected_delayed_trigger(watched, payload);
+            .map(|payload| {
+                let mut trigger = self.collected_delayed_trigger(None, payload);
                 trigger.trigger_context.set_triggering_spell(fact);
                 trigger.trigger_context.affected_player = Some(fact.caster);
                 trigger.captured_spell = self.captured_triggering_spell(&trigger.ability, fact);
@@ -1076,24 +1092,6 @@ impl GameEngine {
                             })
                             .map(|_| (observer.watched, payload.as_ref().clone())),
                     );
-                }
-                continue;
-            }
-            if let EventObserverMatcher::PlayerCastsSpell { .. } = &observer.matcher {
-                // CR 603.7b: one trigger for each matching cast while the duration lasts.
-                if let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload {
-                    delayed.extend(events.iter().filter_map(|event| match event {
-                        GameEvent::SpellCast { fact }
-                            if self.spell_cast_trigger_matches(
-                                &payload.ability.trigger,
-                                fact,
-                                payload.controller,
-                            ) =>
-                        {
-                            Some((None, payload.as_ref().clone()))
-                        }
-                        _ => None,
-                    }));
                 }
                 continue;
             }

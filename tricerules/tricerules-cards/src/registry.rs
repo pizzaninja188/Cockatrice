@@ -4834,11 +4834,6 @@ mod tests {
         assert!(tiger.primary_face().is_legendary);
         assert!(tiger.primary_face().has_subtype("Cat"));
         assert!(tiger.primary_face().has_subtype("God"));
-
-        assert!(
-            registry.get("loki,_god_of_stories").is_none(),
-            "Loki remains unregistered until its delayed copy-next-spell ability is supported"
-        );
     }
 
     #[test]

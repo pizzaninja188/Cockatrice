@@ -224,7 +224,6 @@ pub(crate) use copying::CopyEffectDuration;
 mod counters;
 mod custom_resolution;
 pub(crate) mod damage;
-mod delayed_copy;
 mod designations;
 mod dev;
 mod diagnostics;

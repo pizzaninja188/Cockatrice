@@ -2686,6 +2686,22 @@ single creature you control" is the cast filter
 `targets_only: Some((controllers: Controller, matching: (permanent_type: Some(Creature))))`: every
 target must be the same object, and that object must match as the spell is cast (CR 115.9c).
 
+"While [this] is attacking" is a [`while_condition`](#trigger-event-while-conditions) with
+`combat_role: Some(Attacking)` on the source (Fire Lord Azula).
+
+"When you next cast a Lesson spell this turn, copy it" is a one-shot delayed trigger with the same
+effect. It lasts until end of turn, and only a spell that matches the filter uses it up (Jeong Jeong,
+the Deserter; Doublecast):
+
+```ron
+CreateDelayedTrigger(subject: None, ability: (
+  ability_id: "copy_next_lesson",
+  presentation: OracleLines([2]),
+  trigger: WheneverPlayerCastsSpell(filter: (required_subtypes: ["Lesson"])),
+  effect: [CopyTriggeringSpell()],
+)),
+```
+
 "Whenever you cast a spell, ... If that spell is a Lesson, ..." wraps only the second instruction in
 `Conditional(condition: TriggeringSpellMatches(filter: (required_subtypes: ["Lesson"])), ..)` (Toph,
 Hardheaded Teacher). It reads the spell as it was cast, even if it has left the stack. When the whole

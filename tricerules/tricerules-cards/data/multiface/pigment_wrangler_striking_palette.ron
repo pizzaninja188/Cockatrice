@@ -12,7 +12,12 @@
     ),
     (
       face_id: "striking_palette", name: "Striking Palette", mana_cost: "{R}",
-      types: ["Sorcery"], spell_effect: [CopyNextSpellThisTurn],
+      types: ["Sorcery"], spell_effect: [CreateDelayedTrigger(subject: None, ability: (
+        ability_id: "copy_next_spell",
+        presentation: OracleLines([1]),
+        trigger: WheneverPlayerCastsSpell(filter: (card_type: Some(InstantOrSorcery))),
+        effect: [CopyTriggeringSpell()],
+      ))],
     ),
   ],
 )

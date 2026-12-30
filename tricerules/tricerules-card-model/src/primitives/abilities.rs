@@ -2815,6 +2815,28 @@ pub struct TriggeredAbilityDef {
 }
 
 impl TriggeredAbilityDef {
+    /// A delayed ability that watches casts, once or for a stated time. It has no source object, so
+    /// its filter cannot read one.
+    pub(crate) fn validate_delayed_cast_trigger(&self) -> Result<(), String> {
+        let TriggerCondition::WheneverPlayerCastsSpell { filter, .. } = &self.trigger else {
+            return Err("a delayed cast trigger requires WheneverPlayerCastsSpell".into());
+        };
+        filter.validate()?;
+        if self.program.is_some()
+            || self.modal.is_some()
+            || self.may
+            || self.intervening_if.is_some()
+            || self.while_condition.is_some()
+            || self.has_trigger_limit()
+        {
+            return Err(
+                "a delayed cast trigger cannot have a Program, modes, optionality, conditions or a trigger limit"
+                    .into(),
+            );
+        }
+        self.validate_shape()
+    }
+
     /// Whether any effect of this ability, modal or not, reads the damage a shield prevented.
     pub fn reads_damage_prevented_this_way(&self) -> bool {
         self.effect

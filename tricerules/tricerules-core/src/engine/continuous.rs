@@ -2175,11 +2175,9 @@ impl GameEngine {
             .active_event_observers
             .retain(|observer| match &observer.matcher {
                 EventObserverMatcher::WhenWatchedObjectDiesThisTurn
-                | EventObserverMatcher::NextInstantOrSorceryThisTurn { .. }
-                | EventObserverMatcher::NextHandInstantOrSorceryThisTurn { .. }
                 | EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn { .. }
                 | EventObserverMatcher::CreatureDiesThisTurn { .. } => false,
-                EventObserverMatcher::PlayerCastsSpell { duration } => {
+                EventObserverMatcher::PlayerCastsSpell { duration, .. } => {
                     !duration.ends_at_cleanup(active_player, turn_instance)
                 }
                 _ => true,
