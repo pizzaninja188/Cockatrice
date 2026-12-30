@@ -8,10 +8,6 @@
 //! until end of combat (the CR 106.4 exception); CR 508.1m governs the attack trigger, CR 603.6a
 //! the entry trigger, CR 603.2 the sacrifice observer, CR 111.10f the Clue token, and CR 509.1b
 //! the Crew activation.
-//!
-//! The four excluded cohort identities (Boiling Rock Rioter, Jeong Jeong, the Deserter, Azula,
-//! Cunning Usurper, Fire Lord Azula) intentionally have no registry entry here; their unsupported
-//! companion clauses stay fail-closed.
 
 use tricerules_cards::primitives::{
     AbilityCost, EffectSubject, ObjectContributionKind, ObjectFilter, ObjectPaymentConstraint,
@@ -132,14 +128,4 @@ fn issue_427_tundra_tank_registers_crew_etb_and_the_keyword() {
         "Choose target creature you control"
     );
     assert_eq!(group.effect_indices, [0]);
-}
-
-#[test]
-fn issue_427_excluded_cohort_identities_stay_unregistered() {
-    for card_id in ["jeong_jeong,_the_deserter", "fire_lord_azula"] {
-        assert!(
-            tricerules_cards::registry::global().get(card_id).is_none(),
-            "{card_id} must stay unregistered while a companion clause is unsupported"
-        );
-    }
 }

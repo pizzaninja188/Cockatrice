@@ -1033,3 +1033,6 @@ mod issue_419_saga_transforms;
 
 #[path = "scenario/issue_442_linked_exile_casts.rs"]
 mod issue_442_linked_exile_casts;
+
+#[path = "scenario/issue_443_observed_spell_copies.rs"]
+mod issue_443_observed_spell_copies;

@@ -1,0 +1,28 @@
+// Oracle 2631130e-63e2-43a3-914a-648e76722203; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 702.189 (firebending), 603.2 ("while attacking" is part of the event, so it is not checked again)
+// and 707.10, 707.10f (the copy isn't cast; one of a permanent spell becomes a token).
+(
+  id: "fire_lord_azula",
+  name: "Fire Lord Azula",
+  face_id: "fire_lord_azula",
+  mana_cost: "{1}{U}{B}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Noble"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "firebending",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Firebending(amount: 2)],
+  ), (
+    ability_id: "copy_spell",
+    presentation: OracleLines([2]),
+    trigger: WheneverPlayerCastsSpell(),
+    while_condition: Some(ObjectMatches(
+      object: Source,
+      filter: (kind: Creature, combat_role: Some(Attacking)),
+    )),
+    effect: [CopyTriggeringSpell()],
+  )],
+)

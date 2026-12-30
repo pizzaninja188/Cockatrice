@@ -1,0 +1,33 @@
+// Oracle 2158c73d-421b-4c94-af06-dd89cb8d3126; Oracle text and rulings checked on Scryfall 2026-12-30.
+// CR 702.189 (firebending), 702.177a (exhaust), 603.7b (the delayed ability triggers once) and 707.10.
+(
+  id: "jeong_jeong,_the_deserter",
+  name: "Jeong Jeong, the Deserter",
+  face_id: "jeong_jeong_the_deserter",
+  mana_cost: "{2}{R}",
+  supertypes: ["Legendary"],
+  types: ["Creature", "Human", "Rebel", "Ally"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "firebending",
+    presentation: OracleLines([1]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [Firebending(amount: 1)],
+  )],
+  activated_abilities: [(
+    ability_id: "exhaust",
+    presentation: OracleLines([2]),
+    costs: [Mana("{3}")],
+    activation_limit: Some(PerObject(max_activations: 1)),
+    effect: [
+      PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source),
+      CreateDelayedTrigger(subject: None, ability: (
+        ability_id: "copy_next_lesson",
+        presentation: OracleLines([2]),
+        trigger: WheneverPlayerCastsSpell(filter: (required_subtypes: ["Lesson"])),
+        effect: [CopyTriggeringSpell()],
+      )),
+    ],
+  )],
+)
