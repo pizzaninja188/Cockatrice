@@ -6058,7 +6058,7 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
-            SpellEffectKind::ShuffleLibrary { who } => {
+            SpellEffectKind::ShuffleLibrary { who, .. } => {
                 validate_program_controller(*who, "ShuffleLibrary recipient")?;
                 Ok(Vec::new())
             }
@@ -7508,7 +7508,7 @@ fn is_resultless_direct_battlefield_library_search(effect: &SpellEffectKind) -> 
         zones,
         destination,
         conditional_destination,
-        shuffle,
+        shuffle: _,
         reveal,
         selection_bounds,
     } = effect
@@ -7524,19 +7524,14 @@ fn is_resultless_direct_battlefield_library_search(effect: &SpellEffectKind) -> 
     *who == PlayerRecipient::Controller
         && !*optional
         && count_and_bounds_match
-        && filter.as_ref().is_some_and(|filter| {
-            *filter
-                == ZoneCardFilter {
-                    card_type: Some(CardTypeFilter::BasicLand),
-                    ..ZoneCardFilter::default()
-                }
-        })
+        && filter
+            .as_ref()
+            .is_some_and(ZoneCardFilter::proves_permanent_cards)
         && selection_constraint.is_none()
         && slots.is_empty()
         && *zones == SearchZoneSelection::Fixed(vec![CardSearchZone::Library])
         && *destination == (SearchDestination::Battlefield { tapped: true })
         && conditional_destination.is_none()
-        && *shuffle
         && !*reveal
 }
 
@@ -7546,7 +7541,7 @@ fn validate_resultless_direct_battlefield_library_search(
 ) -> Result<Vec<ResultType>, String> {
     if !is_resultless_direct_battlefield_library_search(effect) {
         return Err(
-            "program direct Battlefield SearchLibrary supports only a resultless controller BasicLand search with count 1/bounds 0..1 or count 2/bounds 0..2, tapped destination, no reveal, and shuffle"
+            "program direct Battlefield SearchLibrary supports only a resultless controller search for permanent cards with count 1/bounds 0..1 or count 2/bounds 0..2, tapped destination, and no reveal"
                 .into(),
         );
     }
@@ -7816,16 +7811,13 @@ fn validate_program_condition(condition: &GameCondition) -> Result<(), String> {
             filter.validate_characteristic_constraints()?;
         }
         GameCondition::ObjectControlledBy { .. } => {}
-        // Committed turn history ("if a creature died this turn", raid, descend) and lasting
-        // designations ("if you have an enduring story"): these read only the condition controller
-        // and what is recorded for each player, never a target, event or result.
+        // Turn history (raid), designations ("if you have an enduring story") and live comparisons
+        // ("if an opponent controls more lands than you"): these read only the condition
+        // controller and facts about each player, never a target, event or result.
         GameCondition::ForPlayers {
             players: super::ConditionPlayerSet::Relative(players),
-            predicate,
             ..
-        } if predicate.is_recorded_player_fact() => {
-            validate_program_relative_player_set(*players, "player-fact condition")?
-        }
+        } => validate_program_relative_player_set(*players, "player-fact condition")?,
         GameCondition::AllOf(branches) | GameCondition::AnyOf(branches) => {
             for branch in branches {
                 validate_program_condition(branch)?;
@@ -7870,7 +7862,7 @@ fn is_ability_source_condition_family(condition: &GameCondition) -> bool {
 
 const PROGRAM_CONDITION_UNSUPPORTED: &str = concat!(
     "If condition uses context outside the finite controller-hand/library, validated ",
-    "graveyard and battlefield aggregate, relative-player turn-history or designation, and ",
+    "graveyard and battlefield aggregate, relative-player fact, and ",
     "TargetSchema-validated singleton ChosenTarget condition set",
 );
 

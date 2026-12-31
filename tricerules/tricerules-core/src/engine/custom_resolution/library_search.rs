@@ -1451,13 +1451,7 @@ ResolutionContinuation::SpecialCast {
             if cohort.is_empty() {
                 ev.push(ev_log(format!("P{controller} finds no card.")));
             }
-            self.fire_triggers(
-                &[GameEvent::LibrarySearched {
-                    searcher,
-                    library_owner: controller,
-                }],
-                &mut ev,
-            );
+            self.finish_own_library_search(&stack, searcher, shuffle, &mut ev);
             let mut previous = stack.previous_result().clone();
             previous.set(crate::state::ProgramValue::FoundLibraryCohort(cohort));
             return self.resume_parked_stack_with_completion(stack, previous, ev);
@@ -1771,13 +1765,7 @@ ResolutionContinuation::SpecialCast {
         }
 
         if searched_library {
-            self.fire_triggers(
-                &[GameEvent::LibrarySearched {
-                    searcher: controller,
-                    library_owner: controller,
-                }],
-                &mut ev,
-            );
+            self.finish_own_library_search(&stack, controller, shuffle, &mut ev);
         }
         if destination == SearchDestination::ExileFaceDown {
             return self.resume_parked_stack_with_completion(stack, found_exiled, ev);
@@ -1976,14 +1964,8 @@ ResolutionContinuation::SpecialCast {
             crate::engine::shuffle_player_library_for_current_command(&mut self.state, searcher);
             events.push(ev_log(format!("P{searcher} shuffles their library.")));
         }
-        self.fire_triggers(
-            &[GameEvent::LibrarySearched {
-                searcher,
-                library_owner: searcher,
-            }],
-            &mut events,
-        );
-        self.resume_parked_stack(stack.clone(), events)
+        self.finish_own_library_search(&stack, searcher, shuffle, &mut events);
+        self.resume_parked_stack(stack, events)
     }
 
     fn exact_card_choice_candidate_is_current(

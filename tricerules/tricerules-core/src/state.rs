@@ -6112,6 +6112,9 @@ pub struct GameState {
     /// At most one at a time; while set it blocks priority (like a [`PendingTrigger`]) until the
     /// deciding player submits their choice. See [`PendingResolution`].
     pub pending_resolution: Option<PendingResolution>,
+    /// The resolving Program (by stack item) and the player whose library it has searched and not
+    /// yet shuffled. Further searches before that shuffle are part of the same search (CR 701.23h).
+    pub(crate) unshuffled_program_search: Option<(ObjectId, PlayerId)>,
     /// Pre-cleanup control information for each departed targeted player, retained for later
     /// instructions that resolve after their control effects have ended (CR 800.4i).
     pub(crate) departed_targeted_player_control_cohorts:

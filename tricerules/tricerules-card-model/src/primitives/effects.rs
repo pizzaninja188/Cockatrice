@@ -3680,6 +3680,12 @@ pub enum SpellEffectKind {
     ShuffleLibrary {
         #[serde(default)]
         who: PlayerRecipient,
+        /// "If you search your library this way, shuffle" after optional searches authored with
+        /// `shuffle: false`: do nothing unless this Program searched that library and has not
+        /// shuffled it since (Claim Jumper). "Search your library and/or graveyard" cards print
+        /// the same clause.
+        #[serde(default, skip_serializing_if = "is_false")]
+        if_searched: bool,
     },
     /// CR 301.5 / 702.6: the equip activated ability — attach this equipment to `target` creature
     /// you control. At resolution the engine moves `attached_to` on the equipment's `GameObject`
@@ -7677,8 +7683,13 @@ impl SpellEffectKind {
             );
         }
         match self {
+            Self::ShuffleLibrary {
+                if_searched: true, ..
+            } if !allow_typed_search_result => {
+                return Err("ShuffleLibrary if_searched requires a Program".into())
+            }
             // Shuffling reads no earlier result, so a flat list may end with it (Thunderous Debut).
-            Self::ShuffleLibrary { who } if *who != PlayerRecipient::Controller => {
+            Self::ShuffleLibrary { who, .. } if *who != PlayerRecipient::Controller => {
                 return Err("ShuffleLibrary shuffles its controller's library".into())
             }
             Self::PutPermanentFromHand {

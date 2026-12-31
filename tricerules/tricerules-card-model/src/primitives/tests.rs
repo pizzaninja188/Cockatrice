@@ -10441,8 +10441,8 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_battlefield_ta
             definition.replace("count: 1,", "count: 3,"),
         ),
         (
-            "only BasicLand is supported",
-            definition.replace("card_type: Some(BasicLand)", "card_type: Some(Land)"),
+            "every found card must be able to enter the battlefield",
+            definition.replace("card_type: Some(BasicLand)", "card_type: Some(Instant)"),
         ),
         (
             "the search remains limited to the controller's Library",
@@ -10476,10 +10476,6 @@ fn authored_choose_accepts_resultless_direct_basic_land_search_to_battlefield_ta
                 "conditional_destination: None",
                 "conditional_destination: Some((condition: ControllerLibraryEmpty, destination: Hand))",
             ),
-        ),
-        (
-            "the operation is shuffled",
-            definition.replace("shuffle: true", "shuffle: false"),
         ),
         (
             "the selection bounds remain 0..1",
@@ -10898,8 +10894,8 @@ fn authored_choose_accepts_resultless_direct_two_basic_land_search_to_battlefiel
             definition.replace("min: 0, max: 2", "min: 0, max: 3"),
         ),
         (
-            "only BasicLand is supported",
-            definition.replace("card_type: Some(BasicLand)", "card_type: Some(Land)"),
+            "every found card must be able to enter the battlefield",
+            definition.replace("card_type: Some(BasicLand)", "card_type: Some(Instant)"),
         ),
         (
             "the destination remains the tapped Battlefield",
@@ -11851,7 +11847,7 @@ fn program_if_accepts_battlefield_creature_count_for_spell_and_ability_programs(
 }
 
 #[test]
-fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
+fn program_if_accepts_turn_history_and_player_comparisons_for_spell_and_ability_programs() {
     // "If <something> happened this turn" reads only the condition controller and committed turn
     // history, so it needs no target, event, or prior-result context (Drag the Canal).
     let conditions = [
@@ -11893,6 +11889,10 @@ fn program_if_accepts_turn_history_conditions_for_spell_and_ability_programs() {
         (
             "you gained life",
             "ForPlayers(players: Relative(Controller), quantifier: Any, predicate: LifeChangedThisTurn(change: Gain))",
+        ),
+        (
+            "an opponent controls more lands (Claim Jumper)",
+            "ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount))",
         ),
         (
             "composed with another supported condition",

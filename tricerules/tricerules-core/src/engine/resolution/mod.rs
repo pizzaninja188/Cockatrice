@@ -2236,6 +2236,7 @@ impl GameEngine {
         }
 
         if let Some(owners) = compiled_program_owners {
+            self.state.unshuffled_program_search = None;
             let program = self.begin_program_run(&top, owners)?;
             return self.run_program_with_previous(
                 &top,

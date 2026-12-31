@@ -425,14 +425,14 @@ impl GameEngine {
                         completed_events
                             .push(ev_log(format!("P{searcher} shuffles their library.")));
                     }
-                    self.fire_triggers(
-                        &[GameEvent::LibrarySearched {
-                            searcher,
-                            library_owner: searcher,
-                        }],
+                    let shuffle = *shuffle;
+                    self.finish_own_library_search(
+                        &stack,
+                        searcher,
+                        shuffle,
                         &mut completed_events,
                     );
-                    let completed = self.resume_parked_stack(stack.clone(), completed_events)?;
+                    let completed = self.resume_parked_stack(stack, completed_events)?;
                     events.extend(completed.events);
                     return Ok(());
                 }
@@ -673,13 +673,7 @@ impl GameEngine {
         searcher: PlayerId,
     ) -> Result<RuledEventBatch, EngineError> {
         let mut events = Vec::new();
-        self.fire_triggers(
-            &[GameEvent::LibrarySearched {
-                searcher,
-                library_owner: searcher,
-            }],
-            &mut events,
-        );
+        self.finish_own_library_search(&stack, searcher, false, &mut events);
         let completion_result = if stack
             .program()
             .is_some_and(|program| program.in_flight.as_ref().is_some_and(Vec::is_empty))

@@ -368,7 +368,7 @@ pub(super) fn shuffle_library(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    let SpellEffectKind::ShuffleLibrary { who } = effect else {
+    let SpellEffectKind::ShuffleLibrary { who, if_searched } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
     let Some(player) = super::player_recipients(cx, who).into_iter().next() else {
@@ -379,6 +379,13 @@ pub(super) fn shuffle_library(
     };
     if cx.engine.state.players[player_index].has_lost {
         return Ok(EffectOutcome::Continue);
+    }
+    let searched = cx.engine.state.unshuffled_program_search == Some((cx.top.id, player));
+    if if_searched && !searched {
+        return Ok(EffectOutcome::Continue);
+    }
+    if searched {
+        cx.engine.state.unshuffled_program_search = None;
     }
     crate::engine::shuffle_player_library_for_current_command(&mut cx.engine.state, player);
     cx.events

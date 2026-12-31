@@ -169,6 +169,44 @@ impl GameEngine {
             && self.is_typed_resultful_library_search(stack)
     }
 
+    /// `searcher` finished searching their own library for `stack`, and shuffled it if `shuffled`.
+    pub(super) fn finish_own_library_search(
+        &mut self,
+        stack: &ParkedStackResolution,
+        searcher: PlayerId,
+        shuffled: bool,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) {
+        let program = stack.program().is_some().then_some(stack.item.id);
+        self.observe_own_library_search(program, searcher, shuffled, events);
+    }
+
+    /// CR 701.23h: a Program's searches of one library before it is shuffled are a single search,
+    /// so only the first of them is observed. `program` is the resolving Program's stack item.
+    pub(super) fn observe_own_library_search(
+        &mut self,
+        program: Option<ObjectId>,
+        searcher: PlayerId,
+        shuffled: bool,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) {
+        if let Some(program) = program {
+            let search = Some((program, searcher));
+            let continues = self.state.unshuffled_program_search == search;
+            self.state.unshuffled_program_search = if shuffled { None } else { search };
+            if continues {
+                return;
+            }
+        }
+        self.fire_triggers(
+            &[GameEvent::LibrarySearched {
+                searcher,
+                library_owner: searcher,
+            }],
+            events,
+        );
+    }
+
     /// Complete the exact ZoneEntryBatch boundary, preserving the typed resultless
     /// Battlefield-search cursor when its validated SearchLibrary operation is in flight.
     /// Other entry batches keep their existing legacy fallback semantics.
@@ -679,11 +717,10 @@ impl GameEngine {
                 )));
             }
             if completion.searched_library {
-                self.fire_triggers(
-                    &[GameEvent::LibrarySearched {
-                        searcher: completion.searcher,
-                        library_owner: completion.searcher,
-                    }],
+                self.finish_own_library_search(
+                    &stack,
+                    completion.searcher,
+                    completion.shuffle,
                     events,
                 );
             }

@@ -734,19 +734,6 @@ pub enum PlayerPredicate {
 }
 
 impl PlayerPredicate {
-    /// Whether this fact is recorded on the player: committed turn history, or a designation that
-    /// lasts for the rest of the game. It reads no permanent, target, event or result.
-    pub fn is_recorded_player_fact(&self) -> bool {
-        matches!(
-            self,
-            Self::AttackedThisTurn
-                | Self::PermanentLeftBattlefieldThisTurn
-                | Self::LifeChangedThisTurn { .. }
-                | Self::BentAllElementsThisTurn
-                | Self::HasEnduringStory
-        )
-    }
-
     /// Land and creature comparisons count each player's permanents by type and controller
     /// (layers 2 and 4); life totals, hand sizes and history read no characteristics.
     pub(crate) fn layered_reads(&self) -> super::LayeredReads {
