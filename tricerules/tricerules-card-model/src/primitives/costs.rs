@@ -44,6 +44,21 @@ impl ObjectPaymentConstraint {
         }
     }
 
+    /// A graveyard exile that asks for a total mana value is the collect evidence keyword action
+    /// (CR 701.59a). It has its own typed costs, so that "whenever you collect evidence" sees it.
+    pub(crate) fn validate_graveyard_exile(self) -> Result<(), String> {
+        match self {
+            Self::ExactCount(0) => {
+                Err("graveyard-card exile cost requires a positive count".into())
+            }
+            Self::ExactCount(_) => Ok(()),
+            Self::AggregateMinimum { .. } => Err(
+                "graveyard-card exile cost requires an exact count; use CollectEvidence for a total mana value"
+                    .into(),
+            ),
+        }
+    }
+
     pub(crate) fn validate_for(
         self,
         expected: ObjectContributionKind,
@@ -196,6 +211,9 @@ pub enum AbilityCost {
     /// CR 702.167a: exile the materials of a craft ability "from among permanents you control
     /// and/or cards in your graveyard". Only the exact craft ability may use this cost.
     CraftMaterials(CraftMaterials),
+    /// CR 701.59a: collect evidence `minimum`, exiling any number of cards from the activating
+    /// player's graveyard with at least that total mana value (Forensic Researcher, Cryptex).
+    CollectEvidence { minimum: u32 },
     /// Exile exactly `count` matching cards from the activating player's graveyard. This is a
     /// selection cost, not targeting. Say Its Name excludes its own source object; Bearscape and
     /// Grim Lavamancer reuse the same bounded graveyard-cohort payment without source exclusion.
@@ -243,6 +261,7 @@ impl AbilityCost {
             | Self::SacrificeSelf
             | Self::SacrificePermanent { .. }
             | Self::CraftMaterials(_)
+            | Self::CollectEvidence { .. }
             | Self::ExileGraveyardCards { .. } => false,
         }
     }
@@ -332,17 +351,14 @@ impl AbilityCost {
             }
             Self::UntapPermanents { filter, .. } => filter.validate_characteristic_constraints(),
             Self::CraftMaterials(materials) => materials.validate(),
+            Self::CollectEvidence { minimum: 0 } => {
+                Err("collect evidence cost requires a positive amount".into())
+            }
             Self::ExileGraveyardCards {
                 constraint, filter, ..
             } => {
-                constraint
-                    .validate_for(ObjectContributionKind::ManaValue, "graveyard-card exile")?;
-                if constraint.aggregate_minimum().is_some() && filter == &ZoneCardFilter::default()
-                {
-                    Ok(())
-                } else {
-                    filter.validate()
-                }
+                constraint.validate_graveyard_exile()?;
+                filter.validate()
             }
             _ => Ok(()),
         }
@@ -380,8 +396,8 @@ pub enum AdditionalCost {
         #[serde(default)]
         exclude_source: bool,
     },
-    /// Exile selected cards from the caster's graveyard, either by exact count or by an
-    /// engine-computed mana-value minimum (Collect Evidence).
+    /// Exile an exact number of cards from the caster's graveyard. A mandatory collect evidence
+    /// cost is a one-option `CastCostOptionDef::CollectEvidence` group (Urgent Necropsy).
     ExileGraveyardCards {
         constraint: ObjectPaymentConstraint,
         filter: ZoneCardFilter,

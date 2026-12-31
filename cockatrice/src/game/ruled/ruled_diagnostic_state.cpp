@@ -167,6 +167,8 @@ QJsonObject RuledClientState::diagnosticSnapshot() const
         FIELD(selectionSlotLabels);
         FIELD(selectionAlternativeCounts);
         FIELD(selectionAlternativeServerCardIds);
+        FIELD(aggregateMinimum);
+        FIELD(contributionByServerCardId);
         FIELD(viewTitle);
         FIELD(showViewControls);
         FIELD(candidateNames);

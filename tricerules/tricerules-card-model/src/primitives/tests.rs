@@ -5889,6 +5889,40 @@ fn graveyard_card_cost_requires_a_positive_bounded_filtered_cohort() {
     }
     .validate()
     .is_err());
+    // CR 701.59a: a total mana value is collect evidence, which has its own observed cost.
+    assert!(AbilityCost::ExileGraveyardCards {
+        constraint: ObjectPaymentConstraint::AggregateMinimum {
+            minimum: 3,
+            contribution: ObjectContributionKind::ManaValue,
+        },
+        filter: ZoneCardFilter::default(),
+        exclude_source: false,
+    }
+    .validate()
+    .is_err());
+    assert!(AbilityCost::CollectEvidence { minimum: 3 }
+        .validate()
+        .is_ok());
+    assert!(AbilityCost::CollectEvidence { minimum: 0 }
+        .validate()
+        .is_err());
+}
+
+#[test]
+fn collect_evidence_is_an_optional_controller_payment() {
+    let program = |minimum: u32, optional: bool| {
+        program_fixture(&format!(
+            r#"(steps: [(id: "collect", kind: Choose(
+                choice: "collect", chooser: Controller, optional: {optional},
+                branches: [(branch_id: "collect", cost: CollectEvidence(minimum: {minimum}), body: ())],
+                otherwise: (),
+            ))])"#
+        ))
+    };
+    crate::CardRegistry::from_chunks_and_tokens(&[&program(4, true)], &[])
+        .expect("an optional controller payment is admitted");
+    assert!(invalid_program_reason(&program(0, true)).contains("positive amount"));
+    assert!(invalid_program_reason(&program(4, false)).contains("does not support"));
 }
 
 #[test]

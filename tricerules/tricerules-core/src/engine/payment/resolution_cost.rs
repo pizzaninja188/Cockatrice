@@ -8,6 +8,7 @@
 
 use super::super::events::{ev_log, object_display_name};
 use super::super::*;
+use super::components::ObjectPaymentComponent;
 use super::transaction::{CostDebit, CostPurpose, CostTransactionPlan};
 use super::PaidCardCost;
 use crate::state::{PendingCostPayment, PendingCostPaymentStage};
@@ -65,13 +66,11 @@ pub(in crate::engine) enum CostRefresh {
     Unaffordable,
 }
 
-/// How many objects a payer must choose for this cost, across flat and Program branches.
-pub(in crate::engine) fn required_object_count(cost: &ResolutionCost) -> u32 {
-    match cost {
-        ResolutionCost::TapPermanents { count, .. }
-        | ResolutionCost::ExileGraveyardCards { count, .. } => *count,
-        _ => 1,
-    }
+/// What the payer may choose for an object payment: the candidates and the bounds on how many.
+struct ObjectOffer {
+    candidates: Vec<ObjectId>,
+    min: u32,
+    max: u32,
 }
 
 fn object_choice_kind(cost: &ResolutionCost) -> rv1::ChoiceKind {
@@ -79,7 +78,9 @@ fn object_choice_kind(cost: &ResolutionCost) -> rv1::ChoiceKind {
         ResolutionCost::DiscardCard { .. } | ResolutionCost::PutHandCardOnLibraryBottom => {
             rv1::ChoiceKind::HandCards
         }
-        ResolutionCost::ExileGraveyardCards { .. } => rv1::ChoiceKind::GraveyardCards,
+        ResolutionCost::ExileGraveyardCards { .. } | ResolutionCost::CollectEvidence { .. } => {
+            rv1::ChoiceKind::GraveyardCards
+        }
         _ => rv1::ChoiceKind::CostObjects,
     }
 }
@@ -139,6 +140,10 @@ pub(in crate::engine) fn resolution_branch_cost_option(
             } else {
                 format!("exile {count} matching cards from your graveyard")
             },
+        ),
+        ResolutionCost::CollectEvidence { minimum } => (
+            rv1::ResolutionBranchCostKind::ExileGraveyardCard,
+            format!("exile cards with total mana value {minimum} or greater from your graveyard"),
         ),
         ResolutionCost::DiscardCard { filter } => (
             rv1::ResolutionBranchCostKind::DiscardCard,
@@ -228,6 +233,58 @@ impl GameEngine {
         self.resolution_cost_candidates(payment_payer, source.0, source.1, cost)
     }
 
+    /// The objects that can pay `cost` now, or `None` when they can't cover it. A total is
+    /// reachable exactly when every candidate together reaches it, because the mana values that
+    /// make up a total are never negative.
+    fn live_object_offer(
+        &self,
+        payer: PlayerId,
+        source: (ObjectId, u64),
+        cost: &ResolutionCost,
+        optional: bool,
+    ) -> Option<ObjectOffer> {
+        let component = ObjectPaymentComponent::resolution(Self::cost_source_ref(source), cost)?;
+        let candidates = component.candidates(self, payer);
+        let (required, max) = match component.demand().constraint {
+            ObjectPaymentConstraint::ExactCount(count) => {
+                if candidates.len() < count as usize {
+                    return None;
+                }
+                (count, count)
+            }
+            ObjectPaymentConstraint::AggregateMinimum { .. } => {
+                let all = candidates
+                    .iter()
+                    .map(|object_id| self.payment_object_ref(*object_id))
+                    .collect::<Vec<_>>();
+                if !self.object_payment_selection_satisfies(component.demand(), &all) {
+                    return None;
+                }
+                (1, candidates.len() as u32)
+            }
+        };
+        Some(ObjectOffer {
+            candidates,
+            min: if optional { 0 } else { required },
+            max,
+        })
+    }
+
+    /// Whether the payer's objects or life can cover `cost` now. A mana payment is always
+    /// offered and reports its own legality.
+    pub(in crate::engine) fn resolution_cost_is_coverable(
+        &self,
+        payer: PlayerId,
+        source: (ObjectId, u64),
+        cost: &ResolutionCost,
+    ) -> bool {
+        match cost {
+            ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => true,
+            ResolutionCost::PayLife { amount } => self.can_pay_resolution_life(payer, *amount),
+            _ => self.live_object_offer(payer, source, cost, true).is_some(),
+        }
+    }
+
     pub(in crate::engine) fn offer_resolution_cost(
         &self,
         request: CostOfferRequest,
@@ -277,11 +334,14 @@ impl GameEngine {
                 )
             }
             object_cost => {
-                let candidates = self.live_cost_candidates(payer, source, object_cost);
-                let count = required_object_count(object_cost);
-                if (candidates.len() as u32) < count {
+                let Some(ObjectOffer {
+                    candidates,
+                    min,
+                    max,
+                }) = self.live_object_offer(payer, source, object_cost, optional)
+                else {
                     return Ok(CostOffer::Unaffordable);
-                }
+                };
                 let candidate_generations = candidates
                     .iter()
                     .map(|object_id| (*object_id, self.current_generation(*object_id)))
@@ -292,8 +352,8 @@ impl GameEngine {
                     },
                     candidates,
                     object_choice_kind(object_cost),
-                    if optional { 0 } else { count },
-                    count,
+                    min,
+                    max,
                 )
             }
         };
@@ -356,6 +416,10 @@ impl GameEngine {
             (PendingCostPaymentStage::Life, _) => rv1::ResolutionChoiceRequired::default(),
             (PendingCostPaymentStage::Objects { .. }, cost) => {
                 let candidates = &presentation.candidates;
+                let demand =
+                    ObjectPaymentComponent::resolution(Self::cost_source_ref(payment.source), cost)
+                        .map(|component| component.demand());
+                let total = demand.and_then(|demand| demand.constraint.aggregate_minimum());
                 rv1::ResolutionChoiceRequired {
                     resolution_prompt_id,
                     deciding_player_id: deciding_player,
@@ -379,10 +443,21 @@ impl GameEngine {
                             object_display_name(&self.state, self.registry, *object_id)
                         })
                         .collect(),
-                    candidate_source_zones: if matches!(
-                        cost,
-                        ResolutionCost::ExileGraveyardCards { .. }
-                    ) {
+                    aggregate_minimum: demand.and_then(|demand| {
+                        super::super::legal_actions::aggregate_constraint_proto(demand.constraint)
+                    }),
+                    candidate_contributions: total.map_or_else(Vec::new, |(_, kind)| {
+                        candidates
+                            .iter()
+                            .map(|object_id| {
+                                self.object_payment_contribution(*object_id, kind, None)
+                                    .unwrap_or(0)
+                            })
+                            .collect()
+                    }),
+                    candidate_source_zones: if presentation.choice_kind
+                        == rv1::ChoiceKind::GraveyardCards
+                    {
                         vec![rv1::ChoiceCandidateSourceZone::Graveyard as i32; candidates.len()]
                     } else {
                         Vec::new()
@@ -734,11 +809,6 @@ impl GameEngine {
                 "a required cost payment needs a choice",
             ));
         }
-        if chosen.len() as u32 != required_object_count(&payment.cost) {
-            return Err(EngineError::Illegal(
-                "cost payment chose the wrong number of objects",
-            ));
-        }
         let live = self.live_cost_candidates(payment.payer, payment.source, &payment.cost);
         let mut selected = Vec::with_capacity(chosen.len());
         for &object_id in chosen {
@@ -768,6 +838,23 @@ impl GameEngine {
                 zone_change_generation: generation,
             });
         }
+        let component = ObjectPaymentComponent::resolution(
+            Self::cost_source_ref(payment.source),
+            &payment.cost,
+        )
+        .ok_or(EngineError::ProgramInvariant(
+            "object selection submitted for a cost without objects",
+        ))?;
+        if !self.object_payment_selection_satisfies(component.demand(), &selected) {
+            return Err(EngineError::Illegal(match component.demand().constraint {
+                ObjectPaymentConstraint::ExactCount(_) => {
+                    "cost payment chose the wrong number of objects"
+                }
+                ObjectPaymentConstraint::AggregateMinimum { .. } => {
+                    "cost payment chose objects below the required total"
+                }
+            }));
+        }
         Ok(Some(selected))
     }
 
@@ -794,18 +881,21 @@ impl GameEngine {
                 },
                 cost,
             ) => {
-                let candidates = self.live_cost_candidates(payment.payer, payment.source, cost);
-                let count = required_object_count(cost);
-                if (candidates.len() as u32) < count {
+                let Some(ObjectOffer {
+                    candidates,
+                    min,
+                    max,
+                }) = self.live_object_offer(payment.payer, payment.source, cost, payment.optional)
+                else {
                     return CostRefresh::Unaffordable;
-                }
+                };
                 *candidate_generations = candidates
                     .iter()
                     .map(|object_id| (*object_id, self.current_generation(*object_id)))
                     .collect();
                 presentation.candidates = candidates;
-                presentation.min = if payment.optional { 0 } else { count };
-                presentation.max = count;
+                presentation.min = min;
+                presentation.max = max;
                 CostRefresh::Offered
             }
         }

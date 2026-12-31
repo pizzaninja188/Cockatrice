@@ -1279,6 +1279,7 @@ fn ability_cost_result_actions(costs: &[AbilityCost]) -> Vec<CardResultAction> {
             }
             AbilityCost::ExileSelf
             | AbilityCost::CraftMaterials(_)
+            | AbilityCost::CollectEvidence { .. }
             | AbilityCost::ExileGraveyardCards { .. } => Some(CardResultAction::Exile),
             AbilityCost::SacrificeSelf | AbilityCost::SacrificePermanent { .. } => {
                 Some(CardResultAction::Sacrifice)
@@ -5433,10 +5434,7 @@ impl CardRegistry {
                     } = cost
                     {
                         constraint
-                            .validate_for(
-                                ObjectContributionKind::ManaValue,
-                                "additional graveyard exile",
-                            )
+                            .validate_graveyard_exile()
                             .and_then(|_| {
                                 // The default filter reads "cards": any card may pay.
                                 if filter == &ZoneCardFilter::default() {

@@ -1370,7 +1370,7 @@ impl GameEngine {
                     "hand-bottom costs require a typed Program Choose branch",
                 ));
             }
-            ResolutionCost::ExileGraveyardCards { .. } => {
+            ResolutionCost::ExileGraveyardCards { .. } | ResolutionCost::CollectEvidence { .. } => {
                 self.state.pending_resolution = Some(pending);
                 return Err(EngineError::ProgramInvariant(
                     "graveyard-exile costs require a typed Program Choose branch",
@@ -1898,6 +1898,7 @@ impl GameEngine {
         let controller_only = matches!(
             payment.cost,
             ResolutionCost::ExileGraveyardCards { .. }
+                | ResolutionCost::CollectEvidence { .. }
                 | ResolutionCost::DiscardCard { .. }
                 | ResolutionCost::TapPermanents { .. }
                 | ResolutionCost::SacrificePermanent { .. }
@@ -1960,6 +1961,8 @@ impl GameEngine {
                 let prompt_was_reset = pending.resolution_prompt_id.get() == 0;
                 if changed {
                     pending.presentation.candidates = presentation.candidates;
+                    pending.presentation.min = presentation.min;
+                    pending.presentation.max = presentation.max;
                     pending.resolution_prompt_semantics = None;
                     let ResolutionContinuation::ProgramChoose { choose, .. } =
                         &mut pending.continuation
@@ -2254,7 +2257,9 @@ fn program_choose_cost_noun(cost: &ResolutionCost) -> &'static str {
             "permanent-cost"
         }
         ResolutionCost::DiscardCard { .. } => "discard-cost",
-        ResolutionCost::ExileGraveyardCards { .. } => "graveyard-cost",
+        ResolutionCost::ExileGraveyardCards { .. } | ResolutionCost::CollectEvidence { .. } => {
+            "graveyard-cost"
+        }
         ResolutionCost::Blight { .. } => "Blight",
         ResolutionCost::PutHandCardOnLibraryBottom => "hand-card",
         ResolutionCost::PayLife { .. } => "life",
@@ -2277,6 +2282,9 @@ fn program_choose_cost_prompt(cost: &ResolutionCost, optional: bool) -> Option<S
         ResolutionCost::ExileGraveyardCards { count, .. } => {
             format!("Choose {count} cards from your graveyard to exile, or decline.")
         }
+        ResolutionCost::CollectEvidence { minimum } => format!(
+            "Collect evidence {minimum}: choose cards with total mana value {minimum} or greater from your graveyard to exile, or decline."
+        ),
         ResolutionCost::DiscardCard { filter } => format!(
             "Choose {} to discard, or decline.",
             crate::engine::payment::resolution_cost::discard_cost_noun_phrase(*filter)
@@ -2316,6 +2324,9 @@ fn program_choose_unaffordable_log(cost: &ResolutionCost) -> String {
         }
         ResolutionCost::ExileGraveyardCards { .. } => {
             "Too few cards remain in the payer's graveyard for the program Choose cost; Otherwise resolves."
+        }
+        ResolutionCost::CollectEvidence { .. } => {
+            "The payer's graveyard no longer has enough total mana value for the program Choose cost; Otherwise resolves."
         }
         ResolutionCost::Blight { .. } => {
             "No creature remains to pay the program Choose Blight cost; Otherwise resolves."

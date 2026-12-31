@@ -957,6 +957,10 @@ public:
         QStringList selectionSlotLabels;
         QVector<int> selectionAlternativeCounts;
         QVector<QSet<int>> selectionAlternativeServerCardIds;
+        /// A total the selection must reach ("collect evidence 4"), or zero for ordinary counts, and
+        /// what the engine says each candidate adds to it.
+        qint64 aggregateMinimum = 0;
+        QHash<int, qint64> contributionByServerCardId;
         // Title for the Deck / Revealed popup. The popup is built on the local player's deck zone
         // purely as a scaffold, so without this it would inherit that zone's name and claim to be
         // a library even when it is showing a hand or a revealed set.
@@ -2347,10 +2351,8 @@ public:
     {
         return isResolutionHandPickActive() ? pendingChoice->selectedServerCardIds.size() : 0;
     }
-    [[nodiscard]] QString resolutionHandPickPromptText() const
-    {
-        return pendingChoicePromptText(ChoiceKind::ResolutionPick);
-    }
+    /// The engine's prompt, followed by the running total when the pick must reach one.
+    [[nodiscard]] QString resolutionHandPickPromptText() const;
     [[nodiscard]] QStringList resolutionHandPickCandidateNames() const
     {
         return isResolutionHandPickActive() ? pendingChoice->candidateNames : QStringList{};

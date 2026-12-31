@@ -1879,6 +1879,10 @@ pub enum TriggerCondition {
         #[serde(default)]
         player: CastTriggerPlayer,
     },
+    /// "Whenever you collect evidence", once per collect evidence action for any reason: a spell
+    /// cost, an activation cost or a resolving effect (CR 701.59a). Evidence Examiner and
+    /// Surveillance Monitor.
+    WheneverYouCollectEvidence,
     /// Whenever a player searches their own library. The searcher and library owner are distinct
     /// event facts so effects that search another player's library do not satisfy this condition.
     /// Wan Shi Tong, Librarian and Ob Nixilis, Unshackled share the event seam.

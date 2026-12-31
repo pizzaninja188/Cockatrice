@@ -1106,20 +1106,15 @@ pub(in crate::engine) fn resolution_branch_is_live(
             top.cast_cost_condition_matches(condition)
         }
     };
-    let required_candidates = match branch.cost {
-        ResolutionCost::None | ResolutionCost::Mana(_) | ResolutionCost::Waterbend(_) => 0,
-        _ => crate::engine::payment::resolution_cost::required_object_count(&branch.cost) as usize,
-    };
     requirement_met
-        && engine
-            .resolution_cost_candidates(
-                deciding_player,
+        && engine.resolution_cost_is_coverable(
+            deciding_player,
+            (
                 top.source_permanent_id.unwrap_or(top.id),
                 top.source_zone_change,
-                &branch.cost,
-            )
-            .len()
-            >= required_candidates
+            ),
+            &branch.cost,
+        )
 }
 
 /// A replacement player may make the departed player's non-cost choice, but this engine couples

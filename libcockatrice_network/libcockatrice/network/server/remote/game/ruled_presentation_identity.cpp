@@ -172,7 +172,9 @@ bool supportedSchema()
         // SubmitResolutionChoice.chosen_card_name. variable_mana_may_decline is a boolean, and the
         // per-player LegalTargetGroup.mana_value_budget holds a maximum and mana values parallel to
         // valid_graveyard_ids: numbers only.
-        const QByteArray expected("d79056c5621f3f939d5ef621abd23b8239c80e71a41467705ffe62085d5ec4e6");
+        // Collect evidence adds the per-player ResolutionChoiceRequired.aggregate_minimum, a minimum and
+        // an enum, and candidate_contributions, mana values parallel to the candidates.
+        const QByteArray expected("82e39bf3af6119155da92d3062a957c6cc46096c214b1255be2a6817dbd32d84");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

@@ -1,4 +1,4 @@
-use tricerules_cards::{AbilityCost, AdditionalCost};
+use tricerules_cards::AbilityCost;
 
 #[test]
 fn aggregate_object_payments_are_typed_card_data() {
@@ -7,19 +7,9 @@ fn aggregate_object_payments_are_typed_card_data() {
     );
     assert!(tap.is_ok(), "total-power tap cost must parse: {tap:?}");
 
-    let exile = ron::from_str::<AbilityCost>(
-        r#"ExileGraveyardCards(constraint: AggregateMinimum(minimum: 3, contribution: ManaValue), filter: (), exclude_source: false)"#,
-    );
+    let exile = ron::from_str::<AbilityCost>("CollectEvidence(minimum: 3)");
     assert!(
         exile.is_ok(),
         "collect-evidence activation cost must parse: {exile:?}"
-    );
-
-    let spell = ron::from_str::<AdditionalCost>(
-        r#"ExileGraveyardCards(constraint: AggregateMinimum(minimum: 3, contribution: ManaValue), filter: (), exclude_source: false)"#,
-    );
-    assert!(
-        spell.is_ok(),
-        "collect-evidence spell cost must parse: {spell:?}"
     );
 }

@@ -94,6 +94,18 @@ bool parseSelectionAlternatives(const ruled::v1::ResolutionChoiceRequired &rcr,
     return true;
 }
 
+// "Collect evidence 4": the picked graveyard cards must add up to a total the engine set.
+bool selectionTotalShapeValid(const ruled::v1::ResolutionChoiceRequired &rcr)
+{
+    if (!rcr.has_aggregate_minimum())
+        return rcr.candidate_contributions_size() == 0;
+    return rcr.choice_kind() == ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS &&
+           rcr.aggregate_minimum().minimum() > 0 &&
+           rcr.aggregate_minimum().contribution_kind() == ruled::v1::OBJECT_CONTRIBUTION_KIND_MANA_VALUE &&
+           rcr.candidate_contributions_size() == rcr.candidate_object_ids_size() &&
+           rcr.candidate_server_card_ids_size() == rcr.candidate_object_ids_size();
+}
+
 bool isPublicRevealCardPickKind(ruled::v1::ChoiceKind kind)
 {
     switch (kind) {
@@ -1738,7 +1750,7 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
     }
     ctx.promptFeed += QString::fromStdString(rcr.prompt_text()) + QStringLiteral("\n");
 
-    if (!ruledTokenChoiceMetadataValid(rcr) || rcr.min() > rcr.max() ||
+    if (!ruledTokenChoiceMetadataValid(rcr) || rcr.min() > rcr.max() || !selectionTotalShapeValid(rcr) ||
         (rcr.selection_alternatives_size() > 0 &&
          ((rcr.choice_kind() != ruled::v1::CHOICE_KIND_HAND_CARDS &&
            rcr.choice_kind() != ruled::v1::CHOICE_KIND_LIBRARY_SEARCH &&
@@ -2426,6 +2438,12 @@ void RuledEventDispatcher::applyResolutionChoiceRequired(const ruled::v1::Resolu
         }
         if (!parseSelectionAlternatives(rcr, pick)) {
             return;
+        }
+        if (rcr.has_aggregate_minimum()) {
+            pick.aggregateMinimum = rcr.aggregate_minimum().minimum();
+            for (int i = 0; i < rcr.candidate_contributions_size(); ++i)
+                pick.contributionByServerCardId.insert(rcr.candidate_server_card_ids(i),
+                                                       rcr.candidate_contributions(i));
         }
         if (rcr.selection_slots_size() > 0) {
             if (!isLibrarySearch) {

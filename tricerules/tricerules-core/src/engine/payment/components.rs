@@ -94,6 +94,14 @@ pub(in crate::engine) enum ObjectPaymentComponent {
         /// A spell cast from the graveyard isn't one of the cards that pay for it.
         exclude_source: bool,
     },
+    /// CR 701.59a: any number of cards from the player's graveyard with total mana value `minimum`
+    /// or greater. Spell costs, activation costs and resolving effects all collect evidence through
+    /// this one component, whose commit reports the completed action to its observers.
+    CollectEvidence {
+        minimum: u32,
+        /// A spell cast from the graveyard isn't one of the cards that pay for it.
+        excluded: Option<ObjectId>,
+    },
     /// CR 702.167a: craft materials among permanents the player controls and cards in their
     /// graveyard, exiled together. The source is exiled by its own cost, so it is never one.
     ExileCraftMaterials {
@@ -185,28 +193,48 @@ impl ObjectPaymentComponent {
         option: &CastCostOptionDef,
         source: rv1::CostObjectRef,
     ) -> Option<Self> {
-        let (constraint, filter) = match option {
+        Some(match option {
             CastCostOptionDef::ExileGraveyardCards { count, filter, .. } => {
-                (ObjectPaymentConstraint::ExactCount(*count), filter.clone())
+                Self::ExileGraveyardCards {
+                    constraint: ObjectPaymentConstraint::ExactCount(*count),
+                    source,
+                    filter: filter.clone(),
+                    exclude_source: true,
+                }
             }
-            CastCostOptionDef::CollectEvidence { minimum, .. } => (
-                ObjectPaymentConstraint::AggregateMinimum {
-                    minimum: match minimum {
-                        EvidenceMinimum::Fixed(minimum) => *minimum,
-                        EvidenceMinimum::TargetsManaValue => 0,
-                    },
-                    contribution: ObjectContributionKind::ManaValue,
+            CastCostOptionDef::CollectEvidence { minimum, .. } => Self::CollectEvidence {
+                minimum: match minimum {
+                    EvidenceMinimum::Fixed(minimum) => *minimum,
+                    EvidenceMinimum::TargetsManaValue => 0,
                 },
-                None,
-            ),
+                excluded: Some(source.object_id),
+            },
             _ => return None,
-        };
-        Some(Self::ExileGraveyardCards {
-            constraint,
-            source,
-            filter,
-            exclude_source: true,
         })
+    }
+
+    /// How many objects, or how much of them, this payment asks for. The offer, the affordability
+    /// check, the prompt and the submitted selection all read the same demand.
+    pub(in crate::engine) fn demand(&self) -> ObjectPaymentDemand {
+        match self {
+            Self::Tap { demand, .. } => *demand,
+            Self::ExileGraveyardCards { constraint, .. } => (*constraint).into(),
+            Self::CollectEvidence { minimum, .. } => ObjectPaymentConstraint::AggregateMinimum {
+                minimum: *minimum,
+                contribution: ObjectContributionKind::ManaValue,
+            }
+            .into(),
+            Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
+                ObjectPaymentConstraint::ExactCount(*count).into()
+            }
+            Self::ExileCraftMaterials { materials, .. } => {
+                ObjectPaymentConstraint::ExactCount(materials.count).into()
+            }
+            Self::Discard { .. }
+            | Self::MovePermanent { .. }
+            | Self::PutHandCardOnLibraryBottom { .. }
+            | Self::Blight { .. } => ObjectPaymentConstraint::ExactCount(1).into(),
+        }
     }
 
     /// The graveyard cohort an authored spell or ability cost exiles.
@@ -276,6 +304,10 @@ impl ObjectPaymentComponent {
                 filter: filter.clone(),
                 exclude_source: false,
             },
+            ResolutionCost::CollectEvidence { minimum } => Self::CollectEvidence {
+                minimum: *minimum,
+                excluded: None,
+            },
             ResolutionCost::PutHandCardOnLibraryBottom => Self::PutHandCardOnLibraryBottom {
                 destination: Zone::Library,
             },
@@ -343,6 +375,9 @@ impl ObjectPaymentComponent {
             } => {
                 (!exclude_source || source.object_id != oid)
                     && own_graveyard_card_matches(engine, player, oid, filter.as_ref())
+            }
+            Self::CollectEvidence { excluded, .. } => {
+                *excluded != Some(oid) && own_graveyard_card_matches(engine, player, oid, None)
             }
             Self::ExileCraftMaterials { materials, source } => {
                 source.object_id != oid
@@ -415,7 +450,10 @@ impl ObjectPaymentComponent {
                 .copied()
                 .filter(|oid| self.matches(engine, player, *oid))
                 .collect()
-        } else if matches!(self, Self::ExileGraveyardCards { .. }) {
+        } else if matches!(
+            self,
+            Self::ExileGraveyardCards { .. } | Self::CollectEvidence { .. }
+        ) {
             engine.state.players[index]
                 .graveyard
                 .iter()
@@ -445,19 +483,10 @@ impl ObjectPaymentComponent {
         player: PlayerId,
         objects: &[rv1::CostObjectRef],
     ) -> Result<(), EngineError> {
-        let count_valid = match self {
-            Self::Tap { demand, .. } => engine.object_payment_selection_satisfies(*demand, objects),
-            Self::Sacrifice { count, .. } | Self::Untap { count, .. } => {
-                *count > 0 && objects.len() == *count as usize
-            }
-            Self::ExileGraveyardCards { constraint, .. } => {
-                engine.object_payment_selection_satisfies(*constraint, objects)
-            }
-            Self::ExileCraftMaterials { materials, .. } => {
-                objects.len() == materials.count as usize
-            }
-            _ => objects.len() == 1,
-        };
+        let count_valid = !matches!(
+            self,
+            Self::Sacrifice { count: 0, .. } | Self::Untap { count: 0, .. }
+        ) && engine.object_payment_selection_satisfies(self.demand(), objects);
         let candidates = self.candidates(engine, player);
         let mut distinct = HashSet::new();
         if !count_valid
@@ -760,6 +789,7 @@ impl GameEngine {
                 destination,
             },
             component @ (ObjectPaymentComponent::ExileGraveyardCards { .. }
+            | ObjectPaymentComponent::CollectEvidence { .. }
             | ObjectPaymentComponent::ExileCraftMaterials { .. }) => CostDebit::ExileGroup {
                 objects: objects
                     .into_iter()

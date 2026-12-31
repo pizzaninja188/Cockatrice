@@ -830,6 +830,27 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
                 rcr->set_max(0);
                 rcr->set_prompt_text("Resolution choice metadata is unavailable.");
             }
+            // A total ("collect evidence 4") counts one contribution per offered graveyard card.
+            const bool malformedTotal =
+                rcr->has_aggregate_minimum()
+                    ? rcr->choice_kind() != ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS ||
+                          rcr->candidate_contributions_size() != rcr->candidate_object_ids_size()
+                    : rcr->candidate_contributions_size() != 0;
+            if (malformedTotal) {
+                rcr->clear_candidate_object_ids();
+                rcr->clear_candidate_card_ids();
+                rcr->clear_candidate_names();
+                rcr->clear_candidate_server_card_ids();
+                rcr->clear_candidate_selectable();
+                rcr->clear_candidate_source_zones();
+                rcr->set_min(1);
+                rcr->set_max(0);
+                rcr->set_prompt_text("Resolution choice metadata is unavailable.");
+            }
+            if (malformedTotal || rcr->deciding_player_id() != participant->getPlayerId()) {
+                rcr->clear_aggregate_minimum();
+                rcr->clear_candidate_contributions();
+            }
             if (rcr->deciding_player_id() != participant->getPlayerId()) {
                 rcr->clear_selection_alternatives();
             }
@@ -1138,6 +1159,9 @@ ruled::v1::RuledEventBatch RuledBroadcastRouter::redactBatchForParticipant(const
             choice->mutable_candidate_token_identities()->CopyFrom(choiceIt.value().candidate_token_identities());
             choice->mutable_candidate_player_ids()->CopyFrom(choiceIt.value().candidate_player_ids());
             choice->set_waterbend(choiceIt.value().waterbend());
+            if (choiceIt.value().has_aggregate_minimum())
+                choice->mutable_aggregate_minimum()->CopyFrom(choiceIt.value().aggregate_minimum());
+            choice->mutable_candidate_contributions()->CopyFrom(choiceIt.value().candidate_contributions());
             choice->mutable_resolution_branches()->CopyFrom(choiceIt.value().resolution_branches());
             choice->mutable_combat_defender_options()->CopyFrom(choiceIt.value().combat_defender_options());
             choice->mutable_selection_slots()->CopyFrom(choiceIt.value().selection_slots());

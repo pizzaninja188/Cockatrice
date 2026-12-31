@@ -1664,6 +1664,29 @@ void RuledClientState::toggleResolutionHandPickCard(int serverCardId)
     emit combatStateChanged();
 }
 
+namespace
+{
+qint64 resolutionPickTotal(const RuledClientState::RuledPendingChoice &choice)
+{
+    qint64 total = 0;
+    for (const int id : choice.selectedServerCardIds)
+        total += choice.contributionByServerCardId.value(id);
+    return total;
+}
+} // namespace
+
+QString RuledClientState::resolutionHandPickPromptText() const
+{
+    const QString prompt = pendingChoicePromptText(ChoiceKind::ResolutionPick);
+    if (!isResolutionHandPickActive() || pendingChoice->aggregateMinimum <= 0) {
+        return prompt;
+    }
+    return tr("%1\nTotal mana value: %2 / %3")
+        .arg(prompt)
+        .arg(resolutionPickTotal(*pendingChoice))
+        .arg(pendingChoice->aggregateMinimum);
+}
+
 bool RuledClientState::resolutionHandPickConfirmable() const
 {
     if (!isResolutionHandPickActive()) {
@@ -1674,6 +1697,9 @@ bool RuledClientState::resolutionHandPickConfirmable() const
         return false;
     }
     if (!resolutionPickSelectionAdmitsSlots(pendingChoice->selectedServerCardIds)) {
+        return false;
+    }
+    if (n > 0 && resolutionPickTotal(*pendingChoice) < pendingChoice->aggregateMinimum) {
         return false;
     }
     return resolutionPickSelectionAdmitsAlternatives(pendingChoice->selectedServerCardIds, true);

@@ -420,7 +420,8 @@ may instead ask a targeted opponent, with the costs given below. Its branches mu
 either all free or all paid; supported costs are `None`, fixed
 nonempty `Mana` without X, fixed nonempty `Waterbend` without X, the fixed one-card
 `PutHandCardOnLibraryBottom` cost on a `Controller`-chosen spell branch, the
-`ExileGraveyardCards` cost on an optional `Controller`-chosen spell or ability branch, a fixed positive-count
+`ExileGraveyardCards` or `CollectEvidence` cost on an optional `Controller`-chosen spell or ability
+branch, a fixed positive-count
 `Blight` on a `Controller`-chosen ability branch, a filtered or unfiltered one-card `DiscardCard`
 cost on an optional `Controller`-chosen spell or ability branch, one-permanent `SacrificePermanent`
 on a `Controller`-chosen ability branch or on a `Controller`-chosen spell branch whose filter is
@@ -625,6 +626,14 @@ Argument uses the one-card form. "You may forage" (CR 701.61a) is an optional `C
 `Food` subtype, both performing the "if you do" part (Bushy Bodyguard).
 The legacy flat `ChooseResolutionBranch` form of this cost is retired; author it only in the typed
 Program `Choose` shape above.
+
+Collect evidence N (CR 701.59a) is never written as an exile cost. Use its own typed cost wherever a
+card collects evidence: `CastCostOptionDef::CollectEvidence` for an additional cost,
+`AbilityCost::CollectEvidence(minimum: n)` for an activation cost, and
+`ResolutionCost::CollectEvidence(minimum: n)` on an optional `Controller`-chosen Program branch for
+"you may collect evidence N". All three exile any number of the player's graveyard cards with total
+mana value N or more, are unavailable below that total, and fire `WheneverYouCollectEvidence` once.
+Evidence Examiner uses the resolving form and the trigger.
 
 `DamagePlayer(amount: Fixed(...), who: ControllerOfTargetGroup(g))` is a fixed-amount,
 non-targeting spell-program input. It is admitted only when group `g` is a singleton bound to that

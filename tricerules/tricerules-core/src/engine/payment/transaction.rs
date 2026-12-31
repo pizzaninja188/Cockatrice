@@ -1327,16 +1327,13 @@ impl GameEngine {
                             ));
                         }
                         let selected = selection.graveyard_objects.clone().unwrap_or_default();
-                        if !selected.objects.is_empty() {
-                            debits.push(self.plan_object_payment(
-                                player,
-                                component,
-                                &selected.objects,
-                            )?);
-                        } else {
-                            // CR 107.3 allows evidence 0; every other demand needs a card.
-                            component.validate(self, player, &[])?;
-                        }
+                        // Evidence 0 (CR 107.3) may exile nothing and still collects evidence;
+                        // every other demand needs a card.
+                        debits.push(self.plan_object_payment(
+                            player,
+                            component,
+                            &selected.objects,
+                        )?);
                         vec![]
                     }
                     CastCostOptionDef::ReturnPermanent { filter, .. }
@@ -2567,6 +2564,30 @@ impl GameEngine {
                         }
                     }
                 }
+                AbilityCost::CollectEvidence { minimum } => {
+                    expected_selections += 1;
+                    let Some(Selection::GraveyardObjects(selected)) = by_index
+                        .get(&cost_index)
+                        .and_then(|selection| selection.selection.as_ref())
+                    else {
+                        return Err(EngineError::Illegal(
+                            "collect evidence requires generation-bound graveyard cards",
+                        ));
+                    };
+                    debits.push(self.plan_object_payment(
+                        player,
+                        ObjectPaymentComponent::CollectEvidence {
+                            minimum: *minimum,
+                            excluded: None,
+                        },
+                        &selected.objects,
+                    )?);
+                    for selected in &selected.objects {
+                        if !consumed.insert(selected.object_id) {
+                            return Err(EngineError::Illegal("one object cannot pay two costs"));
+                        }
+                    }
+                }
                 AbilityCost::CraftMaterials(materials) => {
                     expected_selections += 1;
                     let Some(Selection::PublicObjects(selected)) = by_index
@@ -2798,6 +2819,11 @@ impl GameEngine {
             tapped_groups: Vec::new(),
         };
         for (debit_index, debit) in plan.debits.into_iter().enumerate() {
+            let collects_evidence = matches!(
+                &debit,
+                CostDebit::ExileGroup { component, .. }
+                    if matches!(**component, ObjectPaymentComponent::CollectEvidence { .. })
+            );
             let zones = matches!(
                 &debit,
                 CostDebit::Exile { .. }
@@ -3149,6 +3175,11 @@ impl GameEngine {
             }
             if let Some(zones) = zones {
                 payment.trigger_events.push(self.finish_zone_event(zones));
+            }
+            if collects_evidence {
+                payment.trigger_events.push(GameEvent::EvidenceCollected {
+                    player: plan.player,
+                });
             }
             self.reconcile_combat_characteristics(&mut payment.move_events);
         }
@@ -5192,14 +5223,7 @@ mod convoke_transaction_tests {
             2
         );
 
-        let exile_cost = [AbilityCost::ExileGraveyardCards {
-            constraint: ObjectPaymentConstraint::AggregateMinimum {
-                minimum: 3,
-                contribution: ObjectContributionKind::ManaValue,
-            },
-            filter: ZoneCardFilter::default(),
-            exclude_source: false,
-        }];
+        let exile_cost = [AbilityCost::CollectEvidence { minimum: 3 }];
         let exile_selection = [rv1::CostSelection {
             cost_index: 0,
             selection: Some(rv1::cost_selection::Selection::GraveyardObjects(

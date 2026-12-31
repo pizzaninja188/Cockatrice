@@ -791,14 +791,11 @@ pub(super) fn activated_ability_info(
             AbilityCost::CraftMaterials(materials) => {
                 format!("Exile {} (craft)", materials.label())
             }
-            AbilityCost::ExileGraveyardCards { constraint, .. } => match constraint {
-                ObjectPaymentConstraint::ExactCount(count) => {
-                    format!("Exile {count} graveyard cards")
-                }
-                ObjectPaymentConstraint::AggregateMinimum { minimum, .. } => {
-                    format!("Collect evidence {minimum}")
-                }
-            },
+            AbilityCost::CollectEvidence { minimum } => format!("Collect evidence {minimum}"),
+            AbilityCost::ExileGraveyardCards { constraint, .. } => format!(
+                "Exile {} graveyard cards",
+                constraint.exact_count().unwrap_or_default()
+            ),
         })
         .collect::<Vec<_>>()
         .join(", ");
@@ -1253,7 +1250,7 @@ fn contribution_kind_proto(kind: ObjectContributionKind) -> i32 {
     }
 }
 
-fn aggregate_constraint_proto(
+pub(in crate::engine) fn aggregate_constraint_proto(
     constraint: ObjectPaymentConstraint,
 ) -> Option<rv1::AggregateMinimumConstraint> {
     constraint
@@ -1559,6 +1556,22 @@ pub(super) fn legal_ability_cost_choices(
                     rv1::CostChoiceKind::Exile,
                     candidate_ids,
                     *constraint,
+                );
+                requirements.push(requirement);
+                choices.push(choice);
+            }
+            AbilityCost::CollectEvidence { minimum } => {
+                let component = ObjectPaymentComponent::CollectEvidence {
+                    minimum: *minimum,
+                    excluded: None,
+                };
+                let (requirement, choice) = object_payment_choice(
+                    eng,
+                    cost_index,
+                    rv1::CostChoiceZone::Graveyard,
+                    rv1::CostChoiceKind::Exile,
+                    component.candidates(eng, player),
+                    component.demand(),
                 );
                 requirements.push(requirement);
                 choices.push(choice);
@@ -1873,12 +1886,7 @@ fn legal_spell_cost_choices(
                                 eng.payment_object_ref(source),
                             )
                             .expect("a graveyard-exile option");
-                            let ObjectPaymentComponent::ExileGraveyardCards { constraint, .. } =
-                                &component
-                            else {
-                                unreachable!("a graveyard-exile component")
-                            };
-                            let constraint = *constraint;
+                            let constraint = component.demand().constraint;
                             let candidates = component.candidates(eng, player);
                             let value = |oid: &ObjectId| {
                                 eng.object_payment_contribution(

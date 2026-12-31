@@ -1169,6 +1169,10 @@ enum GameEvent {
     Bent {
         player: PlayerId,
     },
+    /// CR 701.59a: one completed collect evidence action, however many cards it exiled.
+    EvidenceCollected {
+        player: PlayerId,
+    },
     /// CR 701.34a: a completed Proliferate action is distinct even when it affects no recipients.
     Proliferated {
         player: PlayerId,

@@ -2980,6 +2980,19 @@ impl Compiler<'_> {
                                 )?;
                                 has_paid_branch = true;
                             }
+                            // "You may collect evidence N" (CR 701.59b: only a payer who can
+                            // reach N may choose to). Declining is always possible.
+                            ResolutionCost::CollectEvidence { minimum }
+                                if *optional && *chooser == PlayerRecipient::Controller =>
+                            {
+                                if *minimum == 0 {
+                                    return Err(format!(
+                                        "Choose instruction '{}' collect evidence cost requires a positive amount",
+                                        instruction.id
+                                    ));
+                                }
+                                has_paid_branch = true;
+                            }
                             unsupported => {
                                 return Err(format!(
                                     "Choose instruction '{}' does not support resolution cost {unsupported:?}",

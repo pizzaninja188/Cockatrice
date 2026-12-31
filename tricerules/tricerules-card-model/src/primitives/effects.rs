@@ -1227,6 +1227,12 @@ pub enum ResolutionCost {
         #[serde(default)]
         filter: Option<ZoneCardFilter>,
     },
+    /// CR 701.59a: exile any number of cards from the payer's graveyard with total mana value
+    /// `minimum` or greater. A payer who can't reach it can't choose to (CR 701.59b). Evidence
+    /// Examiner and Surveillance Monitor.
+    CollectEvidence {
+        minimum: u32,
+    },
     /// Manhole Missile, Fire Prophecy, and Volcanic Spite: exactly one nontargeted card from
     /// the payer's hand goes to the bottom of its owner's library (CR 118.12).
     PutHandCardOnLibraryBottom,
@@ -1268,6 +1274,7 @@ impl ResolutionCost {
             Self::ExileGraveyardCards { count, .. } => {
                 format!("Exile {count} cards from your graveyard")
             }
+            Self::CollectEvidence { minimum } => format!("Collect evidence {minimum}"),
             Self::PutHandCardOnLibraryBottom => {
                 "Put a card from your hand on the bottom of your library".into()
             }
@@ -1314,6 +1321,7 @@ impl ResolutionCost {
             | Self::None
             | Self::Blight { .. }
             | Self::ExileGraveyardCards { .. }
+            | Self::CollectEvidence { .. }
             | Self::PutHandCardOnLibraryBottom
             | Self::SacrificePermanent { .. }
             | Self::TapPermanents { .. } => Err(

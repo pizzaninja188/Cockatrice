@@ -2093,6 +2093,8 @@ impl GameEngine {
                         selection_slots: Vec::new(),
                         replacement_options,
                         selection_alternatives: Vec::new(),
+                        aggregate_minimum: None,
+                        candidate_contributions: Vec::new(),
                     },
                 )),
             },

@@ -18599,6 +18599,47 @@ TEST_F(RuledClientTest, GraveyardAlternativesEnforceATotalManaValueLimit)
     EXPECT_FALSE(state->isResolutionHandPickActive());
 }
 
+TEST_F(RuledClientTest, GraveyardTotalConfirmsOnlyADeclineOrEnoughManaValue)
+{
+    // Evidence Examiner: "you may collect evidence 4".
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(kLocalPlayer);
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS);
+    choice->set_prompt_text("Collect evidence 4");
+    choice->set_min(0);
+    choice->set_max(3);
+    for (int i = 0; i < 3; ++i) {
+        choice->add_candidate_object_ids(801u + i);
+        choice->add_candidate_card_ids("card");
+        choice->add_candidate_server_card_ids(i);
+        choice->add_candidate_names("Card");
+        choice->add_candidate_source_zones(ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD);
+        choice->add_candidate_contributions(i + 1);
+    }
+    choice->mutable_aggregate_minimum()->set_minimum(4);
+    choice->mutable_aggregate_minimum()->set_contribution_kind(ruled::v1::OBJECT_CONTRIBUTION_KIND_MANA_VALUE);
+
+    apply(batch);
+    ASSERT_TRUE(state->isResolutionHandPickActive());
+    EXPECT_TRUE(state->resolutionHandPickConfirmable()) << "an empty selection declines";
+    state->toggleResolutionHandPickCard(0);
+    state->toggleResolutionHandPickCard(1);
+    EXPECT_FALSE(state->resolutionHandPickConfirmable());
+    EXPECT_TRUE(state->resolutionHandPickPromptText().contains(QStringLiteral("3 / 4")));
+    state->submitResolutionHandPick();
+    EXPECT_TRUE(host.sentCommands.isEmpty());
+    state->toggleResolutionHandPickCard(2);
+    EXPECT_TRUE(state->resolutionHandPickConfirmable()) << "more than the total is allowed";
+    state->submitResolutionHandPick();
+    ASSERT_EQ(host.sentCommands.size(), 1);
+    EXPECT_EQ(host.sentCommands.last().submit_resolution_choice().chosen_object_ids_size(), 3);
+
+    choice->mutable_candidate_contributions()->RemoveLast();
+    apply(batch);
+    EXPECT_FALSE(state->isResolutionHandPickActive()) << "a contribution is missing";
+}
+
 TEST_F(RuledClientTest, LibrarySearchAlternativesAllowFailToFindSingletonAndCompatiblePair)
 {
     ruled::v1::RuledEventBatch batch;

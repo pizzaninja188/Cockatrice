@@ -1241,11 +1241,11 @@ impl GameEngine {
                 GameEvent::EntersBattlefield { .. } | GameEvent::AbilityActivated { .. } => {
                     &post_event_sources
                 }
-                // Neither discarding nor putting counters is a look-back event (CR 603.10a), so a
-                // permanent sacrificed in the same event does not see it.
-                GameEvent::Discarded(_) | GameEvent::CountersPlaced { .. } => {
-                    &sources[..present_after_event]
-                }
+                // Discarding, putting counters and collecting evidence are not look-back events
+                // (CR 603.10a), so a permanent sacrificed in the same event does not see them.
+                GameEvent::Discarded(_)
+                | GameEvent::CountersPlaced { .. }
+                | GameEvent::EvidenceCollected { .. } => &sources[..present_after_event],
                 GameEvent::BecameTapped { action, .. } => &action.sources,
                 GameEvent::LeavesBattlefield { source }
                 | GameEvent::Dies { source, .. }
@@ -2064,6 +2064,15 @@ impl GameEngine {
                 .flat_map(|source| {
                     self.matching_snapshot_abilities(source, |condition| {
                         matches!(condition, TriggerCondition::WheneverYouProliferate)
+                    })
+                })
+                .collect(),
+            GameEvent::EvidenceCollected { player } => sources
+                .iter()
+                .filter(|source| source.controller == *player)
+                .flat_map(|source| {
+                    self.matching_snapshot_abilities(source, |condition| {
+                        matches!(condition, TriggerCondition::WheneverYouCollectEvidence)
                     })
                 })
                 .collect(),
@@ -4392,6 +4401,7 @@ impl GameEngine {
             GameEvent::Blighted(receipt) => Some(receipt.player),
             GameEvent::Bent { player } => Some(*player),
             GameEvent::Proliferated { player } => Some(*player),
+            GameEvent::EvidenceCollected { player } => Some(*player),
             GameEvent::ClassLevelChanged { source, .. } => Some(source.controller_at_event),
             GameEvent::ManaSpentCastingSpell { player, .. } => Some(*player),
             GameEvent::CardDrawn { drawer, .. } => Some(*drawer),

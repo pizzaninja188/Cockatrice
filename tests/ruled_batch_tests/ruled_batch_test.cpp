@@ -5101,6 +5101,58 @@ TEST_F(RuledBatchTest, GraveyardAlternativesReachOnlyTheDecider)
     EXPECT_EQ(observerBatch.events(0).resolution_choice_required().selection_alternatives_size(), 0);
 }
 
+TEST_F(RuledBatchTest, GraveyardTotalReachesOnlyTheDeciderAndSurvivesReconnect)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto *choice = batch.add_events()->mutable_resolution_choice_required();
+    choice->set_deciding_player_id(p1->getPlayerId());
+    choice->set_choice_kind(ruled::v1::CHOICE_KIND_GRAVEYARD_CARDS);
+    choice->set_min(0);
+    choice->set_max(2);
+    for (quint32 oid : {801u, 802u}) {
+        choice->add_candidate_object_ids(oid);
+        choice->add_candidate_card_ids("grizzly_bears");
+        choice->add_candidate_names("Grizzly Bears");
+        choice->add_candidate_source_zones(ruled::v1::CHOICE_CANDIDATE_SOURCE_ZONE_GRAVEYARD);
+        choice->add_candidate_contributions(2);
+    }
+    choice->mutable_aggregate_minimum()->set_minimum(4);
+    choice->mutable_aggregate_minimum()->set_contribution_kind(ruled::v1::OBJECT_CONTRIBUTION_KIND_MANA_VALUE);
+
+    const auto expectView = [this](const ruled::v1::ResolutionChoiceRequired &view, Server_Player *participant) {
+        const bool decider = participant == p1;
+        EXPECT_EQ(view.has_aggregate_minimum(), decider);
+        EXPECT_EQ(view.aggregate_minimum().minimum(), decider ? 4u : 0u);
+        EXPECT_EQ(view.candidate_contributions_size(), decider ? 2 : 0);
+    };
+    for (auto *participant : {p1, p2})
+        expectView(redactFor(batch, participant).events(0).resolution_choice_required(), participant);
+
+    auto invalid = batch;
+    invalid.mutable_events(0)->mutable_resolution_choice_required()->add_candidate_contributions(2);
+    const auto rejectedBatch = redactFor(invalid, p1);
+    const auto &rejected = rejectedBatch.events(0).resolution_choice_required();
+    EXPECT_FALSE(rejected.has_aggregate_minimum());
+    EXPECT_EQ(rejected.candidate_object_ids_size(), 0);
+    EXPECT_GT(rejected.min(), rejected.max());
+
+    ruled::v1::IpcResponse response;
+    response.set_ok(true);
+    response.mutable_batch()->CopyFrom(batch);
+    updatePendingResolutionChoiceCache(response);
+    for (auto *participant : {p1, p2}) {
+        ResponseContainer reconnect(-1);
+        game->createGameJoinedEvent(participant, reconnect, true);
+        const auto *container = dynamic_cast<const GameEventContainer *>(reconnect.getPostResponseQueue().last().second);
+        ASSERT_NE(container, nullptr);
+        ruled::v1::RuledEventBatch restored;
+        ASSERT_TRUE(restored.ParseFromString(container->event_list(0).GetExtension(Event_RuledPayload::ext).payload()));
+        const auto *restoredChoice = onlyResolutionChoice(restored);
+        ASSERT_NE(restoredChoice, nullptr);
+        expectView(*restoredChoice, participant);
+    }
+}
+
 TEST_F(RuledBatchTest, LibraryAlternativesArePrivateValidatedAndRestoredOnReconnect)
 {
     ruled::v1::RuledEventBatch batch;

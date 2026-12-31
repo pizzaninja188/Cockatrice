@@ -2274,6 +2274,13 @@ message ResolutionChoiceRequired {
   // Set with variable_mana_contribution when the payer may also decline ("you may pay {X}").
   // Paying zero is then a different answer. Join Forces has no decline: it contributes zero.
   bool variable_mana_may_decline = 33 [(field_visibility) = FIELD_VISIBILITY_PUBLIC];
+  // Set when the chosen candidates must reach a total ("collect evidence 4") rather than a count:
+  // a nonempty selection is legal only when its contributions add up to at least the minimum.
+  // An empty selection still declines when min is zero.
+  AggregateMinimumConstraint aggregate_minimum = 34 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Parallel to candidate_object_ids when aggregate_minimum is set, otherwise empty. The engine
+  // computes each contribution; clients only add them up.
+  repeated sint64 candidate_contributions = 35 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 // A token entered the battlefield (CR 111). Unlike a resolved permanent spell, a token has no
