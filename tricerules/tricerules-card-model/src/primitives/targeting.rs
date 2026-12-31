@@ -2755,6 +2755,12 @@ pub struct ObjectFilter {
     /// Expose the Culprit chooses "face-up creatures you control with disguise".
     #[serde(default, skip_serializing_if = "is_false")]
     pub has_disguise: bool,
+    /// CR 303.4b: whether an Aura is attached to the permanent, whoever controls that Aura.
+    /// Enchanted Being and Wall of Putrid Flesh name damage from "enchanted creatures"; Ramses
+    /// Overdark and Venomous Vines target them. `Some(false)` is "that isn't enchanted"
+    /// (Brainspoil). Being an Aura is a subtype, so this reads the attachment's own types.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enchanted: Option<bool>,
     /// CR 702.171c / 702.122b-c: the permanent was tapped this turn, as this same object, to pay
     /// the cost of the given keyword ability of this spell or ability's source, as that source
     /// existed (CR 400.7). Giant Beaver's "target creature that saddled it this turn" and The
@@ -2966,6 +2972,7 @@ impl ObjectFilter {
                 || !self.excluded_designations.is_empty()
                 || self.face_down.is_some()
                 || self.has_disguise
+                || self.enchanted.is_some()
                 || self
                     .excluded_objects
                     .iter()
@@ -3110,6 +3117,7 @@ impl ObjectFilter {
             || !self.excluded_designations.is_empty()
             || self.face_down.is_some()
             || self.has_disguise
+            || self.enchanted.is_some()
             || self.tapped_for_source_keyword.is_some()
             || self.tapped.is_some()
             || self.combat_role.is_some()
@@ -3245,6 +3253,7 @@ impl ObjectFilter {
             excluded_designations: _,
             face_down: _,
             has_disguise,
+            enchanted,
             tapped_for_source_keyword: _,
             source_chosen_quality,
         } = self;
@@ -3271,7 +3280,11 @@ impl ObjectFilter {
                     || min_colors.is_some()
                     || max_colors.is_some()
                     // A color or a creature type; the later of their layers covers both.
-                    || source_chosen_quality.is_some(),
+                    || source_chosen_quality.is_some()
+                    // Another object's subtype, which the matcher reads from that object's
+                    // finished layer-5 snapshot. An earlier layer would have to ask for its own
+                    // result, so only layer 6 and later may depend on it.
+                    || enchanted.is_some(),
                 Color,
             ),
             (reads_types, Type),

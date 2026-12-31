@@ -4119,14 +4119,36 @@ fn is_default_prevention_direction(direction: &DamagePreventionDirection) -> boo
     *direction == DamagePreventionDirection::DealtTo
 }
 
-/// A restriction on which sources' damage a "dealt to" static prevention covers. Kept as an enum
-/// so descriptive source predicates ("by Walls" on Marble Priest, "by enchanted creatures" on
-/// Enchanted Being) can join the relational form without another field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// A restriction on which sources' damage a "dealt to" static prevention covers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PreventedDamageSourceFilter {
     /// CR 509.1h: the source is a creature currently blocking the protected recipient. Armored
     /// Transport: "dealt to this creature by creatures blocking it".
     BlockingRecipient,
+    /// The source is a permanent matching this description when the damage would be dealt: "by
+    /// Walls" (Marble Priest), "by enchanted creatures" (Enchanted Being). Admitted only for
+    /// combat damage, whose source is always on the battlefield (CR 510.1): the source of
+    /// noncombat damage may have left, and its description would need last-known information.
+    Matching(Box<ObjectFilter>),
+}
+
+impl PreventedDamageSourceFilter {
+    pub(crate) fn validate(&self, damage: DamageClass) -> Result<(), String> {
+        let Self::Matching(filter) = self else {
+            return Ok(());
+        };
+        if damage != DamageClass::Combat {
+            return Err("a described prevention source requires combat damage".into());
+        }
+        filter.validate_characteristic_constraints()?;
+        if !filter.is_permanent_only() || !filter.leaves_relations_to_wrapper() {
+            return Err(
+                "a described prevention source is a permanent without controller, owner or source relations"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
 }
 
 /// Which damage sources a static damage-modifying effect replaces, relative to its controller.

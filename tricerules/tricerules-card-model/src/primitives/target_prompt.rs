@@ -176,6 +176,7 @@ fn battlefield(
         excluded_designations,
         face_down,
         has_disguise,
+        enchanted,
         tapped_for_source_keyword,
         // Never a target restriction; only a printed anthem's scope reads a linked choice.
         source_chosen_quality: None,
@@ -200,6 +201,9 @@ fn battlefield(
     }
     if let Some(face_down) = face_down {
         adjectives.push(if *face_down { "face-down" } else { "face-up" }.into());
+    }
+    if *enchanted == Some(true) {
+        adjectives.push("enchanted".into());
     }
     if let Some(combat_role) = combat_role {
         adjectives.push(
@@ -402,6 +406,13 @@ fn battlefield(
     }
     if *has_disguise {
         phrase.add("with disguise");
+    }
+    if *enchanted == Some(false) {
+        phrase.add(if plural {
+            "that aren't enchanted"
+        } else {
+            "that isn't enchanted"
+        });
     }
     for designation in excluded_designations {
         let designation = designation.label().to_ascii_lowercase();

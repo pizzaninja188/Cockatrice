@@ -66,6 +66,10 @@ pub enum CohortAggregate {
     /// The signed total of one characteristic (Ghalta, Primal Hunger; Volcanic Salvo). Negative
     /// values subtract; a consumer clamps the final amount (CR 107.1b).
     Sum(ObjectCharacteristic),
+    /// How many different values of one characteristic: "three or more creatures with different
+    /// powers" is at least 3 (every coven ability, Candletrap), and Celebrate the Harvest counts
+    /// them. Signed values stay distinct, and an object without the characteristic adds none.
+    Distinct(ObjectCharacteristic),
     /// The greatest value of one characteristic, signed until the consumer's final amount
     /// (CR 107.1b). An empty cohort is 0, and an object without the characteristic contributes
     /// nothing.
@@ -76,7 +80,9 @@ impl CohortAggregate {
     /// The characteristic this aggregate reads beyond membership, if any.
     pub fn characteristic(self) -> Option<ObjectCharacteristic> {
         match self {
-            Self::Sum(characteristic) | Self::Maximum(characteristic) => Some(characteristic),
+            Self::Sum(characteristic)
+            | Self::Distinct(characteristic)
+            | Self::Maximum(characteristic) => Some(characteristic),
             Self::Count
             | Self::DistinctNames
             | Self::DistinctCardTypes
@@ -104,14 +110,14 @@ impl CohortAggregate {
             Self::DistinctCardTypes | Self::DistinctPermanentTypes => {
                 Some(CharacteristicLayer::Type)
             }
-            Self::Sum(characteristic) | Self::Maximum(characteristic) => {
-                Some(match characteristic {
-                    ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
-                        CharacteristicLayer::PowerToughness
-                    }
-                    ObjectCharacteristic::ManaValue => CharacteristicLayer::Copy,
-                })
-            }
+            Self::Sum(characteristic)
+            | Self::Distinct(characteristic)
+            | Self::Maximum(characteristic) => Some(match characteristic {
+                ObjectCharacteristic::Power | ObjectCharacteristic::Toughness => {
+                    CharacteristicLayer::PowerToughness
+                }
+                ObjectCharacteristic::ManaValue => CharacteristicLayer::Copy,
+            }),
         }
     }
 
@@ -126,6 +132,7 @@ impl CohortAggregate {
             Self::Sum(ObjectCharacteristic::Power) => "Sum(Power)",
             Self::Sum(ObjectCharacteristic::Toughness) => "Sum(Toughness)",
             Self::Sum(ObjectCharacteristic::ManaValue) => "Sum(ManaValue)",
+            Self::Distinct(_) => "Distinct",
             Self::Maximum(_) => "Maximum",
         }
     }
@@ -190,6 +197,7 @@ impl Cohort {
                     | CohortAggregate::DistinctNames
                     | CohortAggregate::DistinctColors
                     | CohortAggregate::Sum(ObjectCharacteristic::Power)
+                    | CohortAggregate::Distinct(ObjectCharacteristic::Power)
                     | CohortAggregate::Maximum(_) => Ok(()),
                     CohortAggregate::CounterSum(counter) => counter.validate(),
                     other => Err(unadmitted(other, "a battlefield cohort")),

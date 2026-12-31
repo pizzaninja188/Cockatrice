@@ -887,7 +887,7 @@ impl CharacteristicsEvaluator<'_> {
                 self.static_count_player(context)?,
             )),
             CountExpression::BattlefieldCreatures { .. } => {
-                battlefield_quantity_value(self.state, expression, context, |oid| {
+                battlefield_quantity_value(self.state, self.registry, expression, context, |oid| {
                     self.static_battlefield_characteristics(early_view, oid)
                 })
             }
@@ -991,7 +991,13 @@ impl CharacteristicsEvaluator<'_> {
                             graveyard: |oid| self.static_graveyard_characteristics(view, oid),
                         },
                     ),
-                    _ => battlefield_quantity_value(self.state, count, context, characteristics),
+                    _ => battlefield_quantity_value(
+                        self.state,
+                        self.registry,
+                        count,
+                        context,
+                        characteristics,
+                    ),
                 }
             }
             CountExpression::CardsInHand {
@@ -2279,6 +2285,7 @@ fn effect_scope_affects_with_reference(
             filter,
         } => permanent_matches_target_scope(
             state,
+            registry,
             filter,
             reference_override.unwrap_or(*reference_player),
             None,
@@ -2304,6 +2311,7 @@ fn effect_scope_affects_with_reference(
             };
             permanent_matches_target_scope(
                 state,
+                registry,
                 filter,
                 current_reference,
                 *exclude,
@@ -2697,6 +2705,7 @@ pub(super) fn basic_land_type_setting(
 
 pub(super) fn permanent_matches_target_scope(
     state: &GameState,
+    registry: &'static CardRegistry,
     filter: &ObjectFilter,
     reference_player: PlayerId,
     source: Option<ObjectId>,
@@ -2707,6 +2716,7 @@ pub(super) fn permanent_matches_target_scope(
         return branches.iter().any(|branch| {
             permanent_matches_target_scope(
                 state,
+                registry,
                 branch,
                 reference_player,
                 source,
@@ -2736,7 +2746,21 @@ pub(super) fn permanent_matches_target_scope(
         && kind_matches
         && controller_matches
         && super::targeting::target_owner_matches(state, filter.owner, reference_player, oid)
-        && permanent_matches_filter_characteristics(state, filter, oid, characteristics)
+        && permanent_matches_filter_characteristics(state, registry, filter, oid, characteristics)
+}
+
+/// CR 303.4b: whether an Aura is attached to `oid`. Being an Aura is a subtype (layer 4), read from
+/// the attachment's finished layer-5 snapshot so that layer 6 and 7 scopes can ask this without
+/// evaluating themselves; `ObjectFilter::read_layer` refuses the question to earlier layers.
+fn is_enchanted(state: &GameState, registry: &'static CardRegistry, oid: ObjectId) -> bool {
+    state.objects.iter().any(|(&attachment, object)| {
+        object.zone == Zone::Battlefield
+            && object.phase_status.is_none()
+            && object.attached_to == Some(AttachmentRecipient::Object(oid))
+            && CharacteristicsEvaluator::new(state, registry)
+                .characteristics_through_layer_5(attachment)
+                .is_some_and(|characteristics| characteristics.is_aura())
+    })
 }
 
 /// Characteristic predicates shared by targeted filters and dynamic rule-changing scopes. The
@@ -2744,13 +2768,14 @@ pub(super) fn permanent_matches_target_scope(
 /// differ between targeted and untargeted effects.
 pub(super) fn permanent_matches_filter_characteristics(
     state: &GameState,
+    registry: &'static CardRegistry,
     filter: &ObjectFilter,
     oid: ObjectId,
     characteristics: &Characteristics,
 ) -> bool {
     if let Some(branches) = &filter.any_of {
         return branches.iter().any(|branch| {
-            permanent_matches_filter_characteristics(state, branch, oid, characteristics)
+            permanent_matches_filter_characteristics(state, registry, branch, oid, characteristics)
         });
     }
     // CR 607.2d: an unbound link has no recorded choice, so nothing has the chosen quality.
@@ -2891,6 +2916,9 @@ pub(super) fn permanent_matches_filter_characteristics(
             .face_down
             .is_some_and(|required| object.face_down != required)
         || (filter.has_disguise && !characteristics.has_disguise)
+        || filter
+            .enchanted
+            .is_some_and(|required| is_enchanted(state, registry, oid) != required)
     {
         return false;
     }
@@ -2941,7 +2969,7 @@ pub(super) fn permanent_matches_filter_characteristics(
 
 pub(super) fn creature_matches_scope(
     state: &GameState,
-    _registry: &'static CardRegistry,
+    registry: &'static CardRegistry,
     filter: &CreatureScopeFilter,
     reference_player: PlayerId,
     exclude: Option<ObjectId>,
@@ -2961,7 +2989,13 @@ pub(super) fn creature_matches_scope(
             Some(CreatureScopeController::TargetedPlayer { .. }) => false,
         }
         && characteristics.is_creature()
-        && permanent_matches_filter_characteristics(state, &filter.matching, oid, characteristics)
+        && permanent_matches_filter_characteristics(
+            state,
+            registry,
+            &filter.matching,
+            oid,
+            characteristics,
+        )
 }
 
 impl CharacteristicsEvaluator<'_> {

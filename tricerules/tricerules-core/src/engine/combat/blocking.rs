@@ -16,6 +16,9 @@ pub(super) struct BlockGraph {
     pub must_block: Vec<bool>,
     /// Per attacker: "must be blocked if able" (obeyed by any nonempty legal blocker group).
     pub must_be_blocked: Vec<bool>,
+    /// Per blocker, per attacker: how many "all ... able to block this creature do so" effects
+    /// on that attacker name that blocker. Blocking that attacker obeys them all.
+    pub pair_requirements: Vec<Vec<usize>>,
 }
 
 pub(super) struct BlockAnalysis {
@@ -30,11 +33,18 @@ impl BlockGraph {
                 && self.maximum[attacker].is_none_or(|max| count <= max))
     }
 
+    /// Requirements on the blocker that this one block obeys.
+    fn edge_requirements(&self, blocker: usize, attacker: usize) -> usize {
+        usize::from(self.must_block[blocker]) + self.pair_requirements[blocker][attacker]
+    }
+
     fn has_requirements(&self) -> bool {
-        self.must_block
-            .iter()
-            .chain(&self.must_be_blocked)
-            .any(|must| *must)
+        self.must_be_blocked.contains(&true)
+            || self
+                .edges
+                .iter()
+                .enumerate()
+                .any(|(b, edges)| edges.iter().any(|&a| self.edge_requirements(b, a) > 0))
     }
 
     /// CR 509.1c: requirements obeyed by a complete declaration of (blocker, attacker) index
@@ -42,8 +52,8 @@ impl BlockGraph {
     pub fn requirements_obeyed(&self, declaration: &[(usize, usize)]) -> usize {
         let blocking = declaration
             .iter()
-            .filter(|(blocker, _)| self.must_block[*blocker])
-            .count();
+            .map(|&(blocker, attacker)| self.edge_requirements(blocker, attacker))
+            .sum::<usize>();
         let blocked = (0..self.attackers.len())
             .filter(|&attacker| {
                 self.must_be_blocked[attacker]
@@ -121,11 +131,28 @@ impl BlockGraph {
         if !self.has_requirements() && forced.is_none() {
             return Some(0);
         }
+        // The blocks each blocker may still choose, those obeying the most requirements first so
+        // that the search reaches its bound early.
+        let choices: Vec<Vec<usize>> = (0..self.blockers.len())
+            .map(|b| {
+                let mut edges = self.edges[b].clone();
+                edges.retain(|&a| {
+                    omitted != Some(b) && forced.is_none_or(|(fb, fa)| fb != b || fa == a)
+                });
+                edges.sort_by_key(|&a| std::cmp::Reverse(self.edge_requirements(b, a)));
+                edges
+            })
+            .collect();
+        let most = |b: usize| {
+            choices[b]
+                .first()
+                .map_or(0, |&a| self.edge_requirements(b, a))
+        };
         let mut order: Vec<_> = (0..self.blockers.len()).collect();
         order.sort_unstable_by_key(|&b| {
             (
                 forced.is_none_or(|(fb, _)| fb != b),
-                !self.must_block[b],
+                std::cmp::Reverse(most(b)),
                 self.edges[b].len(),
                 self.blockers[b],
             )
@@ -135,23 +162,18 @@ impl BlockGraph {
         for position in (0..order.len()).rev() {
             available[position] = available[position + 1].clone();
             let b = order[position];
-            remaining_required[position] = remaining_required[position + 1]
-                + usize::from(self.must_block[b] && omitted != Some(b));
-            if omitted != Some(b) {
-                for &a in &self.edges[b] {
-                    if forced.is_none_or(|(fb, fa)| fb != b || fa == a) {
-                        available[position][a] += 1;
-                    }
-                }
+            remaining_required[position] = remaining_required[position + 1] + most(b);
+            for &a in &choices[b] {
+                available[position][a] += 1;
             }
         }
         let mut search = Search {
             graph: self,
+            choices,
             order,
             available,
             remaining_required,
             forced,
-            omitted,
             memo: HashMap::new(),
         };
         search.visit(0, &mut vec![0; self.attackers.len()])
@@ -160,11 +182,11 @@ impl BlockGraph {
 
 struct Search<'a> {
     graph: &'a BlockGraph,
+    choices: Vec<Vec<usize>>,
     order: Vec<usize>,
     available: Vec<Vec<usize>>,
     remaining_required: Vec<usize>,
     forced: Option<(usize, usize)>,
-    omitted: Option<usize>,
     memo: HashMap<(usize, Vec<usize>), Option<usize>>,
 }
 
@@ -182,7 +204,8 @@ impl Search<'_> {
             return Some(self.graph.attacker_requirements_obeyed(counts));
         }
         // Once an uncapped attacker meets its minimum, extra blockers do not change future
-        // feasibility. Normalize those counts to share equivalent search states.
+        // feasibility, and one that a single creature may block matters only if it must be
+        // blocked. Normalize those counts to share equivalent search states.
         let key = (
             position,
             counts
@@ -190,6 +213,9 @@ impl Search<'_> {
                 .enumerate()
                 .map(|(a, &count)| {
                     if self.graph.maximum[a].is_none() {
+                        if self.graph.minimum[a] <= 1 && !self.graph.must_be_blocked[a] {
+                            return 0;
+                        }
                         count.min(self.graph.minimum[a])
                     } else {
                         count
@@ -206,22 +232,18 @@ impl Search<'_> {
                 .graph
                 .attacker_requirement_bound(counts, &self.available[position]);
         let mut best = None;
-        if self.omitted != Some(b) {
-            for edge in 0..self.graph.edges[b].len() {
-                let a = self.graph.edges[b][edge];
-                if self.forced.is_some_and(|(fb, fa)| fb == b && fa != a)
-                    || self.graph.maximum[a].is_some_and(|max| counts[a] >= max)
-                {
-                    continue;
-                }
-                counts[a] += 1;
-                if let Some(score) = self.visit(position + 1, counts) {
-                    best = best.max(Some(score + usize::from(self.graph.must_block[b])));
-                }
-                counts[a] -= 1;
-                if best == Some(bound) {
-                    break;
-                }
+        for choice in 0..self.choices[b].len() {
+            let a = self.choices[b][choice];
+            if self.graph.maximum[a].is_some_and(|max| counts[a] >= max) {
+                continue;
+            }
+            counts[a] += 1;
+            if let Some(score) = self.visit(position + 1, counts) {
+                best = best.max(Some(score + self.graph.edge_requirements(b, a)));
+            }
+            counts[a] -= 1;
+            if best == Some(bound) {
+                break;
             }
         }
         if self.forced.is_none_or(|(fb, _)| fb != b) && best != Some(bound) {
@@ -286,11 +308,15 @@ mod tests {
                     .collect(),
                 must_block: (0..4).map(|_| next() % 2 == 0).collect(),
                 must_be_blocked: (0..3).map(|_| next() % 3 == 0).collect(),
+                pair_requirements: (0..4)
+                    .map(|_| (0..3).map(|_| (next() % 5).saturating_sub(2)).collect())
+                    .collect(),
             };
             let mut all = Vec::new();
             declarations(&graph, 0, &mut Vec::new(), &mut all);
             // Independent CR 509.1c count: each must-block blocker that blocks, plus each
-            // must-be-blocked attacker with at least one blocker.
+            // must-be-blocked attacker with at least one blocker, plus every requirement of a
+            // blocker to block the attacker it blocks.
             let score = |declaration: &Vec<(usize, usize)>| {
                 let blocking = declaration
                     .iter()
@@ -301,7 +327,11 @@ mod tests {
                     .filter(|(_, a)| graph.must_be_blocked[*a])
                     .map(|(_, a)| *a)
                     .collect();
-                blocking + blocked.len()
+                let named: usize = declaration
+                    .iter()
+                    .map(|&(b, a)| graph.pair_requirements[b][a])
+                    .sum();
+                blocking + blocked.len() + named
             };
             let optimum = all.iter().map(score).max().unwrap();
             all.retain(|d| score(d) == optimum);
@@ -341,6 +371,7 @@ mod tests {
             maximum: vec![None, None],
             must_block: vec![true, false],
             must_be_blocked: vec![false, false],
+            pair_requirements: vec![vec![0; 2]; 2],
         };
         let result = graph.analyze();
         assert_eq!(
@@ -364,6 +395,7 @@ mod tests {
             maximum: vec![Some(3); 4],
             must_block: vec![true; 18],
             must_be_blocked: vec![false; 4],
+            pair_requirements: vec![vec![0; 4]; 18],
         };
         let start = std::time::Instant::now();
         let result = graph.analyze();
@@ -399,6 +431,7 @@ mod tests {
             maximum: vec![None, None],
             must_block: vec![false, false],
             must_be_blocked: vec![true, false],
+            pair_requirements: vec![vec![0; 2]; 2],
         };
         let result = graph.analyze();
         assert_eq!(graph.maximum_requirements(), 1);
@@ -420,6 +453,7 @@ mod tests {
             maximum: vec![None, None],
             must_block: vec![false],
             must_be_blocked: vec![true, false],
+            pair_requirements: vec![vec![0; 2]; 1],
         };
         let result = graph.analyze();
         assert_eq!(pairs(&result), vec![(30, 10)]);
@@ -438,6 +472,7 @@ mod tests {
             maximum: vec![None, None],
             must_block: vec![true],
             must_be_blocked: vec![false, true],
+            pair_requirements: vec![vec![0; 2]; 1],
         };
         assert_eq!(graph.maximum_requirements(), 2);
         assert_eq!(pairs(&graph.analyze()), vec![(30, 20)]);
@@ -455,10 +490,64 @@ mod tests {
             maximum: vec![None],
             must_block: vec![false],
             must_be_blocked: vec![true],
+            pair_requirements: vec![vec![0; 1]; 1],
         };
         let result = graph.analyze();
         assert_eq!(graph.maximum_requirements(), 0);
         assert!(result.pairs.is_empty());
         assert!(result.required.is_empty());
+    }
+
+    /// Marble Priest beside a second attacker: the Wall has to block the Priest, even with menace
+    /// once a partner makes that possible; the other creature is free.
+    #[test]
+    fn issue_542_named_blockers_must_block_that_attacker() {
+        let mut graph = BlockGraph {
+            attackers: vec![10, 20],
+            blockers: vec![30, 40],
+            edges: vec![vec![0, 1], vec![0, 1]],
+            minimum: vec![1, 1],
+            maximum: vec![None, None],
+            must_block: vec![false, false],
+            must_be_blocked: vec![false, false],
+            pair_requirements: vec![vec![1, 0], vec![0, 0]],
+        };
+        let result = graph.analyze();
+        assert_eq!(pairs(&result), vec![(30, 10), (40, 10), (40, 20)]);
+        assert_eq!(result.required, vec![30]);
+
+        graph.minimum[0] = 2;
+        let result = graph.analyze();
+        assert_eq!(pairs(&result), vec![(30, 10), (40, 10)]);
+        assert_eq!(result.required, vec![30, 40]);
+    }
+
+    /// Many attackers that everything must block: the search stays small.
+    #[test]
+    fn issue_542_named_blockers_performance() {
+        let graph = BlockGraph {
+            attackers: (0..12).collect(),
+            blockers: (100..120).collect(),
+            edges: vec![(0..12).collect(); 20],
+            minimum: vec![1; 12],
+            maximum: vec![None; 12],
+            must_block: vec![false; 20],
+            must_be_blocked: vec![false; 12],
+            pair_requirements: (0..20)
+                .map(|b| {
+                    (0..12)
+                        .map(|a| usize::from(a == 11 || a == b % 11))
+                        .collect()
+                })
+                .collect(),
+        };
+        let start = std::time::Instant::now();
+        let result = graph.analyze();
+        assert_eq!(graph.maximum_requirements(), 20);
+        assert_eq!(result.pairs.len(), 40);
+        assert_eq!(result.required.len(), 20);
+        if !cfg!(debug_assertions) {
+            assert!(start.elapsed() < std::time::Duration::from_secs(2));
+        }
     }
 }

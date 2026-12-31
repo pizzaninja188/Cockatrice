@@ -424,6 +424,7 @@ fn exile_instead_applies(
             dies && moving.is_some_and(|characteristics| {
                 super::super::characteristics::permanent_matches_target_scope(
                     state,
+                    registry,
                     filter,
                     source_controller,
                     Some(source),

@@ -7,6 +7,7 @@ use crate::state::TurnRecord;
 /// predicate is the shared object matcher's.
 pub(super) fn battlefield_permanent_matches(
     state: &GameState,
+    registry: &'static CardRegistry,
     filter: &BattlefieldPermanentFilter,
     oid: ObjectId,
     c: &Characteristics,
@@ -16,6 +17,7 @@ pub(super) fn battlefield_permanent_matches(
         && !battlefield_source_is_excluded(state, filter.exclude_source, oid, context)
         && super::characteristics::permanent_matches_target_scope(
             state,
+            registry,
             &filter.matching,
             context.controller,
             None,
@@ -23,9 +25,9 @@ pub(super) fn battlefield_permanent_matches(
             c,
         )
         && filter.any_of.as_ref().is_none_or(|branches| {
-            branches
-                .iter()
-                .any(|branch| battlefield_permanent_matches(state, branch, oid, c, context))
+            branches.iter().any(|branch| {
+                battlefield_permanent_matches(state, registry, branch, oid, c, context)
+            })
         })
 }
 
@@ -44,6 +46,7 @@ fn battlefield_source_is_excluded(
 
 fn battlefield_creature_matches(
     state: &GameState,
+    registry: &'static CardRegistry,
     filter: &tricerules_card_model::BattlefieldCreatureCountFilter,
     oid: ObjectId,
     c: &Characteristics,
@@ -66,6 +69,7 @@ fn battlefield_creature_matches(
         && c.is_creature()
         && super::characteristics::permanent_matches_target_scope(
             state,
+            registry,
             &filter.matching,
             context.controller,
             None,
@@ -76,6 +80,7 @@ fn battlefield_creature_matches(
 
 pub(super) fn battlefield_quantity_value(
     state: &GameState,
+    registry: &'static CardRegistry,
     expression: &CountExpression,
     context: ConditionContext<'_>,
     characteristics: impl Fn(ObjectId) -> Option<Characteristics>,
@@ -88,7 +93,7 @@ pub(super) fn battlefield_quantity_value(
         .iter()
         .flat_map(|player| player.battlefield.iter().copied())
         .filter_map(|oid| characteristics(oid).map(|c| (oid, c)))
-        .filter(|(oid, c)| battlefield_creature_matches(state, filter, *oid, c, context))
+        .filter(|(oid, c)| battlefield_creature_matches(state, registry, filter, *oid, c, context))
         .count();
     Some(count.try_into().unwrap_or(i64::MAX))
 }
@@ -149,7 +154,9 @@ pub(super) fn cohort_value(
                 })
             })
             .filter_map(|oid| (readers.battlefield)(oid).map(|c| (oid, c)))
-            .filter(move |(oid, c)| battlefield_permanent_matches(state, filter, *oid, c, context))
+            .filter(move |(oid, c)| {
+                battlefield_permanent_matches(state, registry, filter, *oid, c, context)
+            })
             .collect::<Vec<_>>()
     };
     let mut members = Vec::new();
@@ -234,6 +241,12 @@ fn aggregate_members(
         CohortAggregate::Sum(characteristic) => members
             .filter_map(|c| value(&c, characteristic))
             .fold(0_i64, i64::saturating_add),
+        CohortAggregate::Distinct(characteristic) => i64::from(clamp_public_count(
+            members
+                .filter_map(|c| value(&c, characteristic))
+                .collect::<HashSet<_>>()
+                .len(),
+        )),
         CohortAggregate::Maximum(characteristic) => members
             .filter_map(|c| value(&c, characteristic))
             .max()
@@ -2244,7 +2257,14 @@ impl GameEngine {
         context: ConditionContext<'_>,
     ) -> bool {
         self.characteristics(object_id).is_some_and(|c| {
-            battlefield_permanent_matches(&self.state, filter, object_id, &c, context)
+            battlefield_permanent_matches(
+                &self.state,
+                self.registry,
+                filter,
+                object_id,
+                &c,
+                context,
+            )
         })
     }
 
@@ -2273,7 +2293,14 @@ impl GameEngine {
                     .map(|characteristics| (oid, characteristics))
             })
             .filter(|(oid, characteristics)| {
-                battlefield_permanent_matches(&self.state, filter, *oid, characteristics, context)
+                battlefield_permanent_matches(
+                    &self.state,
+                    self.registry,
+                    filter,
+                    *oid,
+                    characteristics,
+                    context,
+                )
             })
             .collect()
     }
@@ -2534,12 +2561,14 @@ impl GameEngine {
                 context.resolving_spell_id,
             )
             .map_or(0, i64::from),
-            CountExpression::BattlefieldCreatures { .. } => {
-                battlefield_quantity_value(&self.state, expression, condition_context, |oid| {
-                    self.characteristics(oid)
-                })
-                .unwrap_or(0)
-            }
+            CountExpression::BattlefieldCreatures { .. } => battlefield_quantity_value(
+                &self.state,
+                self.registry,
+                expression,
+                condition_context,
+                |oid| self.characteristics(oid),
+            )
+            .unwrap_or(0),
             // A resolving triggered ability keeps the object its event observed.
             CountExpression::Cohort { cohort, aggregate } => cohort_value(
                 &self.state,
@@ -5586,6 +5615,7 @@ mod tests {
         let amount_count = |engine: &GameEngine| {
             battlefield_quantity_value(
                 &engine.state,
+                engine.registry,
                 &CountExpression::BattlefieldCreatures {
                     filter: filter.clone(),
                 },
@@ -5689,6 +5719,7 @@ mod tests {
         let amount_count = |engine: &GameEngine| {
             battlefield_quantity_value(
                 &engine.state,
+                engine.registry,
                 &CountExpression::BattlefieldCreatures {
                     filter: filter.clone(),
                 },

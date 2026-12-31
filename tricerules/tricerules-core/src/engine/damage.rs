@@ -407,14 +407,14 @@ impl GameEngine {
                 controller,
                 ref subject,
                 direction,
-                dealt_by,
+                ref dealt_by,
             } => {
                 let dealt_to = direction.covers_recipient()
                     && match event.recipient {
                         DamageRecipient::Permanent(recipient) => {
                             self.static_prevention_subject_includes(
                                 source_id, controller, subject, recipient,
-                            ) && dealt_by.is_none_or(|filter| {
+                            ) && dealt_by.as_ref().is_none_or(|filter| {
                                 self.prevented_damage_source_matches(filter, recipient, event)
                             })
                         }
@@ -532,7 +532,7 @@ impl GameEngine {
 
     fn prevented_damage_source_matches(
         &self,
-        filter: PreventedDamageSourceFilter,
+        filter: &PreventedDamageSourceFilter,
         recipient: ObjectId,
         event: &DamageEvent,
     ) -> bool {
@@ -545,6 +545,22 @@ impl GameEngine {
                             .blockers
                             .get(&recipient)
                             .is_some_and(|blockers| blockers.contains(&event.source.object_id))
+                    })
+            }
+            PreventedDamageSourceFilter::Matching(filter) => {
+                let source = event.source.object_id;
+                self.damage_source_is_current_permanent(event)
+                    && self.characteristics(source).is_some_and(|characteristics| {
+                        super::characteristics::permanent_matches_target_scope(
+                            &self.state,
+                            self.registry,
+                            filter,
+                            // Validation leaves the filter no player relation to read.
+                            characteristics.controller,
+                            None,
+                            source,
+                            &characteristics,
+                        )
                     })
             }
         }

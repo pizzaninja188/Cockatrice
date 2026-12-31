@@ -2409,6 +2409,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
             subject,
             direction,
             dealt_by,
+            damage,
             ..
         } = ability
         {
@@ -2417,6 +2418,9 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
                 reason,
             };
             subject.validate().map_err(invalid)?;
+            if let Some(dealt_by) = dealt_by {
+                dealt_by.validate(*damage).map_err(invalid)?;
+            }
             if dealt_by.is_some() && *direction != DamagePreventionDirection::DealtTo {
                 return Err(invalid(
                     "a prevention source filter narrows only damage dealt to the subject".into(),

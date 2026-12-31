@@ -285,6 +285,31 @@ fn issue_542_static_prevention_rejects_unattached_attachment_subjects_and_mispla
         assert!(reason.contains("dealt to the subject"), "{reason}");
     }
 
+    // The source of noncombat damage may have left the battlefield, and the subject alone owns
+    // player relations.
+    for (damage, filter, expected) in [
+        (
+            "Any",
+            "kind: Creature, enchanted: Some(true)",
+            "requires combat damage",
+        ),
+        (
+            "Combat",
+            "kind: Creature, controller: Opponent",
+            "without controller",
+        ),
+        ("Combat", "kind: AnyPlayer", "is a permanent"),
+    ] {
+        let reason = rejection(&single_static(
+            "\"Creature\"",
+            &format!(
+                "PreventDamage(subject: Source, amount: All, damage: {damage}, dealt_by: Some(Matching(({filter}))))"
+            ),
+            ", power: 1, toughness: 1",
+        ));
+        assert!(reason.contains(expected), "{reason}");
+    }
+
     let reason = rejection(&single_static(
         "\"Enchantment\"",
         "PreventDamage(subject: Creatures((controller: Some(TargetedPlayer(group_index: 0, kind: AnyPlayer)))), amount: All, damage: Combat)",
@@ -298,6 +323,36 @@ fn issue_542_static_prevention_rejects_unattached_attachment_subjects_and_mispla
         "",
     ));
     assert!(reason.contains("kind: Creature"), "{reason}");
+}
+
+/// Whether a permanent is enchanted depends on another object's subtype, so an anthem in layers
+/// 6-7 may ask it ("creatures you control that are enchanted get +1/+1", Guardian's Magemark) and
+/// a color or type effect may not.
+#[test]
+fn issue_542_enchanted_scopes_are_read_only_after_layer_five() {
+    let scope =
+        "filter: (controller: YouControl, matching: (kind: Creature, enchanted: Some(true)))";
+    let load = |definition: &str| {
+        CardRegistry::from_chunks_and_tokens(
+            &[&single_static("\"Enchantment\"", definition, "")],
+            &[],
+        )
+    };
+    load(&format!(
+        "AnthemPt({scope}, delta_power: 1, delta_toughness: 1)"
+    ))
+    .expect("layer 7");
+    for early in [
+        "SetColorsOfPermanents(filter: (kind: Creature, enchanted: Some(true)), colors: [White])",
+        "AddTypesToPermanents(filter: (kind: Creature, enchanted: Some(true)), addition: (creature_types: [\"Elf\"]))",
+    ] {
+        match load(early) {
+            Err(tricerules_cards::registry::RegistryError::InvalidCard { reason, .. }) => {
+                assert!(reason.contains("cannot read battlefield"), "{reason}");
+            }
+            other => panic!("{early}: expected an invalid card, got {other:?}"),
+        }
+    }
 }
 
 #[test]

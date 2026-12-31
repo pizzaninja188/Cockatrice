@@ -723,7 +723,8 @@ A cohort is `Battlefield(<BattlefieldPermanentFilter>)`, `Graveyard(owners, filt
 `Union([<two or more single-zone cohorts>])`; an aggregate is `Count`, `DistinctNames`,
 `DistinctCardTypes`, `DistinctPermanentTypes`, `DistinctColors` ("for each color among", Earthen Ally),
 `CounterSum(<counter>)` ("the number of +1/+1 counters on lands you control", Toph, the Blind Bandit),
-`Sum(<characteristic>)` or `Maximum(<characteristic>)`. Write the established
+`Sum(<characteristic>)`, `Distinct(<characteristic>)` (coven's "three or more creatures with different
+powers" is `Distinct(Power)` with `min: Some(3)`, Candletrap) or `Maximum(<characteristic>)`. Write the established
 shorthand whenever one fits — `BattlefieldPermanents(filter)` (Count), `BattlefieldMaximum(filter,
 characteristic)`, `BattlefieldPowerSum(filter)` (Sum(Power)) and `GraveyardCards(owners, filter,
 aggregate)` — and they serialize back unchanged, so established definitions keep those names. Spell
@@ -732,7 +733,7 @@ among creatures you control and creature cards in your graveyard":
 `Cohort(cohort: Union([Battlefield((controllers: Controller, matching: (kind: Creature))),
 Graveyard(owners: Controller, filter: Some((card_type: Some(Creature))))]), aggregate:
 Maximum(Power))`. Validation admits only pairs a named card uses: battlefield `Count`,
-`DistinctNames`, `DistinctColors`, `CounterSum`, `Sum(Power)`, `Maximum`;
+`DistinctNames`, `DistinctColors`, `CounterSum`, `Sum(Power)`, `Distinct(Power)`, `Maximum`;
 graveyard `Count`, `DistinctCardTypes`, `DistinctPermanentTypes`, `Maximum`; union
 `Maximum`. A union reads what each member reads, so a static consumer checks it against every zone.
 A count that adds two zones is an `Affine` sum with one term per zone, in an amount (Calamitous Cave-In)
@@ -2241,6 +2242,17 @@ graveyard and command zone do not yet.
   only the generic mana (Fugitive Codebreaker).
 - `ObjectFilter.has_disguise: true` is "with disguise". A face-down permanent, or one that lost its
   abilities, doesn't match.
+
+### Enchanted permanents and damage sources
+
+`ObjectFilter.enchanted: Some(true)` is "enchanted" (CR 303.4b): some Aura, whoever controls it, is
+attached to the permanent; `Some(false)` is "that isn't enchanted". Layer 6 and 7 scopes accept it,
+earlier layers reject it. "Enchanted creature" on an Aura is the attached object, never this filter.
+
+A static `PreventDamage` that names sources sets `dealt_by`: `BlockingRecipient` for "by creatures
+blocking it" (Armored Transport), or `Matching(<filter>)` for "by Walls" (Marble Priest) and "by
+enchanted creatures" (Enchanted Being). `Matching` requires `damage: Combat`, because the source of
+noncombat damage may have left the battlefield.
 
 ### Plot (exile now, cast free later)
 
@@ -3927,7 +3939,9 @@ SelfCombatRestriction(restriction: (must_be_blocked: true))
 
 Attack and block declarations must obey the maximum number of requirements possible without
 disobeying a restriction or paying a cost; the engine's declaration solvers count blocker and
-attacker requirements together.
+attacker requirements together. `must_be_blocked_by_all` lists the creatures that must each block this
+one: "all creatures able to block this creature do so" (Lure) is `[(kind: Creature)]`, and Marble
+Priest's Walls are `[(kind: Creature, required_subtypes: ["Wall"])]`.
 
 ## 7. Keep card behavior data-driven
 

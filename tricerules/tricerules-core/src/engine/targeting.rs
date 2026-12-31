@@ -752,6 +752,7 @@ pub(super) fn filter_characteristics_match(
     };
     super::characteristics::permanent_matches_filter_characteristics(
         &engine.state,
+        engine.registry,
         filter,
         oid,
         &characteristics,

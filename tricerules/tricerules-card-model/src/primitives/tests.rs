@@ -27768,7 +27768,11 @@ fn earthbend_cohort_vocabulary_rejects_what_the_engine_cannot_run() {
         let cohort: super::Cohort = ron::from_str(zone).expect(zone);
         cohort.validate(ron::from_str(aggregate).expect(aggregate))
     };
-    for aggregate in ["DistinctColors", "CounterSum(PlusOnePlusOne)"] {
+    for aggregate in [
+        "DistinctColors",
+        "CounterSum(PlusOnePlusOne)",
+        "Distinct(Power)",
+    ] {
         assert_eq!(
             cohort(
                 "Battlefield((controllers: Controller, matching: (kind: AnyPermanent)))",

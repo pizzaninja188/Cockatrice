@@ -1422,6 +1422,7 @@ impl GameEngine {
             .is_some_and(|filter| {
                 !super::characteristics::permanent_matches_filter_characteristics(
                     &self.state,
+                    self.registry,
                     filter,
                     oid,
                     &characteristics,
@@ -1875,6 +1876,28 @@ impl GameEngine {
                 .iter()
                 .map(|(_, _, r)| r.must_be_blocked)
                 .collect(),
+            pair_requirements: blockers
+                .iter()
+                .map(|(bid, b, _)| {
+                    attackers
+                        .iter()
+                        .map(|(_, _, r)| {
+                            r.must_be_blocked_by_all
+                                .iter()
+                                .filter(|filter| {
+                                    super::characteristics::permanent_matches_filter_characteristics(
+                                        &self.state,
+                                        self.registry,
+                                        filter,
+                                        *bid,
+                                        b,
+                                    )
+                                })
+                                .count()
+                        })
+                        .collect()
+                })
+                .collect(),
         }
     }
 
@@ -1902,6 +1925,7 @@ impl GameEngine {
         if ar.cant_be_blocked_by.iter().any(|filter| {
             super::characteristics::permanent_matches_filter_characteristics(
                 &self.state,
+                self.registry,
                 filter,
                 blocker_id,
                 blocker,
@@ -1909,6 +1933,7 @@ impl GameEngine {
         }) || br.cant_block_creatures_matching.iter().any(|filter| {
             super::characteristics::permanent_matches_filter_characteristics(
                 &self.state,
+                self.registry,
                 filter,
                 attacker_id,
                 attacker,

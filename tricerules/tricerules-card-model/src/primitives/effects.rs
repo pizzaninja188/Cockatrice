@@ -777,6 +777,12 @@ pub struct CombatRestriction {
     /// Protector rulings, 2018-04-27). Gaea's Protector, Vinebred Brawler, Irresistible Prey.
     #[serde(default)]
     pub must_be_blocked: bool,
+    /// CR 509.1c requirements on each matching creature the defending player controls, while this
+    /// creature attacks: "all creatures able to block this creature do so" (Lure, Taunting Elf) is
+    /// `[(kind: Creature)]`; Marble Priest names only Walls and Talruum Piper only creatures with
+    /// flying. Each entry is its own requirement, so two such effects count twice.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub must_be_blocked_by_all: Vec<ObjectFilter>,
 }
 
 impl CombatRestriction {
@@ -828,6 +834,12 @@ impl CombatRestriction {
         if self.must_be_blocked {
             labels.push("Must be blocked if able".into());
         }
+        for filter in &self.must_be_blocked_by_all {
+            labels.push(format!(
+                "All {} able to block this do so",
+                combat_creature_description(filter)
+            ));
+        }
         let mut unique = Vec::new();
         for label in labels {
             if !unique.contains(&label) {
@@ -848,6 +860,7 @@ impl CombatRestriction {
             && !self.must_attack
             && !self.must_block
             && !self.must_be_blocked
+            && self.must_be_blocked_by_all.is_empty()
     }
 
     pub fn combine(&mut self, other: &Self) {
@@ -871,6 +884,8 @@ impl CombatRestriction {
         self.must_attack |= other.must_attack;
         self.must_block |= other.must_block;
         self.must_be_blocked |= other.must_be_blocked;
+        self.must_be_blocked_by_all
+            .extend(other.must_be_blocked_by_all.iter().cloned());
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {
@@ -891,6 +906,7 @@ impl CombatRestriction {
             .cant_be_blocked_by
             .iter()
             .chain(&self.cant_block_creatures_matching)
+            .chain(&self.must_be_blocked_by_all)
         {
             filter.validate_characteristic_constraints()?;
             if !filter.all_terminal_filters_match(|leaf| {
@@ -949,6 +965,13 @@ fn combat_creature_description(filter: &ObjectFilter) -> String {
     }
     for keyword in &filter.excluded_keywords {
         clauses.push(format!("without {}", keyword.as_str().to_lowercase()));
+    }
+    if let Some(enchanted) = filter.enchanted {
+        clauses.push(if enchanted {
+            "that are enchanted".into()
+        } else {
+            "that aren't enchanted".into()
+        });
     }
     if let Some(comparison) = filter.power {
         let (value, bound) = match comparison {
