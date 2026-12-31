@@ -2717,6 +2717,15 @@ pub(crate) struct SearchLibraryCommanderChoice {
     pub zone_change_generation: u64,
 }
 
+/// What happens to the exact permanents or cards it names once a player has been chosen.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub enum ChosenPlayerAction {
+    /// The exiled cards return to the battlefield under that player's control.
+    ReturnCohort(Vec<TriggerObjectRef>),
+    /// That player gains control of the permanents, with no duration.
+    GainControl(Vec<TriggerObjectRef>),
+}
+
 #[derive(serde::Serialize, Debug, Clone)]
 #[allow(private_interfaces)] // The Teferi cohort is engine-private even though continuations are inspectable.
 pub enum ResolutionContinuation {
@@ -2919,11 +2928,11 @@ pub enum ResolutionContinuation {
         candidate_generations: Vec<(ObjectId, u64)>,
         spell_label: String,
     },
-    /// Which opponent the exiled `cohort` returns under the control of.
-    CohortReturnController {
+    /// Which of `players`, none of them a target, `action` is about (CR 608.2d).
+    PlayerChoice {
         stack: ParkedStackResolution,
-        cohort: Vec<TriggerObjectRef>,
-        opponents: Vec<PlayerId>,
+        players: Vec<PlayerId>,
+        action: ChosenPlayerAction,
     },
     /// Which card in exile a permanent becomes a copy of.
     CopyCardChoice {
@@ -3409,7 +3418,7 @@ impl ResolutionContinuation {
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
             | Self::CopyCardChoice { stack, .. }
-            | Self::CohortReturnController { stack, .. }
+            | Self::PlayerChoice { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }
@@ -3493,7 +3502,7 @@ impl ResolutionContinuation {
             | Self::ChooseCardCommander { stack, .. }
             | Self::DifferentNamedGraveyardReturn { stack, .. }
             | Self::CopyCardChoice { stack, .. }
-            | Self::CohortReturnController { stack, .. }
+            | Self::PlayerChoice { stack, .. }
             | Self::LinkedExileChoice { stack, .. }
             | Self::Sacrifice { stack }
             | Self::SearchLibrary { stack, .. }

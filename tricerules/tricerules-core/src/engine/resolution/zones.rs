@@ -8,9 +8,9 @@ use crate::engine::replacement_order::{
     AmountWording,
 };
 use crate::state::{
-    BattlefieldCohortMember, EntryCounterPlacement, EntryCounterSource, ManifestDreadLibraryRef,
-    OwnerZoneDestination, PendingLinkedExileAction, PendingLinkedExileChoiceStage,
-    SpecialCastCompletion,
+    BattlefieldCohortMember, ChosenPlayerAction, EntryCounterPlacement, EntryCounterSource,
+    ManifestDreadLibraryRef, OwnerZoneDestination, PendingLinkedExileAction,
+    PendingLinkedExileChoiceStage, SpecialCastCompletion,
 };
 use tricerules_card_model::primitives::{
     CohortReturnController, ExilePlayPermissionDuration, ExilePlayPermissionHolder,
@@ -4618,9 +4618,8 @@ pub(super) fn return_exiled_cohort(
     match controller {
         CohortReturnController::Owner => return_exiled_incarnations(cx, cohort, stack),
         CohortReturnController::OpponentOfYourChoice => {
-            let progress =
-                cx.engine
-                    .return_cohort_under_an_opponent(stack, cohort.to_vec(), cx.events)?;
+            let action = ChosenPlayerAction::ReturnCohort(cohort.to_vec());
+            let progress = cx.engine.act_on_another_player(stack, action, cx.events)?;
             Ok(match progress {
                 Some(_) => EffectOutcome::Continue,
                 None => EffectOutcome::Suspended,

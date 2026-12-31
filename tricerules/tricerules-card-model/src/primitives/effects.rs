@@ -2332,12 +2332,14 @@ pub enum SpellEffectKind {
         target: ObjectFilter,
         duration: GainControlDuration,
     },
-    /// CR 611.2a / 613.1b: "target opponent gains control of target permanents you control", with
-    /// no duration. The two target groups are the player, then the permanents. If the player is an
-    /// illegal target, nothing changes. A following effect may read how many the player gained as
-    /// `Count(PermanentsGainedThisWay)` (Coveted Falcon).
-    TargetPlayerGainsControl {
-        player: ObjectFilter,
+    /// CR 611.2a / 613.1b: a player other than "you" gains control of target permanents, with no
+    /// duration: "target opponent gains control of any number of target permanents you control"
+    /// (Coveted Falcon) or "choose another player. That player gains control of target Treasure you
+    /// control" (Discerning Financier). A targeted player's group comes before the permanents'. If
+    /// that player is an illegal target, nothing changes. A following effect may read how many the
+    /// player gained as `Count(PermanentsGainedThisWay)`.
+    PlayerGainsControl {
+        player: ControlRecipient,
         permanents: ObjectFilter,
     },
     /// CR 701.12: "exchange control of two target creatures", with no duration. One group holds
@@ -6403,10 +6405,17 @@ impl SpellEffectKind {
             SpellEffectKind::ChangeTargetOfSpellOrAbility => {
                 vec![TargetRole::StackObjectWithSingleTarget]
             }
-            SpellEffectKind::TargetPlayerGainsControl { player, permanents } => vec![
+            SpellEffectKind::PlayerGainsControl {
+                player: ControlRecipient::Target(player),
+                permanents,
+            } => vec![
                 TargetRole::Filtered(player),
                 TargetRole::Filtered(permanents),
             ],
+            SpellEffectKind::PlayerGainsControl {
+                player: ControlRecipient::AnotherPlayerOfYourChoice,
+                permanents,
+            } => vec![TargetRole::Filtered(permanents)],
             SpellEffectKind::ExilePermanentsOrGraveyardCards {
                 permanents,
                 graveyard,
@@ -7157,12 +7166,12 @@ impl SpellEffectKind {
             }) && !index.checked_sub(1).is_some_and(|previous| {
                 matches!(
                     effects[previous],
-                    SpellEffectKind::TargetPlayerGainsControl { .. }
+                    SpellEffectKind::PlayerGainsControl { .. }
                 )
             })
         }) {
             return Err(
-                "PermanentsGainedThisWay requires TargetPlayerGainsControl right before it".into(),
+                "PermanentsGainedThisWay requires PlayerGainsControl right before it".into(),
             );
         }
         // `TargetManaValue` reads the mana value of the spell's target, so the list must contain
@@ -9481,7 +9490,7 @@ impl SpellEffectKind {
             // players. A source subject is already constrained to a permanent ability above.
             SpellEffectKind::TapOrUntap { target }
             | SpellEffectKind::SkipNextUntap { target }
-            | SpellEffectKind::TargetPlayerGainsControl {
+            | SpellEffectKind::PlayerGainsControl {
                 permanents: target, ..
             }
             | SpellEffectKind::ExilePermanentsOrGraveyardCards {
@@ -9489,9 +9498,13 @@ impl SpellEffectKind {
             }
             | SpellEffectKind::ExchangeControl { targets: target }
             | SpellEffectKind::GainControl { target, .. } => {
-                if let SpellEffectKind::TargetPlayerGainsControl { player, .. } = self {
+                if let SpellEffectKind::PlayerGainsControl {
+                    player: ControlRecipient::Target(player),
+                    ..
+                } = self
+                {
                     if !player.is_player() {
-                        return Err("TargetPlayerGainsControl needs a player-only recipient".into());
+                        return Err("PlayerGainsControl needs a player-only recipient".into());
                     }
                 }
                 if let SpellEffectKind::ExilePermanentsOrGraveyardCards { graveyard, .. } = self {
@@ -11537,6 +11550,16 @@ pub enum CohortReturnController {
     /// "under an opponent's control" (Zuko, Conflicted): the ability's controller chooses one
     /// opponent as the cards return. The opponent isn't a target.
     OpponentOfYourChoice,
+}
+
+/// Who [`SpellEffectKind::PlayerGainsControl`] gives the permanents to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ControlRecipient {
+    /// "target opponent": the instruction's first target group.
+    Target(Box<ObjectFilter>),
+    /// "choose another player": the controller chooses as the instruction resolves (CR 608.2d).
+    /// The player isn't a target.
+    AnotherPlayerOfYourChoice,
 }
 
 /// Event-bound returns used by Enduring Curiosity (battlefield), Spine of Ish Sah and Rancor (hand).

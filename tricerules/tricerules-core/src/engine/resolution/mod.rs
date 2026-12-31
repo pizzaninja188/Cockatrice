@@ -76,7 +76,6 @@ mod boompile;
 mod chosen_tap_tests;
 #[cfg(test)]
 mod chosen_untap_tests;
-mod cohort_return;
 mod connive;
 mod damage;
 mod destruction;
@@ -102,6 +101,7 @@ mod mana_value_limit_tests;
 mod mass;
 mod memory_jar;
 mod misc;
+mod player_choice;
 mod stack_exit;
 #[cfg(test)]
 mod target_receipt_action_tests;

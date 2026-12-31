@@ -428,7 +428,7 @@ pub enum CountResultKind {
     /// The part of [`Self::ExcessDamage`] dealt to permanents that were creatures as the damage was
     /// dealt: "if excess damage was dealt to a creature this way" (Vikya, Scorching Stalwart).
     ExcessDamageToCreatures,
-    /// Permanents whose controller one `TargetPlayerGainsControl` changed.
+    /// Permanents whose controller one `PlayerGainsControl` changed.
     PermanentsGained,
     /// Cards one surveil put on top of the library (CR 701.25a): "for each card you put on top of
     /// your library" (Starving Revenant). Only how many is public, so the result holds no cards.

@@ -3681,6 +3681,11 @@ Primitives this family uses that other cards can share:
   don't fit "it becomes ..." (CR 611.2e).
 - `ExchangeControl(targets: ...)` with one group of exactly two targets exchanges control of them
   permanently, or does nothing if either is illegal or one player controls both (Shifting Grift).
+- `PlayerGainsControl(player: ..., permanents: ...)` gives your target permanents to another player
+  permanently. `player: Target((kind: OpponentPlayer))` is "target opponent gains control of ..."
+  and puts the player's target group first (Coveted Falcon). `player: AnotherPlayerOfYourChoice` is
+  "choose another player. That player gains control of ...": the player is chosen on resolution and
+  has no target group (Discerning Financier).
 - `ApplyPermanentModifier(modifier: SetColors([White]), ...)` replaces every color; `[]` makes the
   permanent colorless (Metamorphic Blast).
 - `CopyTargetSpellOrAbility(spell_filter: ...)` copies a targeted spell, activated ability or

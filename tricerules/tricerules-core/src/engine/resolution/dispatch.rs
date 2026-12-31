@@ -560,7 +560,9 @@ pub(super) fn execute_effect(
         }
         effect @ SpellEffectKind::GainControl { .. } => misc::gain_control(cx, effect)?,
         SpellEffectKind::ExchangeControl { .. } => misc::exchange_control(cx)?,
-        SpellEffectKind::TargetPlayerGainsControl { .. } => misc::target_player_gains_control(cx)?,
+        effect @ SpellEffectKind::PlayerGainsControl { .. } => {
+            misc::player_gains_control(cx, effect)?
+        }
         SpellEffectKind::GiveControlOfSourceToAttackingPlayer => {
             misc::give_control_of_source_to_attacking_player(cx)?
         }

@@ -204,7 +204,7 @@ pub enum CountExpression {
     /// Soulrager).
     UnlockedRoomDoorCount { controllers: RelativePlayerSet },
     /// "For each one they gained control of this way": the permanents the immediately preceding
-    /// `TargetPlayerGainsControl` in the same effect list gave its target player. A permanent that
+    /// `PlayerGainsControl` in the same effect list gave its player. A permanent that
     /// player already controlled, or didn't gain because another control effect won, isn't counted
     /// (Coveted Falcon).
     PermanentsGainedThisWay,

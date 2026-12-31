@@ -1,5 +1,7 @@
 use super::destruction::{attempt_destroy, DestroyLogStyle, DestroyOutcome, DestroySnapshot};
 use super::*;
+use crate::state::ChosenPlayerAction;
+use tricerules_card_model::primitives::{ControlRecipient, CountResultKind};
 use tricerules_card_model::PresentationPathComponent;
 
 /// CR 606.3 and 609.4: a resolution grants its controller one independently usable permission
@@ -698,63 +700,94 @@ pub(super) fn gain_control(
     Ok(EffectOutcome::Continue)
 }
 
-/// The target player gains control of each still-legal target permanent, all at once.
-pub(super) fn target_player_gains_control(
+/// The target or chosen player gains control of each still-legal target permanent, all at once.
+pub(super) fn player_gains_control(
     cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
 ) -> Result<EffectOutcome, EngineError> {
-    cx.effect_result.record_count(
-        tricerules_card_model::primitives::CountResultKind::PermanentsGained,
-        0,
-    );
-    let Some(recipient) = cx
-        .targets_by_role
-        .first()
-        .and_then(|targets| targets.first())
-        .copied()
-        .filter(|&player| cx.target_is_current_in_role(player, 0))
-        .map(|player| player as PlayerId)
-    else {
+    let SpellEffectKind::PlayerGainsControl { player, .. } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    cx.effect_result
+        .record_count(CountResultKind::PermanentsGained, 0);
+    let target_player = match player {
+        ControlRecipient::AnotherPlayerOfYourChoice => {
+            let permanents = cx
+                .current_battlefield_targets(0)
+                .into_iter()
+                .filter_map(|id| cx.engine.trigger_object_ref(id))
+                .collect();
+            let stack = cx.parked_stack();
+            let action = ChosenPlayerAction::GainControl(permanents);
+            return Ok(
+                match cx.engine.act_on_another_player(stack, action, cx.events)? {
+                    Some((_, results)) => {
+                        *cx.effect_result = results;
+                        EffectOutcome::Continue
+                    }
+                    None => EffectOutcome::Suspended,
+                },
+            );
+        }
+        ControlRecipient::Target(_) => cx
+            .targets_by_role
+            .first()
+            .and_then(|targets| targets.first())
+            .copied()
+            .filter(|&player| cx.target_is_current_in_role(player, 0)),
+    };
+    let Some(recipient) = target_player.map(|player| player as PlayerId) else {
         return Ok(EffectOutcome::Continue);
     };
-    let controlled_by_recipient = |engine: &GameEngine, id: ObjectId| {
-        engine
-            .characteristics(id)
-            .is_some_and(|characteristics| characteristics.controller == recipient)
-    };
-    let given = cx
-        .current_battlefield_targets(1)
-        .into_iter()
-        .filter(|&id| !controlled_by_recipient(cx.engine, id))
-        .collect::<Vec<_>>();
-    for &id in &given {
-        cx.engine.state.continuous_effects.push(ContinuousEffect {
-            trigger_grant_origin: None,
-            source_id: Some(cx.top.id),
-            affected: AffectedScope::Single(id),
-            kind: ContinuousEffectKind::Layer2Control {
-                controller: ControllerReference::Fixed(recipient),
-            },
-            condition: None,
-            duration: EffectDuration::Indefinite,
-            timestamp: cx.engine.state.command_index,
-        });
-    }
-    cx.engine.reindex_battlefield_control(cx.events)?;
-    let gained = given
-        .into_iter()
-        .filter(|&id| controlled_by_recipient(cx.engine, id))
-        .collect::<Vec<_>>();
-    for &id in &gained {
-        cx.events.push(ev_log(format!(
-            "P{recipient} gains control of {}.",
-            object_display_name(&cx.engine.state, cx.engine.registry, id)
-        )));
-    }
-    cx.effect_result.record_count(
-        tricerules_card_model::primitives::CountResultKind::PermanentsGained,
-        gained.len() as u32,
-    );
+    let permanents = cx.current_battlefield_targets(1);
+    let gained = cx
+        .engine
+        .give_control(cx.top.id, &permanents, recipient, cx.events)?;
+    cx.effect_result
+        .record_count(CountResultKind::PermanentsGained, gained);
     Ok(EffectOutcome::Continue)
+}
+
+impl GameEngine {
+    /// `recipient` gains control of `permanents` with no duration. Returns how many they gained.
+    pub(super) fn give_control(
+        &mut self,
+        source_id: ObjectId,
+        permanents: &[ObjectId],
+        recipient: PlayerId,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<u32, EngineError> {
+        let given = permanents
+            .iter()
+            .copied()
+            .filter(|&id| self.controller_of(id) != Some(recipient))
+            .collect::<Vec<_>>();
+        for &id in &given {
+            self.state.continuous_effects.push(ContinuousEffect {
+                trigger_grant_origin: None,
+                source_id: Some(source_id),
+                affected: AffectedScope::Single(id),
+                kind: ContinuousEffectKind::Layer2Control {
+                    controller: ControllerReference::Fixed(recipient),
+                },
+                condition: None,
+                duration: EffectDuration::Indefinite,
+                timestamp: self.state.command_index,
+            });
+        }
+        self.reindex_battlefield_control(events)?;
+        let mut gained = 0;
+        for id in given {
+            if self.controller_of(id) == Some(recipient) {
+                gained += 1;
+                events.push(ev_log(format!(
+                    "P{recipient} gains control of {}.",
+                    object_display_name(&self.state, self.registry, id)
+                )));
+            }
+        }
+        Ok(gained)
+    }
 }
 
 /// CR 701.12a-b: both permanents change control at once, or neither does.

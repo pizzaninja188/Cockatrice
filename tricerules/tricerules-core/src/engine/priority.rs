@@ -1500,7 +1500,7 @@ impl GameEngine {
         self.refresh_each_opponent_scry_departure(events)?;
         self.refresh_library_partition_departure(events)?;
         self.refresh_chosen_counter_addition_departure(events)?;
-        self.refresh_cohort_return_controller_departure(events)?;
+        self.refresh_player_choice_departure(events)?;
         self.refresh_proliferate_replacement_departure(events)?;
         self.refresh_proliferate_departure(events)?;
         self.refresh_counter_placement_departure(events)?;

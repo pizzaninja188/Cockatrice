@@ -27,8 +27,8 @@
     presentation: OracleLines([4]),
     trigger: WhenSelfTurnedFaceUp,
     effect: [
-      TargetPlayerGainsControl(
-        player: (kind: OpponentPlayer),
+      PlayerGainsControl(
+        player: Target((kind: OpponentPlayer)),
         permanents: (kind: AnyPermanent, controller: You),
       ),
       Draw(count: Count(PermanentsGainedThisWay)),

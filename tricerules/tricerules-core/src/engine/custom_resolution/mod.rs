@@ -1237,9 +1237,9 @@ impl GameEngine {
         }
         if matches!(
             pending.continuation,
-            ResolutionContinuation::CohortReturnController { .. }
+            ResolutionContinuation::PlayerChoice { .. }
         ) {
-            return self.finish_cohort_return_controller_choice(pending, answer, decision);
+            return self.finish_player_choice(pending, answer, decision);
         }
         if matches!(
             pending.continuation,
@@ -1660,8 +1660,8 @@ impl GameEngine {
             ResolutionContinuation::SearchLibrary { .. } => {
                 self.finish_library_search(pending, chosen)
             }
-            ResolutionContinuation::CohortReturnController { .. } => {
-                unreachable!("return-controller branch handled before object-choice validation")
+            ResolutionContinuation::PlayerChoice { .. } => {
+                unreachable!("player branch handled before object-choice validation")
             }
             ResolutionContinuation::SearchZoneScope { .. } => {
                 unreachable!("search-zone branch handled before object-choice validation")
