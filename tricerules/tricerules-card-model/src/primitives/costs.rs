@@ -739,7 +739,7 @@ pub enum CastCostOptionDef {
         filter: Box<ObjectFilter>,
     },
     /// CR 701.67: this cost joins the spell's total, and each generic mana of it may be paid by
-    /// tapping an untapped artifact or creature.
+    /// tapping an untapped artifact or creature. `{X}` announces the spell's X (Crashing Wave).
     Waterbend {
         option_id: ChoiceId,
         #[serde(default)]
@@ -790,6 +790,15 @@ pub enum CastCostOptionDef {
         #[serde(default)]
         presentation: ChoicePresentation,
         kind: ObjectCastCostKind,
+        filter: Box<ObjectFilter>,
+    },
+    /// "You may sacrifice any number of nonland permanents" (Rottenmouth Viper;
+    /// Torgaar, Famine Incarnate prints the same cost for creatures).
+    /// Choosing the option sacrifices at least one; declining the group sacrifices none.
+    SacrificeAnyNumber {
+        option_id: ChoiceId,
+        #[serde(default)]
+        presentation: ChoicePresentation,
         filter: Box<ObjectFilter>,
     },
     /// CR 702.174a: "As an additional cost to cast this spell, you may choose an opponent." The
@@ -871,6 +880,14 @@ impl CastCostGroupDef {
         {
             return Err("an X-announcing cast cost must be its group's only option".into());
         }
+        if self
+            .options
+            .iter()
+            .any(|option| matches!(option, CastCostOptionDef::SacrificeAnyNumber { .. }))
+            && (self.min != 0 || self.max != 1 || self.options.len() != 1)
+        {
+            return Err("sacrificing any number must be one optional cast-cost option".into());
+        }
         let mut option_ids = std::collections::HashSet::new();
         for option in &self.options {
             let option_id = option.option_id();
@@ -924,13 +941,14 @@ impl CastCostGroupDef {
                     }
                 }
                 CastCostOptionDef::ReturnPermanent { filter, .. }
-                | CastCostOptionDef::ExilePermanent { filter, .. } => {
+                | CastCostOptionDef::ExilePermanent { filter, .. }
+                | CastCostOptionDef::SacrificeAnyNumber { filter, .. } => {
                     filter.validate_target_constraints()?;
                     filter.reject_ability_target_constraints()?;
                 }
                 CastCostOptionDef::Waterbend { cost, .. } => {
-                    if cost.is_empty() || cost.has_x() {
-                        return Err("waterbend option requires a nonempty cost without {X}".into());
+                    if cost.is_empty() {
+                        return Err("waterbend option requires a nonempty cost".into());
                     }
                 }
                 CastCostOptionDef::PayLife { amount, .. } => {
@@ -1019,7 +1037,11 @@ impl CastCostOptionDef {
     /// Whether choosing this option announces the spell's X (CR 107.3a, 601.2b), for a spell whose
     /// mana cost has none.
     pub fn announces_x(&self) -> bool {
-        matches!(self, Self::PayXLife { .. } | Self::BlightX { .. })
+        match self {
+            Self::Waterbend { cost, .. } => cost.has_x(),
+            Self::PayXLife { .. } | Self::BlightX { .. } => true,
+            _ => false,
+        }
     }
 
     /// The most repetitions whose combined fee stays signed-representable. This is numeric
@@ -1043,6 +1065,7 @@ impl CastCostOptionDef {
             | Self::CollectEvidence { option_id, .. }
             | Self::ReturnPermanent { option_id, .. }
             | Self::ExilePermanent { option_id, .. }
+            | Self::SacrificeAnyNumber { option_id, .. }
             | Self::Waterbend { option_id, .. }
             | Self::PayXLife { option_id, .. }
             | Self::BlightX { option_id, .. }
@@ -1064,6 +1087,7 @@ impl CastCostOptionDef {
             | Self::CollectEvidence { presentation, .. }
             | Self::ReturnPermanent { presentation, .. }
             | Self::ExilePermanent { presentation, .. }
+            | Self::SacrificeAnyNumber { presentation, .. }
             | Self::Waterbend { presentation, .. }
             | Self::PayXLife { presentation, .. }
             | Self::BlightX { presentation, .. }
@@ -1086,6 +1110,7 @@ impl CastCostOptionDef {
             | Self::CollectEvidence { .. }
             | Self::ReturnPermanent { .. }
             | Self::ExilePermanent { .. }
+            | Self::SacrificeAnyNumber { .. }
             | Self::Waterbend { .. }
             | Self::PayXLife { .. }
             | Self::BlightX { .. }
@@ -1113,6 +1138,7 @@ impl CastCostOptionDef {
             },
             Self::ReturnPermanent { .. } => "Return a permanent to its owner's hand".into(),
             Self::ExilePermanent { .. } => "Exile a permanent".into(),
+            Self::SacrificeAnyNumber { .. } => "Sacrifice any number of permanents".into(),
             Self::Waterbend { cost, .. } => format!("Waterbend {cost}"),
             Self::PayXLife { .. } => "Pay X life".into(),
             Self::BlightX { .. } => "Blight X".into(),
@@ -1203,6 +1229,12 @@ pub enum SpellCostModifier {
         amount: u32,
         option: CastCostOptionRef,
     },
+    /// "This spell costs {1} less to cast for each permanent sacrificed this way" (Rottenmouth
+    /// Viper): the generic reduction repeats for each object that paid the option.
+    CastCostObjectGenericReduction {
+        amount_per_object: u32,
+        option: CastCostOptionRef,
+    },
     /// "This spell costs {W}{U} more to cast for each target beyond the first" (CR 601.2f;
     /// Officious Interrogation, Fireball with {1}). The increase is part of the total cost, so it
     /// applies to an alternative or free cast too and never changes the spell's mana value.
@@ -1280,7 +1312,11 @@ impl SpellCostModifier {
                 }
                 filter.validate()
             }
-            Self::CastCostGenericReduction { amount, option } => {
+            Self::CastCostGenericReduction { amount, option }
+            | Self::CastCostObjectGenericReduction {
+                amount_per_object: amount,
+                option,
+            } => {
                 if *amount == 0 {
                     return Err("cast-cost generic cost reduction must be nonzero".into());
                 }

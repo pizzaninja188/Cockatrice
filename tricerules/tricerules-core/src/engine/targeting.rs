@@ -3,7 +3,7 @@ use crate::state::CounterMoveEnd;
 use tricerules_card_model::primitives::{
     CastCostReceiptCondition, CompiledProgram, GraveyardFilter, GraveyardOwner,
     TargetGroupRelation, TargetObjectExclusion, TargetRelationKey, TargetRelationMode, TargetRole,
-    TargetSchema, TargetingDef,
+    TargetSchema, TargetingDef, XTargetCount,
 };
 use tricerules_card_model::{AbilityDefinitionId, CardFaceId, ModeId, ProgramOwnerId};
 
@@ -238,6 +238,8 @@ pub(super) struct TargetResolutionContext<'a> {
     pub(super) program: Option<&'a CompiledProgram>,
     /// `None` for an action without cast costs: every group keeps its authored shape.
     pub(super) chosen_costs: Option<ChosenCastCosts<'a>>,
+    /// The X that "X target" groups read; `None` until a spell's caster has announced it.
+    pub(super) announced_x: Option<u32>,
 }
 
 pub(super) fn face_program<'a>(
@@ -1821,7 +1823,7 @@ pub(super) fn validate_spell_targets(
     targets: &[rv1::TargetRef],
 ) -> Result<(), EngineError> {
     validate_spell_targets_with_program(
-        engine, caster, source, effects, targeting, targets, None, None,
+        engine, caster, source, effects, targeting, targets, None, None, 0,
     )
 }
 
@@ -1835,6 +1837,7 @@ pub(super) fn validate_spell_targets_with_program(
     targets: &[rv1::TargetRef],
     program: Option<&CompiledProgram>,
     chosen_costs: Option<ChosenCastCosts<'_>>,
+    chosen_x: u32,
 ) -> Result<(), EngineError> {
     validate_grouped_targets(
         engine,
@@ -1847,6 +1850,7 @@ pub(super) fn validate_spell_targets_with_program(
             trigger_context: TriggerContext::default(),
             program,
             chosen_costs,
+            announced_x: Some(chosen_x),
         },
     )
 }
@@ -2049,10 +2053,9 @@ fn validate_grouped_targets_at(
         target_context.program,
         target_context.chosen_costs,
     );
-    schema.settle_trigger_x(
-        target_context.targeting,
-        target_context.trigger_context.source_chosen_x.unwrap_or(0),
-    );
+    if let Some(x) = target_context.announced_x {
+        schema.settle_x(target_context.targeting, x);
+    }
     let allocation = counter_allocation_for_schema(target_context.effects, &schema);
     if only_group.is_none() {
         validate_counter_allocation(engine, targets, allocation.as_ref())?;
@@ -2610,6 +2613,7 @@ pub(super) fn compute_spell_targets_with_program(
             trigger_context: TriggerContext::default(),
             program,
             chosen_costs,
+            announced_x: None,
         },
         Some(TargetingCostAction::Spells),
         true,
@@ -2642,6 +2646,7 @@ pub(super) fn compute_ability_targets_with_program(
             trigger_context: TriggerContext::default(),
             program,
             chosen_costs: None,
+            announced_x: Some(0),
         },
         Some(TargetingCostAction::ActivatedAbilities),
         true,
@@ -2687,6 +2692,7 @@ pub(super) fn compute_ability_targets_with_context_and_program(
             trigger_context,
             program,
             chosen_costs: None,
+            announced_x: Some(trigger_context.source_chosen_x.unwrap_or(0)),
         },
         None,
         true,
@@ -2694,7 +2700,8 @@ pub(super) fn compute_ability_targets_with_context_and_program(
 }
 
 /// Retargeting a copy may retain an illegal original target. Offer each currently legal role
-/// independently; the completed target vector validates any relationships between them.
+/// independently; the completed target vector validates any relationships between them. A copy keeps
+/// the X announced for the original (CR 707.10).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn compute_copy_targets_with_context_and_program(
     engine: &GameEngine,
@@ -2705,6 +2712,7 @@ pub(super) fn compute_copy_targets_with_context_and_program(
     trigger_context: TriggerContext,
     program: Option<&CompiledProgram>,
     chosen_costs: Option<ChosenCastCosts<'_>>,
+    announced_x: u32,
 ) -> rv1::SpellTargets {
     compute_targets_with_context(
         engine,
@@ -2716,6 +2724,7 @@ pub(super) fn compute_copy_targets_with_context_and_program(
             trigger_context,
             program,
             chosen_costs,
+            announced_x: Some(announced_x),
         },
         None,
         false,
@@ -2761,10 +2770,9 @@ fn compute_targets_with_context(
         target_context.program,
         target_context.chosen_costs,
     );
-    schema.settle_trigger_x(
-        target_context.targeting,
-        target_context.trigger_context.source_chosen_x.unwrap_or(0),
-    );
+    if let Some(x) = target_context.announced_x {
+        schema.settle_x(target_context.targeting, x);
+    }
     let mut groups = schema
         .groups
         .iter()
@@ -2914,6 +2922,11 @@ fn compute_targets_with_context(
                 required_cast_cost: None,
                 x_target_choices,
                 mana_value_budget,
+                count_from_x: match group.count_from_x {
+                    None => rv1::TargetCountFromX::Unspecified,
+                    Some(XTargetCount::UpTo) => rv1::TargetCountFromX::UpTo,
+                    Some(XTargetCount::Exactly) => rv1::TargetCountFromX::Exactly,
+                } as i32,
             }
         })
         .collect::<Vec<_>>();
@@ -4434,7 +4447,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose any player".into(),
                     effect_indices: vec![0],
@@ -4448,7 +4461,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose a different opponent".into(),
                     effect_indices: vec![1],

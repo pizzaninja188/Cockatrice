@@ -376,8 +376,42 @@ pub(super) fn exile_cards_with_chosen_name(cx: &mut EffectCx<'_>, max: u32) -> E
     };
     let stack = cx.parked_stack();
     cx.engine
-        .begin_named_card_search(stack, player, max, cx.events);
+        .begin_named_card_search(stack, player, Some(max), cx.events);
     EffectOutcome::Suspended
+}
+
+/// "Search its owner's graveyard, hand, and library for any number of cards with that name", for
+/// the card the bound choice picked. What it was called doesn't depend on where it is now.
+pub(super) fn exile_owners_cards_with_same_name(
+    cx: &mut EffectCx<'_>,
+) -> Result<EffectOutcome, EngineError> {
+    let Some((owner, names)) = cx
+        .previous_effect_result
+        .card_entries()
+        .first()
+        .and_then(|card| cx.engine.state.objects.get(&card.object_id))
+        .and_then(|object| {
+            let definition = cx.engine.registry.get(&object.card_id)?;
+            let names = definition.names_outside_stack();
+            Some((
+                object.owner,
+                names.into_iter().map(str::to_owned).collect::<Vec<_>>(),
+            ))
+        })
+    else {
+        return Ok(EffectOutcome::Continue);
+    };
+    let stack = cx.parked_stack();
+    match cx
+        .engine
+        .begin_same_name_search(stack, owner, names, cx.events)?
+    {
+        Some(outcomes) => {
+            cx.effect_result.set(outcomes);
+            Ok(EffectOutcome::Continue)
+        }
+        None => Ok(EffectOutcome::Suspended),
+    }
 }
 
 pub(super) fn target_player_draws(
@@ -3164,13 +3198,19 @@ pub(super) fn choose_card(
     let mut candidate_refs = Vec::new();
     let mut seen = HashSet::new();
     match source {
-        ChooseCardSource::WholeCurrentGraveyard | ChooseCardSource::EveryGraveyard => {
+        ChooseCardSource::WholeCurrentGraveyard
+        | ChooseCardSource::EveryGraveyard
+        | ChooseCardSource::OpponentGraveyards => {
             let graveyard_cards = cx
                 .engine
                 .state
                 .players
                 .iter()
-                .filter(|player| source == ChooseCardSource::EveryGraveyard || player.id == chooser)
+                .filter(|player| match source {
+                    ChooseCardSource::WholeCurrentGraveyard => player.id == chooser,
+                    ChooseCardSource::OpponentGraveyards => player.id != chooser,
+                    _ => true,
+                })
                 .flat_map(|player| player.graveyard.iter().copied())
                 .collect::<Vec<_>>();
             for oid in graveyard_cards {

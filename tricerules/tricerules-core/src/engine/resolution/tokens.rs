@@ -74,6 +74,46 @@ pub(super) fn create_token_copies(
                     returned,
                 )
             }),
+        TokenCopySource::ExiledCards => {
+            let snapshots = cx.exiled_card_copy_snapshots();
+            let mut entries = Vec::new();
+            let mut logs = Vec::new();
+            for mut snapshot in snapshots {
+                if let Some(exception) = copy_exception.as_ref() {
+                    copying::apply_token_copy_exception(&mut snapshot, exception)?;
+                }
+                let (members, messages) = cx.engine.prepare_token_entries(
+                    TokenCreationRequest::copies_of(
+                        &snapshot,
+                        count,
+                        recipients.clone(),
+                        cx.spell_label,
+                    ),
+                    false,
+                )?;
+                entries.extend(members);
+                logs.extend(messages);
+            }
+            let minted_ids = entries
+                .iter()
+                .map(|entry| entry.event.object_id)
+                .collect::<Vec<_>>();
+            if cx.engine.begin_token_entry_batch_with_stack(
+                parked_stack,
+                entries,
+                logs,
+                TokenEntryBatchOptions {
+                    delayed_sacrifice: sacrifice_timing,
+                    ..Default::default()
+                },
+                cx.events,
+            )? {
+                return Ok(EffectOutcome::Suspended);
+            }
+            cx.effect_result
+                .set(token_batch(cx.engine.token_entry_object_refs(&minted_ids)));
+            return Ok(EffectOutcome::Continue);
+        }
         TokenCopySource::Chosen(_) => {
             // A targeted recipient is the effect's first target role.
             let copied_role = usize::from(matches!(who, PlayerRecipient::TargetedPlayer { .. }));
@@ -118,6 +158,25 @@ pub(super) fn create_token_copies(
         cx.effect_result.set(token_batch(produced_objects));
     }
     Ok(EffectOutcome::Continue)
+}
+
+impl EffectCx<'_> {
+    /// The printed values of each card the bound instruction exiled that is still in exile.
+    fn exiled_card_copy_snapshots(&self) -> Vec<TokenCopySnapshot> {
+        self.previous_effect_result
+            .card_entries()
+            .iter()
+            .filter(|card| card.action == CardResultAction::Exile)
+            .filter_map(|card| {
+                let object = self.engine.state.objects.get(&card.object_id)?;
+                let current = object.zone == Zone::Exile
+                    && self.engine.zone_generation(card.object_id) == card.zone_change_generation;
+                current.then(|| {
+                    copying::printed_card_copy_snapshot(self.engine.registry, &object.card_id)
+                })?
+            })
+            .collect()
+    }
 }
 
 pub(super) fn populate(cx: &mut EffectCx<'_>) -> Result<EffectOutcome, EngineError> {

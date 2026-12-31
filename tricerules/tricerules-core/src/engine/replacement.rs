@@ -3984,6 +3984,12 @@ impl GameEngine {
                         EventObserverMatcher::AtBeginningOfNextEndStep,
                         TriggerCondition::AtBeginningOfNextEndStep,
                     ),
+                    DelayedTokenSacrificeTiming::ControllerNextEndStep => (
+                        EventObserverMatcher::AtBeginningOfControllerNextEndStep {
+                            controller: item.controller,
+                        },
+                        TriggerCondition::AtBeginningOfControllerNextEndStep,
+                    ),
                     DelayedTokenSacrificeTiming::ControllerNextTurnEndStep => (
                         EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {
                             controller: item.controller,

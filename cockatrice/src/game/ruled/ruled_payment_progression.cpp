@@ -1181,17 +1181,13 @@ void RuledPaymentUi::selectPendingRuledCastCostOption(int optionIndex)
             !actions->pendingRuledSpellCast.modeLinkedCastCosts.contains(coordinate)) {
             if (option == group.options.cend())
                 return;
+            // The option's mana depends on X, so take it off before X is forgotten.
+            const auto additional = RuledPendingCast::castCostOptionMana(*option, selected->repetitions,
+                                                                         actions->pendingRuledSpellCast.xValue);
+            for (auto it = additional.constBegin(); it != additional.constEnd(); ++it)
+                actions->pendingRuledSpellCast.remainingCost[it.key()] -= it.value();
             if (option->maximumX)
                 actions->pendingRuledSpellCast.xValue = 0;
-            if (ruledCastCostAddsMana(option->kind)) {
-                const auto additional =
-                    selected->repetitions
-                        ? RuledPendingCast::repeatedCastCostFee(*option, *selected->repetitions)
-                              .value_or(QMap<QChar, int>{})
-                        : RuledPendingCast::parseSimpleManaCost(option->additionalManaCost);
-                for (auto it = additional.constBegin(); it != additional.constEnd(); ++it)
-                    actions->pendingRuledSpellCast.remainingCost[it.key()] -= it.value();
-            }
             actions->pendingRuledSpellCast.castCostGenericReduction -= selected->genericCostReduction;
             actions->pendingRuledSpellCast.castCostSelections.erase(selected);
             emit actions->ruledSpellCastPendingChanged(true);

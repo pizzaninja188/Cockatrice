@@ -1,11 +1,13 @@
 //! "Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards
 //! with that name and exile them. Then that player shuffles." (The Rise of Sozin). The name is
-//! chosen as this resolves, so nobody can respond to it, and it is public.
+//! chosen as this resolves, so nobody can respond to it, and it is public. "Search its owner's
+//! graveyard, hand, and library for any number of cards with that name" (Deadly Cover-Up) skips the
+//! choice and makes the same search for the names of a card an earlier instruction picked.
 use super::events::{ev_log, finish_with_events, object_display_name};
 use super::*;
 use crate::state::{
     NamedCardSearchStage, PendingNamedCardSearch, PendingResolution, PendingResolutionPresentation,
-    ResolutionContinuation,
+    PlayerOutcome, ProgramValue, ResolutionContinuation,
 };
 
 impl GameEngine {
@@ -25,7 +27,7 @@ impl GameEngine {
         &mut self,
         stack: ParkedStackResolution,
         searched_player: PlayerId,
-        max: u32,
+        max: Option<u32>,
         events: &mut Vec<rv1::RuledEvent>,
     ) {
         let player = stack.item.controller;
@@ -68,6 +70,34 @@ impl GameEngine {
         ));
     }
 
+    /// Look through `searched_player`'s zones for cards with any of `names`. Returns the completed
+    /// result, or `None` while the search is waiting for an answer.
+    pub(super) fn begin_same_name_search(
+        &mut self,
+        stack: ParkedStackResolution,
+        searched_player: PlayerId,
+        names: Vec<String>,
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<Option<ProgramValue>, EngineError> {
+        let live = self
+            .state
+            .player_idx(searched_player)
+            .is_some_and(|index| !self.state.players[index].has_lost);
+        if !live {
+            return Ok(Some(ProgramValue::PlayerOutcomes(Vec::new())));
+        }
+        let search = PendingNamedCardSearch {
+            searched_player,
+            max: None,
+            stage: NamedCardSearchStage::ChoosingName,
+        };
+        if self.offer_named_card_search(&stack, &search, &names, events) {
+            return Ok(None);
+        }
+        self.carry_out_named_card_search(stack.item.controller, searched_player, &[], events)
+            .map(Some)
+    }
+
     /// Accept the chosen name and look through the searched player's zones for it.
     pub(super) fn finish_card_name_choice(
         &mut self,
@@ -97,7 +127,7 @@ impl GameEngine {
             pending.deciding_player
         ))];
         self.state.pending_resolution = None;
-        if self.offer_named_card_search(&stack, &search, name, &mut events) {
+        if self.offer_named_card_search(&stack, &search, &[name], &mut events) {
             return Ok(finish_with_events(self, events));
         }
         self.complete_named_card_search(stack, &search, &[], events)
@@ -109,7 +139,7 @@ impl GameEngine {
         &mut self,
         stack: &ParkedStackResolution,
         search: &PendingNamedCardSearch,
-        name: String,
+        names: &[String],
         events: &mut Vec<rv1::RuledEvent>,
     ) -> bool {
         let Some(index) = self.state.player_idx(search.searched_player) else {
@@ -150,7 +180,9 @@ impl GameEngine {
             .iter()
             .map(|(oid, _)| {
                 definition_of(oid).is_some_and(|definition| {
-                    definition.names_outside_stack().contains(&name.as_str())
+                    names
+                        .iter()
+                        .any(|name| definition.names_outside_stack().contains(&name.as_str()))
                 })
             })
             .collect::<Vec<_>>();
@@ -163,10 +195,15 @@ impl GameEngine {
             .collect();
         let player = stack.item.controller;
         // Everyone sees the bounds, so they must not depend on what the hidden zones hold.
-        let max = search.max;
+        let max = search.max.unwrap_or(candidates.len() as u32);
+        let quantity = match search.max {
+            Some(max) => format!("up to {max} card(s)"),
+            None => "any number of cards".to_owned(),
+        };
         let prompt = format!(
-            "P{player}: search P{}'s graveyard, hand, and library for up to {max} card(s) named {name}.",
-            search.searched_player
+            "P{player}: search P{}'s graveyard, hand, and library for {quantity} named {}.",
+            search.searched_player,
+            names.join(" or ")
         );
         events.push(rv1::RuledEvent {
             ev: Some(rv1::ruled_event::Ev::ResolutionChoiceRequired(
@@ -208,7 +245,7 @@ impl GameEngine {
             ResolutionContinuation::NamedCardSearch {
                 stack: stack.clone(),
                 search: PendingNamedCardSearch {
-                    stage: NamedCardSearchStage::Searching { name, matching },
+                    stage: NamedCardSearchStage::Searching { matching },
                     ..search.clone()
                 },
             },
@@ -225,11 +262,11 @@ impl GameEngine {
         else {
             unreachable!("the caller matched this continuation")
         };
-        let NamedCardSearchStage::Searching { matching, .. } = &search.stage else {
+        let NamedCardSearchStage::Searching { matching } = &search.stage else {
             self.state.pending_resolution = Some(pending);
             return Err(EngineError::Illegal("choose a card name first"));
         };
-        let legal = chosen.len() <= search.max as usize
+        let legal = chosen.len() <= search.max.map_or(usize::MAX, |max| max as usize)
             && chosen.iter().collect::<HashSet<_>>().len() == chosen.len()
             && chosen
                 .iter()
@@ -252,8 +289,29 @@ impl GameEngine {
         chosen: &[ObjectId],
         mut events: Vec<rv1::RuledEvent>,
     ) -> Result<RuledEventBatch, EngineError> {
-        let searcher = stack.item.controller;
-        let searched = search.searched_player;
+        let outcomes = self.carry_out_named_card_search(
+            stack.item.controller,
+            search.searched_player,
+            chosen,
+            &mut events,
+        )?;
+        self.resume_parked_stack_with_completion(
+            stack,
+            OperationResults::from_value(outcomes),
+            events,
+        )
+    }
+
+    /// Exile the chosen cards and shuffle. The result has one entry for the searched player per
+    /// card exiled from their hand.
+    fn carry_out_named_card_search(
+        &mut self,
+        searcher: PlayerId,
+        searched: PlayerId,
+        chosen: &[ObjectId],
+        events: &mut Vec<rv1::RuledEvent>,
+    ) -> Result<ProgramValue, EngineError> {
+        let mut outcomes = Vec::new();
         if chosen.is_empty() {
             events.push(ev_log(format!("P{searcher} exiles no card.")));
         } else {
@@ -263,6 +321,14 @@ impl GameEngine {
                 .collect::<Vec<_>>();
             let mut observed = Vec::new();
             for receipt in self.commit_observed_zone_move_batch(&moves, &mut observed)? {
+                if receipt.origin == Zone::Hand && receipt.destination == Zone::Exile {
+                    outcomes.push(PlayerOutcome {
+                        player: searched,
+                        acted: true,
+                        able: true,
+                        discarded: Vec::new(),
+                    });
+                }
                 events.push(ev_log(format!(
                     "P{searcher} exiles {} from P{searched}'s {}.",
                     object_display_name(&self.state, self.registry, receipt.object_id),
@@ -288,9 +354,9 @@ impl GameEngine {
                 searcher,
                 library_owner: searched,
             }],
-            &mut events,
+            events,
         );
-        self.resume_parked_stack(stack, events)
+        Ok(ProgramValue::PlayerOutcomes(outcomes))
     }
 
     /// The searched player's cards leave the game with them, so nothing is left to search.
@@ -315,7 +381,11 @@ impl GameEngine {
         }
         let stack = stack.clone();
         self.state.pending_resolution = None;
-        let resumed = self.resume_parked_stack(stack, std::mem::take(events))?;
+        let resumed = self.resume_parked_stack_with_completion(
+            stack,
+            OperationResults::from_value(ProgramValue::PlayerOutcomes(Vec::new())),
+            std::mem::take(events),
+        )?;
         events.extend(resumed.events);
         Ok(())
     }

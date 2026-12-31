@@ -185,6 +185,7 @@ impl GameEngine {
                     trigger_context: TriggerContext::default(),
                     program,
                     chosen_costs: None,
+                    announced_x: Some(0),
                 },
             )?;
             command.targets.clone()

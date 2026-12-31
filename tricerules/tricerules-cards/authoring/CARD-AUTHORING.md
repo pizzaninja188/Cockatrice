@@ -1460,6 +1460,11 @@ permanent entry; runtime checks the captured reference and its matching current 
 snapshot before instruction zero and each program-unit resume. Non-entry triggers and activated
 ability owners do not supply this input.
 
+`CreateTokenCopies(source: ExiledCards)` copies every card in the exile receipt of a spell Program's
+targeted `MoveGraveyardCards(destination: Exile)`, creating all tokens at once.
+`sacrifice_timing: Some(ControllerNextEndStep)` is "at the beginning of your next end step, sacrifice
+those tokens"; only your own end step counts, including this turn's (Foggy Swamp Visions).
+
 `CreateTokenCopies(source: LinkedExile(...))` is available to top-level ability Programs. The
 compiler requires ability context and a top-level ability owner; registry validation resolves the
 named producer ability and link to exactly one same-face `Exile` producer and its matching linked
@@ -1860,7 +1865,18 @@ it connive", Baron Strucker) subjects are accepted;
 cards still need that observer. The reviewed owners are the twelve issue #303 cards in
 `tests/issue_303_connive.rs`.
 
+`rounds: Some(amount)` repeats a one-permanent `optional: true, or_discard: true` choice that many
+times (Rottenmouth Viper's "for each blight counter on it, each opponent loses 4 life unless that
+player sacrifices a nonland permanent of their choice or discards a card"). Each player makes every
+choice in turn order, never offering one object twice, and then everything happens at once. The second
+bound result holds one outcome per player per round, so a following
+`LoseLife(amount: Fixed(4), who: ProgramInputPlayers(DidNot))` applies once for each declined round.
+
 ### Distributing and doubling counters
+
+"Distribute N counters among any number of [creatures]", without "target", is the Program or spell
+effect `DistributeCountersAmong(counter: .., count: N, filter: ..)`. The controller divides them as it
+resolves among the permanents that match then (Crashing Wave).
 
 "Distribute N counters among one, two, or ... target creatures" is `DistributeCounters(counter: ...,
 count: N, subject: Chosen((kind: Creature)))`. The player divides the counters while choosing
@@ -2219,6 +2235,11 @@ a Saga whose final chapter is on the stack (CR 714.4). A single-faced copy stays
   name. Search target opponent's graveyard, hand, and library for up to four cards with that name and
   exile them. Then that player shuffles" (The Rise of Sozin). The engine accepts the name of any face
   of a nontoken card it knows.
+- "Exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for
+  any number of cards with that name and exile them. That player shuffles, then draws a card for each
+  card exiled from their hand this way" is `ChooseCard(source: OpponentGraveyards, destination: Exile,
+  ..)`, whose result is the input of `ExileOwnersCardsWithSameName`. That binds one outcome for each
+  card exiled from the hand, for `Draw(who: ProgramInputPlayers(Did), count: 1)` (Deadly Cover-Up).
 
 ### Transforming into a face
 
@@ -2255,7 +2276,7 @@ card from the top of the library or from exile also offers the face-down cast; p
 graveyard and command zone do not yet.
 
 - `{X}` in a disguise cost is announced with the special action. A `WhenSelfTurnedFaceUp` target
-  group with `min: 0, max_is_x: true` is "up to X target ..." (Aurelia's Vindicator).
+  group with `min: 0, count_from_x: Some(UpTo)` is "up to X target ..." (Aurelia's Vindicator).
 - `disguise_cost_reduction: Some(amount)` is "this cost is reduced by {1} for each ..." and lowers
   only the generic mana (Fugitive Codebreaker).
 - `ObjectFilter.has_disguise: true` is "with disguise". A face-down permanent, or one that lost its
@@ -3566,7 +3587,10 @@ modal_spell: (
 
 Object-paid cast costs use the same group/option identity. `TapPermanents` accepts a
 generation-bound cohort and may impose an aggregate current-power minimum; `SacrificePermanent`
-accepts exactly one matching permanent. The semantic `kind` is recorded on the committed cast-cost
+accepts exactly one matching permanent, and `SacrificeAnyNumber(option_id: .., filter: ..)` accepts one
+or more ("you may sacrifice any number of ..."; sacrificing none is declining the optional group).
+`cost_modifiers: [CastCostObjectGenericReduction(amount_per_object: 1, option: (..))]` is "costs {1}
+less to cast for each permanent sacrificed this way" (Rottenmouth Viper). The semantic `kind` is recorded on the committed cast-cost
 receipt so triggers can distinguish Teamwork, Kicker, and ordinary additional payments without
 matching labels. Copies retain the announced receipt but never pay the object cost or emit its tap
 or sacrifice actions again.
@@ -3634,6 +3658,17 @@ all_modes_cast_cost: Some((group_id: "teamwork", option_id: "teamwork_4")),
 
 The two shapes are alternatives, so the unpaid one need not be narrower. The engine applies the
 same shape when it checks targets again on resolution and when a copy chooses new targets.
+
+### X announced by a cast cost, and targets counted by X
+
+`Waterbend(option_id: "waterbend", presentation: .., cost: "{X}")` announces the spell's X although its
+mana cost has none (CR 107.3a), like `PayLife` and `Blight` with X. `count_from_x` on a target group of
+a spell, or of a triggered ability that captures X, then sets how many targets it takes:
+
+- `min: 0, max: N, count_from_x: Some(UpTo)` is "up to X target ..." and never more than `max`
+  (Crashing Wave, Aurelia's Vindicator).
+- `min: 0, max: N, count_from_x: Some(Exactly)` is "X target ..." (Foggy Swamp Visions). With X = 0 the
+  spell has no targets.
 
 Bargain (CR 702.166) is one optional `SacrificePermanent` option with `kind: Bargain`. Besides
 `ConditionalCastCost` and `CastCost` amounts, its text can use:

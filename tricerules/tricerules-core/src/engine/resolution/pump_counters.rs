@@ -124,6 +124,39 @@ pub(super) fn poison_target_up_to_nine(
     }
 }
 
+/// "Distribute N counters among any number of ..." with the division made now (CR 608.2d).
+pub(super) fn distribute_counters_among(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::DistributeCountersAmong {
+        counter,
+        count,
+        filter,
+    } = effect
+    else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let mut distribution = crate::state::PendingCounterDistribution {
+        counter,
+        count,
+        filter,
+        candidate_generations: Vec::new(),
+        assigned: Vec::new(),
+    };
+    // Dividing among any number of permanents is always a choice while there is one to choose.
+    if cx
+        .engine
+        .advance_counter_distribution(cx.top, &mut distribution)
+    {
+        let stack = cx.parked_stack();
+        cx.engine
+            .park_counter_distribution(stack, distribution, cx.events);
+        return Ok(EffectOutcome::Suspended);
+    }
+    Ok(EffectOutcome::Continue)
+}
+
 fn resolve_counter_placements(
     cx: &mut EffectCx<'_>,
     placements: Vec<super::super::replacement::ProposedCounterPlacement>,

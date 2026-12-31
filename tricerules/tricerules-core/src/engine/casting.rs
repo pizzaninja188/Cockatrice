@@ -195,11 +195,25 @@ fn announced_cast_cost_generic_reduction(
         .filter_map(|selection| {
             let group = groups.get(selection.group_index as usize)?;
             let option = group.options.get(selection.option_index as usize)?;
-            Some(GameEngine::cast_cost_option_generic_reduction(
-                modifiers,
-                &group.group_id,
-                option.option_id(),
-            ))
+            let objects = selection
+                .battlefield_objects
+                .as_ref()
+                .map_or(0, |selected| selected.objects.len() as u32);
+            Some(
+                GameEngine::cast_cost_option_generic_reduction(
+                    modifiers,
+                    &group.group_id,
+                    option.option_id(),
+                )
+                .saturating_add(
+                    GameEngine::cast_cost_option_object_reduction(
+                        modifiers,
+                        &group.group_id,
+                        option.option_id(),
+                    )
+                    .saturating_mul(objects),
+                ),
+            )
         })
         .fold(0, u32::saturating_add)
 }
@@ -2001,6 +2015,7 @@ impl GameEngine {
                     &selection.targets,
                     face_mode_program(self, &card_id, &face.face_id, &mode.mode_id),
                     Some(&chosen_costs),
+                    chosen_x,
                 )?;
                 validate_damage_division(
                     self,
@@ -2038,6 +2053,7 @@ impl GameEngine {
                 targets,
                 face_program(self, &card_id, &face.face_id),
                 Some(&chosen_costs),
+                chosen_x,
             )?;
             validate_damage_division(
                 self,
@@ -2995,6 +3011,7 @@ impl GameEngine {
                     trigger_context: TriggerContext::default(),
                     program: None,
                     chosen_costs: None,
+                    announced_x: Some(0),
                 },
             )?;
             validate_x_target_mana_value(
@@ -3277,6 +3294,7 @@ impl GameEngine {
                     trigger_context: TriggerContext::default(),
                     program,
                     chosen_costs: None,
+                    announced_x: Some(0),
                 },
             )?;
             validate_x_target_mana_value(

@@ -11272,6 +11272,70 @@ TEST_F(RuledClientTest, ChosenCastCostOptionReducesTheCostAndAddsItsTargetGroup)
     }
 }
 
+// "Costs {1} less to cast for each permanent sacrificed this way" (Rottenmouth Viper).
+TEST_F(RuledClientTest, EachObjectPayingACastCostOptionReducesTheCost)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    auto *cast = addHandAction(actions, ruled::v1::HAND_ACTION_CAST_SPELL, 4, "Test Spell", 0, true, "{5}{B}");
+    auto *costGroup = cast->mutable_cost_choices()->add_cast_cost_groups();
+    costGroup->set_max(1);
+    auto *option = costGroup->add_options();
+    option->set_kind(ruled::v1::CAST_COST_OPTION_KIND_SACRIFICE_PERMANENT);
+    option->set_selectable(true);
+    option->set_generic_cost_reduction_per_object(1);
+    apply(batch);
+
+    PendingRuledSpellCast spell;
+    spell.castCostGroups = state->spellCostData(4, 0).castCostGroups;
+    EXPECT_EQ(ruledChosenCastCostGenericReduction(spell), 0);
+    RuledPendingCastCostSelection selection;
+    selection.groupIndex = 0;
+    selection.optionIndex = 0;
+    selection.selectedObjectIds = {20, 30, 40};
+    spell.castCostSelections.append(selection);
+    EXPECT_EQ(ruledChosenCastCostGenericReduction(spell), 3);
+}
+
+// The announced X sets how many targets a group takes: "up to X" (Crashing Wave) keeps the published
+// maximum as a ceiling, "X target ..." (Foggy Swamp Visions) needs exactly X, and X = 0 has no targets.
+TEST_F(RuledClientTest, AnnouncedXSetsTheTargetRange)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const quint32 slot : {4u, 5u}) {
+        auto *group = (*actions.mutable_valid_targets_by_hand_slot())[slot << 8].add_groups();
+        group->set_min(0);
+        group->set_max(3);
+        group->set_count_from_x(slot == 4 ? ruled::v1::TARGET_COUNT_FROM_X_UP_TO
+                                          : ruled::v1::TARGET_COUNT_FROM_X_EXACTLY);
+        for (const quint32 oid : {20u, 30u, 40u}) {
+            group->add_valid_permanent_ids(oid);
+        }
+    }
+    apply(batch);
+
+    const auto range = [&](int slot, int x) {
+        RuledPendingCast pending;
+        auto &spell = pending.beginSpell();
+        spell.handIndex = slot;
+        spell.faceIndex = 0;
+        spell.source = RuledCastSource::Hand;
+        spell.xValue = x;
+        spell.waitingForTarget = true;
+        spell.activeTargetGroupPosition = 0;
+        const bool targeting = pending.enterActiveTargetGroup(*state);
+        EXPECT_EQ(targeting, x > 0);
+        EXPECT_EQ(spell.waitingForTarget, x > 0);
+        return targeting ? QPair<int, int>(spell.minTargets, spell.maxTargets) : QPair<int, int>(0, 0);
+    };
+    EXPECT_EQ(range(4, 0), (QPair<int, int>(0, 0)));
+    EXPECT_EQ(range(4, 2), (QPair<int, int>(0, 2)));
+    EXPECT_EQ(range(4, 9), (QPair<int, int>(0, 3)));
+    EXPECT_EQ(range(5, 0), (QPair<int, int>(0, 0)));
+    EXPECT_EQ(range(5, 2), (QPair<int, int>(2, 2)));
+}
+
 // Choosing an option can raise the number of targets (Wear Down) or swap which targets are legal
 // (Into the Flood Maw: an animated land only while the gift isn't promised).
 TEST_F(RuledClientTest, ChosenCastCostOptionChangesTheTargetRangeAndCandidates)
@@ -17941,6 +18005,34 @@ TEST(RuledPendingCastTest, CastCostXIsBoundedAndAsksForItsObjectOnlyWhenPositive
     EXPECT_FALSE(unblighted.waitingForCastCostObject);
     ASSERT_EQ(unblighted.castCostSelections.size(), 1);
     EXPECT_EQ(unblighted.castCostSelections.first().objectKind, RuledPendingCastCostSelection::ObjectKind::None);
+}
+
+// Waterbend {X}: the chosen X joins the mana cost, and declining takes the same mana off again.
+TEST(RuledPendingCastTest, WaterbendXAddsAndRemovesItsManaWithX)
+{
+    RuledCastCostOption option;
+    option.optionIndex = 0;
+    option.kind = RuledCastCostOptionKind::Waterbend;
+    option.additionalManaCost = QStringLiteral("{X}");
+    option.selectable = true;
+    option.maximumX = 99;
+    for (const int x : {0, 1, 4}) {
+        RuledPendingCast pending;
+        auto &spell = beginSpellWithSoleCastCost(pending, option);
+        spell.castCostGroups.first().min = 0;
+        spell.remainingCost = {{'X', 2}, {'U', 2}};
+        const auto prompt = spell;
+        ASSERT_TRUE(pending.stageCastCostX(prompt, 0, x));
+        EXPECT_EQ(spell.xValue, x);
+        EXPECT_FALSE(spell.waitingForCastCostObject);
+        EXPECT_EQ(spell.remainingCost.value('X'), 2 + x);
+        EXPECT_EQ(spell.remainingCost.value('U'), 2);
+        ASSERT_EQ(spell.castCostSelections.size(), 1);
+
+        ASSERT_TRUE(pending.declineCastCostGroup());
+        EXPECT_EQ(spell.xValue, 0);
+        EXPECT_EQ(spell.remainingCost.value('X'), 2);
+    }
 }
 
 // Collect evidence spends graveyard cards by total mana value; Urgent Necropsy's total depends on

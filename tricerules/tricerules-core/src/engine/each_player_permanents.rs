@@ -12,7 +12,7 @@ use tricerules_card_model::primitives::ObjectFilter;
 impl GameEngine {
     /// Permanents the current player may choose now. The filter reads "you" as the resolving
     /// object's controller, whoever is choosing.
-    fn each_player_permanent_candidates(
+    pub(super) fn each_player_permanent_candidates(
         &self,
         item: &StackItem,
         filter: &ObjectFilter,

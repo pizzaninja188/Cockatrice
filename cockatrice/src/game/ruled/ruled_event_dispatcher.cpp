@@ -333,6 +333,16 @@ RuledClientState::SpellTargetData parseSpellTargets(const ruled::v1::SpellTarget
                                                               static_cast<int>(required.min()),
                                                               static_cast<int>(required.max())};
         }
+        switch (group.count_from_x()) {
+            case ruled::v1::TARGET_COUNT_FROM_X_UP_TO:
+                parsed.countFromX = RuledTargetCountFromX::UpTo;
+                break;
+            case ruled::v1::TARGET_COUNT_FROM_X_EXACTLY:
+                parsed.countFromX = RuledTargetCountFromX::Exactly;
+                break;
+            default:
+                break;
+        }
         parsed.hasXTargetChoices = group.has_x_target_choices();
         if (parsed.hasXTargetChoices) {
             for (const auto &choice : group.x_target_choices().choices()) {
@@ -640,6 +650,7 @@ RuledCostData parseCostData(const ruled::v1::LegalCostChoices &src,
                     break;
             }
             parsedOption.genericCostReduction = static_cast<int>(option.generic_cost_reduction());
+            parsedOption.genericCostReductionPerObject = static_cast<int>(option.generic_cost_reduction_per_object());
             parsedOption.additionalManaCost = QString::fromStdString(option.additional_mana_cost());
             if (option.has_maximum_repetitions())
                 parsedOption.maximumRepetitions = option.maximum_repetitions();

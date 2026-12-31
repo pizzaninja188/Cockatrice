@@ -177,7 +177,9 @@ bool supportedSchema()
         // Retrace (CR 702.81) and printed alternative costs (CR 118.9) add CAST_METHOD_RETRACE and
         // CAST_METHOD_ALTERNATIVE_COST, enum values only. Their hand-card costs reuse the private hand
         // slots of LegalCostChoices, so they add no object or player identity.
-        const QByteArray expected("9d1210c1fe313441eeb702720bf50ba0479cd56ac0ccc92b2e646dd6176247b2");
+        // Announced X adds LegalTargetGroup.count_from_x, an enum, and sacrificing any number adds
+        // LegalCastCostOption.generic_cost_reduction_per_object, a mana amount. Both are per-player.
+        const QByteArray expected("3e8afb453b83972d12509e35b0b23d8a10e4c67073c450f0b82895e9b4da663c");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

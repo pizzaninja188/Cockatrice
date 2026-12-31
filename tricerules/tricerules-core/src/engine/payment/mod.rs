@@ -1063,6 +1063,26 @@ impl GameEngine {
             .fold(0, u32::saturating_add)
     }
 
+    /// Reduction each object that pays this option gives its own spell.
+    pub(super) fn cast_cost_option_object_reduction(
+        modifiers: &[SpellCostModifier],
+        group_id: &tricerules_card_model::ChoiceId,
+        option_id: &tricerules_card_model::ChoiceId,
+    ) -> u32 {
+        modifiers
+            .iter()
+            .filter_map(|modifier| match modifier {
+                SpellCostModifier::CastCostObjectGenericReduction {
+                    amount_per_object,
+                    option,
+                } if option.group_id == *group_id && option.option_id == *option_id => {
+                    Some(*amount_per_object)
+                }
+                _ => None,
+            })
+            .fold(0, u32::saturating_add)
+    }
+
     /// CR 601.2f: what the spell's own text and static abilities take off its cost before any
     /// target or cast-cost option is announced.
     pub(super) fn spell_cost_reduction(
@@ -1108,6 +1128,7 @@ impl GameEngine {
                 // Added separately from the announced targets and cast-cost options.
                 SpellCostModifier::TargetMatchGenericReduction { .. }
                 | SpellCostModifier::CastCostGenericReduction { .. }
+                | SpellCostModifier::CastCostObjectGenericReduction { .. }
                 | SpellCostModifier::IncreasePerTargetBeyondFirst { .. } => total,
             });
 

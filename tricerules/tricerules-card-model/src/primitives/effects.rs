@@ -133,6 +133,9 @@ pub enum CounterKind {
     /// The Mercadian depletion lands' ordinary named counter (CR 122.1). It has no rules of its
     /// own; the lands' untap restriction, upkeep removal and mana-ability riders read it.
     Depletion,
+    /// Rottenmouth Viper's ordinary named counter (CR 122.1); its own ability counts them. It is
+    /// unrelated to the blight keyword action (CR 701.68), which puts -1/-1 counters.
+    Blight,
 }
 
 impl CounterKind {
@@ -161,6 +164,7 @@ impl CounterKind {
             CounterKind::Ghostform => "ghostform".into(),
             CounterKind::Bounty => "bounty".into(),
             CounterKind::Depletion => "depletion".into(),
+            CounterKind::Blight => "blight".into(),
         }
     }
 
@@ -445,6 +449,10 @@ pub enum TokenCopySource {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         matching: Option<Box<ObjectFilter>>,
     },
+    /// "For each card exiled this way, create a token that's a copy of it": every card the bound
+    /// instruction exiled that is still in exile. Each token has its card's printed values, and
+    /// all of them enter together. Program-only. Foggy Swamp Visions.
+    ExiledCards,
     Chosen(Box<ObjectFilter>),
 }
 
@@ -1549,6 +1557,9 @@ impl SearchSelectionSlot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DelayedTokenSacrificeTiming {
     NextEndStep,
+    /// "At the beginning of your next end step": this turn's when it is the controller's turn and
+    /// that step is still to come (Foggy Swamp Visions).
+    ControllerNextEndStep,
     ControllerNextTurnEndStep,
 }
 
@@ -2049,6 +2060,12 @@ pub enum SpellEffectKind {
         target: ObjectFilter,
         max: u32,
     },
+    /// "Search its owner's graveyard, hand, and library for any number of cards with that name and
+    /// exile them. Then that player shuffles." "It" is the one card the bound `ChooseCard` picked;
+    /// nothing happens without one. The result has one entry per card exiled from the owner's
+    /// hand, so a following Draw or LoseLife can repeat "for each" of them. Program-only. Deadly
+    /// Cover-Up; Surgical Extraction and Crumble to Dust search the same way.
+    ExileOwnersCardsWithSameName,
     /// Audacious Reshapers reveals its controller's library through the first artifact, puts that
     /// card onto the battlefield, and randomizes the rest of the revealed prefix to the bottom.
     /// This specialized sequence returns an immediate revealed-count receipt for its following
@@ -3471,6 +3488,14 @@ pub enum SpellEffectKind {
         count: u32,
         subject: EffectSubject,
     },
+    /// "Distribute `count` counters among any number of ..." without targeting: the controller
+    /// divides them as the instruction is followed, among permanents that match `filter` then
+    /// (CR 608.2d), and all the counters are put at once. Crashing Wave; Vastwood Hydra.
+    DistributeCountersAmong {
+        counter: CounterKind,
+        count: u32,
+        filter: ObjectFilter,
+    },
     /// CR 122: put `count` counters of `counter` on every creature matching `filter`. Untargeted —
     /// the mass, one-shot sibling of [`Self::PutCounters`], mirroring [`Self::PumpAll`] and
     /// [`Self::GrantKeywordsAll`]. Web-Warriors, Ridgescale Tusker, and Primeval Protector share
@@ -3803,6 +3828,11 @@ pub enum SpellEffectKind {
     /// recipient in turn sacrifices, discards or does neither, and all the chosen actions then
     /// happen at once. A later player knows which action an earlier one chose, but not which
     /// card. Osseous Sticktwister; Torment of Hailfire and Tergrid's Lantern print the same choice.
+    ///
+    /// `rounds` repeats that choice "for each" of something: one player makes every choice, never
+    /// naming the same permanent or card twice, before the next player chooses, and everything
+    /// still happens at once. The player outcomes then have one entry per player and round.
+    /// Rottenmouth Viper.
     ChooseAndSacrifice {
         players: PlayerRecipient,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3815,6 +3845,8 @@ pub enum SpellEffectKind {
         optional: bool,
         #[serde(default, skip_serializing_if = "is_false")]
         or_discard: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rounds: Option<Amount>,
     },
     /// Each affected player chooses one permanent for each listed type, then the unchosen
     /// in-scope permanents are sacrificed simultaneously. Liliana, Dreadhorde General uses
@@ -3876,6 +3908,8 @@ pub enum ChooseCardSource {
     WholeCurrentGraveyard,
     /// "a card from a graveyard" (Kaya, Spirits' Justice): any player's, without targeting.
     EveryGraveyard,
+    /// "a card from an opponent's graveyard" (Deadly Cover-Up), without targeting.
+    OpponentGraveyards,
     CardResultCohort {
         players: RelativePlayerSet,
     },
@@ -5048,6 +5082,7 @@ impl SpellEffectKind {
                 power_toughness, ..
             } => power_toughness.as_ref(),
             Self::ChooseHandCards { reveals, .. } => reveals.as_ref(),
+            Self::ChooseAndSacrifice { rounds, .. } => rounds.as_ref(),
             _ => None,
         };
         amount.into_iter().chain(second)
@@ -5784,9 +5819,10 @@ impl SpellEffectKind {
         match self {
             Self::Conditional { condition, .. } => condition.references_previous_effect_object(),
             Self::CreateTokenCopies {
-                source: TokenCopySource::PreviousEffectObject { .. },
+                source: TokenCopySource::PreviousEffectObject { .. } | TokenCopySource::ExiledCards,
                 ..
-            } => true,
+            }
+            | Self::ExileOwnersCardsWithSameName => true,
             Self::ApplyPermanentModifier { subject, .. }
             | Self::Destroy { subject, .. }
             | Self::DestroyPreventingRegeneration { subject, .. }
@@ -6518,6 +6554,7 @@ impl SpellEffectKind {
                     | TokenCopySource::SourceCard
                     | TokenCopySource::TriggerObject
                     | TokenCopySource::PreviousEffectObject { .. }
+                    | TokenCopySource::ExiledCards
                     | TokenCopySource::LinkedExile { .. },
                 ..
             }
@@ -6564,6 +6601,8 @@ impl SpellEffectKind {
             | SpellEffectKind::SelectHandCards { .. }
             | SpellEffectKind::PutSelectedHandCardsOnLibraryTop
             | SpellEffectKind::ChooseAndSacrifice { .. }
+            | SpellEffectKind::DistributeCountersAmong { .. }
+            | SpellEffectKind::ExileOwnersCardsWithSameName
             | SpellEffectKind::ChoosePermanentsByTypeAndSacrificeRest { .. }
             | SpellEffectKind::CreateReflexiveTrigger { .. }
             | SpellEffectKind::Scry { .. }
@@ -9805,6 +9844,21 @@ impl SpellEffectKind {
                     Err("ShuffleHandAndGraveyardIntoLibrary.who must be Controller or EachPlayer".into())
                 }
             }
+            SpellEffectKind::DistributeCountersAmong {
+                counter,
+                count,
+                filter,
+            } => {
+                counter.validate()?;
+                filter.validate_characteristic_constraints()?;
+                if *count == 0 || !filter.is_permanent_only() {
+                    return Err(
+                        "DistributeCountersAmong requires a positive count and a permanent filter"
+                            .into(),
+                    );
+                }
+                Ok(())
+            }
             SpellEffectKind::ChooseAndSacrifice {
                 players,
                 count,
@@ -9812,7 +9866,17 @@ impl SpellEffectKind {
                 restriction,
                 optional,
                 or_discard,
+                rounds,
             } => {
+                if let Some(rounds) = rounds {
+                    if !or_discard || *rounds == Amount::Fixed(0) {
+                        return Err(
+                            "ChooseAndSacrifice.rounds requires or_discard and a positive number"
+                                .into(),
+                        );
+                    }
+                    rounds.validate_effect(context)?;
+                }
                 if *or_discard
                     && (!optional
                         || *count != Some(Amount::Fixed(1))

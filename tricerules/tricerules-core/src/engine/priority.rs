@@ -684,6 +684,13 @@ impl GameEngine {
                     // starting to resolve still continues fully. Keep its parked continuation.
                     preserve = true;
                 }
+                ResolutionContinuation::CounterDistribution { stack, .. }
+                    if !departed.contains(&stack.item.controller) =>
+                {
+                    // The controller still divides the counters after another player leaves;
+                    // cleanup then drops that player's permanents from the offer.
+                    preserve = true;
+                }
                 ResolutionContinuation::WardPayment { .. } => {
                     // CR 608.2m: a Ward payment that began resolving survives its ability
                     // controller or physical source owner leaving. A departed payer is settled
@@ -1484,6 +1491,7 @@ impl GameEngine {
             self.reconcile_begun_discard_departure(events)?;
             self.refresh_player_set_sacrifice_departure(events)?;
             self.refresh_each_player_permanent_choice_departure(events)?;
+            self.refresh_counter_distribution_departure(events)?;
             self.refresh_named_card_search_departure(events)?;
             self.refresh_type_choice_sacrifice_departure(events)?;
         }

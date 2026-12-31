@@ -1012,6 +1012,16 @@ message LegalTargetGroup {
   repeated uint32 valid_exile_ids = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Present when the group's cards share a limit ("with total mana value X or less").
   TargetManaValueBudget mana_value_budget = 20 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // How the announced X changes `min` and `max`, which are published before X is known.
+  TargetCountFromX count_from_x = 21 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+}
+
+enum TargetCountFromX {
+  TARGET_COUNT_FROM_X_UNSPECIFIED = 0;
+  // "Up to X target creatures": at most X, and never more than `max`.
+  TARGET_COUNT_FROM_X_UP_TO = 1;
+  // "X target creature cards": exactly X.
+  TARGET_COUNT_FROM_X_EXACTLY = 2;
 }
 
 message TargetManaValueBudget {
@@ -1419,10 +1429,13 @@ message LegalCastCostOption {
   repeated uint32 valid_player_ids = 16 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   // Generic mana this spell costs less once the option is chosen ("costs {2} less if it's bargained").
   uint32 generic_cost_reduction = 17 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
-  // Presence marks an option that announces the spell's X (pay X life, blight X)
+  // Presence marks an option that announces the spell's X (waterbend {X}, pay X life, blight X)
   // although its mana cost has none. X goes in the cast's x_value; this bound is inclusive.
   optional uint32 maximum_x = 18 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
   repeated CostObjectCandidate valid_exile_objects = 19 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
+  // Generic mana this spell costs less for each object that pays the option ("costs {1} less to
+  // cast for each permanent sacrificed this way").
+  uint32 generic_cost_reduction_per_object = 20 [(field_visibility) = FIELD_VISIBILITY_PER_PLAYER];
 }
 
 message LegalCastCostGroup {

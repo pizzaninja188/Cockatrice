@@ -241,6 +241,8 @@ impl OperationResults {
             | E::DistributeCounters { .. }
             | E::Proliferate
             | E::Connive { .. } => self.record_counter_placements([]),
+            E::DistributeCountersAmong { .. } => self.record_counter_placements([]),
+            E::ExileOwnersCardsWithSameName => self.set(ProgramValue::PlayerOutcomes(Vec::new())),
             E::CreateTokens { .. } | E::CreateAttachedTokens { .. } => {
                 self.set(ProgramValue::CreatedTokenBatch(Vec::new()))
             }

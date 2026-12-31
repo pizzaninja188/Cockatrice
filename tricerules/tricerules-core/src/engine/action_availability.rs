@@ -347,7 +347,13 @@ fn target_variants(
                         ..Default::default()
                     }),
             );
-            combinations(&candidates, group.min as usize, group.max as usize)
+            let (min, max) = match rv1::TargetCountFromX::try_from(group.count_from_x) {
+                Ok(rv1::TargetCountFromX::UpTo) => (group.min, group.max.min(x)),
+                Ok(rv1::TargetCountFromX::Exactly) if x <= group.max => (x, x),
+                Ok(rv1::TargetCountFromX::Exactly) => return Vec::new(),
+                _ => (group.min, group.max),
+            };
+            combinations(&candidates, min as usize, max as usize)
         })
         .collect();
     product(groups)
@@ -839,6 +845,7 @@ fn ability_payable(
                                 trigger_context: TriggerContext::default(),
                                 program,
                                 chosen_costs: None,
+                                announced_x: Some(0),
                             },
                         )
                         .is_err()

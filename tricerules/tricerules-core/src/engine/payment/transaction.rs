@@ -1377,8 +1377,10 @@ impl GameEngine {
                         if waterbend_limit.is_some() {
                             return Err(EngineError::Illegal("multiple Waterbend components"));
                         }
-                        waterbend_limit = Some(super::waterbend::generic_component(cost)?);
-                        combined_mana.pips.extend(cost.pips.iter().cloned());
+                        // "Waterbend {X}": every generic mana of the announced X may be tapped for.
+                        let cost = cost.with_x(x_value);
+                        waterbend_limit = Some(super::waterbend::generic_component(&cost)?);
+                        combined_mana.pips.extend(cost.pips);
                         debits.push(CostDebit::Waterbend);
                         vec![]
                     }
@@ -1542,6 +1544,41 @@ impl GameEngine {
                             card_id: self.state.objects[&oid].card_id.clone(),
                             card_name: object_display_name(&self.state, self.registry, oid),
                         }]
+                    }
+                    CastCostOptionDef::SacrificeAnyNumber { filter, .. } => {
+                        let Some(selected) = selection
+                            .battlefield_objects
+                            .as_ref()
+                            .filter(|_| selection.selected_object.is_none())
+                            .filter(|selected| !selected.objects.is_empty())
+                        else {
+                            return Err(EngineError::Illegal(
+                                "sacrifice cast cost requires battlefield object references",
+                            ));
+                        };
+                        debits.push(self.plan_object_payment(
+                            player,
+                            ObjectPaymentComponent::announced_sacrifice(
+                                None,
+                                filter,
+                                selected.objects.len() as u32,
+                            ),
+                            &selected.objects,
+                        )?);
+                        selected
+                            .objects
+                            .iter()
+                            .map(|object| CastCostObjectReceipt::ChosenPermanent {
+                                object_id: object.object_id,
+                                zone_change_generation: object.zone_change_generation,
+                                card_id: self.state.objects[&object.object_id].card_id.clone(),
+                                card_name: object_display_name(
+                                    &self.state,
+                                    self.registry,
+                                    object.object_id,
+                                ),
+                            })
+                            .collect()
                     }
                     CastCostOptionDef::Gift { .. } => {
                         // CR 702.174a: choosing the opponent is the whole gift cost.

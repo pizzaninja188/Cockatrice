@@ -542,9 +542,12 @@ pub enum ResultType {
     DamagedPermanents,
     /// What each player asked by one per-player instruction did, for a following "each player who
     /// does", "who didn't" or "who can't". `discarded_cards` marks a `Discard`, whose outcomes also
-    /// tell which cards each player discarded.
+    /// tell which cards each player discarded. With `repeated`, a player has one entry for each
+    /// time the action was asked of or done by them, so only an instruction that acts "for each"
+    /// entry may read it.
     PlayerOutcomes {
         discarded_cards: bool,
+        repeated: bool,
     },
 }
 
@@ -1744,6 +1747,10 @@ fn validate_target_card_result_groups(
                     && group.max == 1
                     && group.bindings.len() == 1
                     && matches!(group.bindings[0].role, super::TargetRole::Filtered(_)) => {}
+            CardResultAction::Exile
+                if program.context == EffectContext::Spell
+                    && group.bindings.len() == 1
+                    && matches!(group.bindings[0].role, super::TargetRole::GraveyardCard(_)) => {}
             CardResultAction::Exile
                 if program.context == EffectContext::Ability
                     && schema.groups.len() == 1
@@ -4330,7 +4337,19 @@ impl<'a> OperationDependency<'a> {
         filter: super::PlayerOutcomeFilter,
     ) -> Result<(), String> {
         self.require(&|actual| {
-            matches!(actual, ResultType::PlayerOutcomes { discarded_cards }
+            matches!(actual, ResultType::PlayerOutcomes { discarded_cards, repeated: false }
+                if *discarded_cards || !filter.reads_discarded_cards())
+        })
+    }
+
+    /// As [`Self::require_player_outcomes`], for an instruction that a player with several entries
+    /// follows once for each: "for each card exiled from their hand this way" (Deadly Cover-Up).
+    fn require_player_outcome_entries(
+        &mut self,
+        filter: super::PlayerOutcomeFilter,
+    ) -> Result<(), String> {
+        self.require(&|actual| {
+            matches!(actual, ResultType::PlayerOutcomes { discarded_cards, .. }
                 if *discarded_cards || !filter.reads_discarded_cards())
         })
     }
@@ -4659,12 +4678,11 @@ fn join_result_types(left: &ResultType, right: &ResultType) -> Option<ResultType
         (ResultType::Count(a), ResultType::Count(b)) if a == b => ResultType::Count(*a),
         (ResultType::CardPartition, ResultType::CardPartition) => ResultType::CardPartition,
         (ResultType::TokenCopyBatch, ResultType::TokenCopyBatch) => ResultType::TokenCopyBatch,
-        (
-            ResultType::PlayerOutcomes { discarded_cards: a },
-            ResultType::PlayerOutcomes { discarded_cards: b },
-        ) if a == b => ResultType::PlayerOutcomes {
-            discarded_cards: *a,
-        },
+        (a @ ResultType::PlayerOutcomes { .. }, b @ ResultType::PlayerOutcomes { .. })
+            if a == b =>
+        {
+            a.clone()
+        }
         (ResultType::DamagedPermanents, ResultType::DamagedPermanents) => {
             ResultType::DamagedPermanents
         }
@@ -4943,6 +4961,29 @@ fn compile_operation(
                 "AttachEquipment in a resolution program requires Source and PreviousEffectObject"
                     .into(),
             ),
+            // "Exile X target creature cards from graveyards." (Foggy Swamp Visions)
+            SpellEffectKind::MoveGraveyardCards {
+                destination: GraveyardDestination::Exile,
+                linked_exile_id: None,
+                entry_modifiers,
+                modified_cards: None,
+                one_to_battlefield: None,
+                attached_to: None,
+                ..
+            } if context == EffectContext::Spell && entry_modifiers.is_empty() => {
+                let reference = single_instruction_target_binding(
+                    &instruction.id,
+                    &compiler.target_references,
+                    ProgramTargetRole::Target,
+                    "MoveGraveyardCards Exile",
+                )?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::TargetCardResultCohort {
+                    action: CardResultAction::Exile,
+                    cardinality: Cardinality { min: 0, max: None },
+                    target_group_index: reference.target_group_index,
+                }])
+            }
             SpellEffectKind::MoveGraveyardCards {
                 filter,
                 destination: GraveyardDestination::Exile,
@@ -5240,7 +5281,7 @@ fn compile_operation(
             }
             SpellEffectKind::Draw { who, count } => {
                 if let PlayerRecipient::ProgramInputPlayers(filter) = who {
-                    dependency.require_player_outcomes(*filter)?;
+                    dependency.require_player_outcome_entries(*filter)?;
                     if !matches!(count, Amount::Fixed(_)) {
                         return Err("a ProgramInputPlayers Draw requires a fixed count".into());
                     }
@@ -5479,7 +5520,7 @@ fn compile_operation(
                 amount: LifeAmount::Fixed(_),
                 who: PlayerRecipient::ProgramInputPlayers(filter),
             } => {
-                dependency.require_player_outcomes(*filter)?;
+                dependency.require_player_outcome_entries(*filter)?;
                 effect.validate(context)?;
                 Ok(Vec::new())
             }
@@ -5666,7 +5707,7 @@ fn compile_operation(
                 effect.validate(context)?;
                 if matches!(effect, SpellEffectKind::CreateReflexiveTrigger { ability, .. }
                     if ability.targeting.as_ref().is_some_and(|targeting| {
-                        targeting.groups.iter().any(super::TargetGroupDef::reads_trigger_x)
+                        targeting.groups.iter().any(super::TargetGroupDef::reads_x)
                     }))
                     && !compiler.pays_x
                 {
@@ -5774,6 +5815,7 @@ fn compile_operation(
                     }
                     results.push(ResultType::PlayerOutcomes {
                         discarded_cards: true,
+                        repeated: false,
                     });
                 }
                 Ok(results)
@@ -6068,7 +6110,29 @@ fn compile_operation(
                 effect.validate(context)?;
                 Ok(vec![ResultType::PlayerOutcomes {
                     discarded_cards: false,
+                    repeated: false,
                 }])
+            }
+            SpellEffectKind::ExileOwnersCardsWithSameName => {
+                dependency.require(&|actual| {
+                    matches!(
+                        actual,
+                        ResultType::CardResultCohort {
+                            action: CardResultAction::ChooseCard,
+                            cardinality: Cardinality { max: Some(1), .. },
+                            ..
+                        }
+                    )
+                })?;
+                effect.validate(context)?;
+                Ok(vec![ResultType::PlayerOutcomes {
+                    discarded_cards: false,
+                    repeated: true,
+                }])
+            }
+            SpellEffectKind::DistributeCountersAmong { .. } => {
+                effect.validate(context)?;
+                Ok(Vec::new())
             }
             SpellEffectKind::ExileResolvingSpell if context == EffectContext::Spell => {
                 effect.validate(context)?;
@@ -6612,6 +6676,20 @@ fn compile_operation(
                             )
                         })?;
                     }
+                    super::TokenCopySource::ExiledCards => {
+                        dependency.require(&|actual| {
+                            matches!(
+                                actual,
+                                ResultType::CardResultCohort {
+                                    action: CardResultAction::Exile,
+                                    ..
+                                } | ResultType::TargetCardResultCohort {
+                                    action: CardResultAction::Exile,
+                                    ..
+                                }
+                            )
+                        })?;
+                    }
                     super::TokenCopySource::Source | super::TokenCopySource::SourceCard => {
                         return Err(
                             "CreateTokenCopies source is not supported in a resolution program".into(),
@@ -7020,7 +7098,9 @@ fn compile_operation(
             // resumes the parked Program with this receipt. The receipt is deliberately
             // unbounded so it never aliases the source-only sacrifice receipt that "sacrificed
             // this way" reflexive consumers require.
-            SpellEffectKind::ChooseAndSacrifice { players, .. } => {
+            SpellEffectKind::ChooseAndSacrifice {
+                players, rounds, ..
+            } => {
                 effect.validate(context)?;
                 let mut results = vec![ResultType::CardResultCohort {
                     action: CardResultAction::Sacrifice,
@@ -7030,6 +7110,7 @@ fn compile_operation(
                 if result_bind_count >= 2 {
                     results.push(ResultType::PlayerOutcomes {
                         discarded_cards: false,
+                        repeated: rounds.is_some(),
                     });
                 }
                 Ok(results)
@@ -8470,7 +8551,7 @@ mod scalar_program_input_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
@@ -8788,7 +8869,7 @@ mod scalar_program_input_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
@@ -8908,7 +8989,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target creature".into(),
                 effect_indices: Vec::new(),
@@ -9006,7 +9087,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min,
                 max,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose a target".into(),
                 effect_indices: Vec::new(),
@@ -9099,7 +9180,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target permanent".into(),
                 effect_indices: Vec::new(),
@@ -9315,7 +9396,7 @@ mod target_exile_result_tests {
             chooser: super::super::TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose another target permanent".into(),
             effect_indices: Vec::new(),
@@ -9384,7 +9465,7 @@ mod target_exile_result_tests {
             chooser: super::super::TargetChooser::Controller,
             min: 0,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a second target creature".into(),
             effect_indices: Vec::new(),
@@ -9539,7 +9620,7 @@ mod target_exile_result_tests {
                 chooser: super::super::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target artifact".into(),
                 effect_indices: Vec::new(),

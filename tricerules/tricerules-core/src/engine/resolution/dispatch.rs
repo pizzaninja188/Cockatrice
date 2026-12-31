@@ -251,6 +251,9 @@ pub(super) fn execute_effect(
         SpellEffectKind::ExileCardsWithChosenName { max, .. } => {
             zones::exile_cards_with_chosen_name(cx, max)
         }
+        SpellEffectKind::ExileOwnersCardsWithSameName => {
+            zones::exile_owners_cards_with_same_name(cx)?
+        }
         SpellEffectKind::ShuffleResolvingSpellIntoOwnersLibrary => {
             zones::shuffle_resolving_spell_into_owners_library(cx)?
         }
@@ -368,6 +371,9 @@ pub(super) fn execute_effect(
             pump_counters::change_counters(cx, effect)?
         }
         effect @ SpellEffectKind::PutCounters { .. } => pump_counters::put_counters(cx, effect)?,
+        effect @ SpellEffectKind::DistributeCountersAmong { .. } => {
+            pump_counters::distribute_counters_among(cx, effect)?
+        }
         effect @ SpellEffectKind::DistributeCounters { .. } => {
             pump_counters::distribute_counters(cx, effect)?
         }

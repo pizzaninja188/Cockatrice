@@ -414,6 +414,7 @@ impl GameEngine {
             trigger_context,
             program,
             Some(&|condition| item.cast_cost_condition_matches(condition)),
+            trigger_context.source_chosen_x.unwrap_or(item.chosen_x),
         );
         let mut group = targets
             .groups
@@ -721,7 +722,7 @@ impl GameEngine {
                 Some(&|condition| item.cast_cost_condition_matches(condition)),
             )
             .0;
-            schema.settle_trigger_x(targeting, item.chosen_x);
+            schema.settle_x(targeting, item.chosen_x);
             let owner_occurrences = occurrences
                 .iter()
                 .enumerate()

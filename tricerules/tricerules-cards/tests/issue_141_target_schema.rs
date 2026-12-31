@@ -31,7 +31,7 @@ fn token_copy_requires_one_permanent_source() {
             chooser: Default::default(),
             min: 1,
             max: 2,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Sources".into(),
             effect_indices: vec![0],

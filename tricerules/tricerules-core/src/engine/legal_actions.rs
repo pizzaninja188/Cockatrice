@@ -1952,6 +1952,7 @@ fn legal_spell_cost_choices(
                         CastCostOptionDef::Waterbend { cost, .. } => rv1::LegalCastCostOption {
                             kind: rv1::CastCostOptionKind::Waterbend as i32,
                             additional_mana_cost: cost.to_string(),
+                            maximum_x: option.announces_x().then_some(MAXIMUM_ANNOUNCED_X),
                             selectable: true,
                             ..base
                         },
@@ -2078,7 +2079,10 @@ fn legal_spell_cost_choices(
                                 ..base
                             }
                         }
-                        CastCostOptionDef::SacrificePermanent { filter, .. } => {
+                        CastCostOptionDef::SacrificePermanent { filter, .. }
+                        | CastCostOptionDef::SacrificeAnyNumber { filter, .. } => {
+                            let any_number =
+                                matches!(option, CastCostOptionDef::SacrificeAnyNumber { .. });
                             let candidates =
                                 ObjectPaymentComponent::announced_sacrifice(None, filter, 1)
                                     .candidates(eng, player);
@@ -2090,7 +2094,17 @@ fn legal_spell_cost_choices(
                                     .map(|oid| cost_object_candidate(eng, *oid, 0))
                                     .collect(),
                                 object_min: 1,
-                                object_max: 1,
+                                object_max: if any_number {
+                                    candidates.len() as u32
+                                } else {
+                                    1
+                                },
+                                generic_cost_reduction_per_object:
+                                    GameEngine::cast_cost_option_object_reduction(
+                                        &face.cost_modifiers,
+                                        &group.group_id,
+                                        option.option_id(),
+                                    ),
                                 ..base
                             }
                         }

@@ -445,6 +445,7 @@ pub(super) fn counter_option_id(kind: CounterKind) -> u32 {
         CounterKind::Ghostform => 17,
         CounterKind::Bounty => 18,
         CounterKind::Depletion => 19,
+        CounterKind::Blight => 20,
         CounterKind::Keyword(keyword) => 256 + keyword as u32,
         // A namespace above the keyword range: one id per signed power/toughness byte pair.
         CounterKind::PowerToughness(counter) => {

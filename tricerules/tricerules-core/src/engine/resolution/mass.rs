@@ -458,6 +458,10 @@ pub(super) fn sacrifice_all(
     }
 }
 
+/// Counter-doubling can make the number of rounds as large as an integer holds. This is far past
+/// what any player's permanents, hand and life total can answer, and keeps the choices in memory.
+const MAX_SACRIFICE_ROUNDS: u32 = 1_000;
+
 pub(super) fn choose_and_sacrifice(
     cx: &mut EffectCx<'_>,
     effect: SpellEffectKind,
@@ -469,6 +473,7 @@ pub(super) fn choose_and_sacrifice(
         restriction,
         optional,
         or_discard,
+        rounds,
     } = effect
     else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
@@ -504,8 +509,19 @@ pub(super) fn choose_and_sacrifice(
                 .with_previous_effect_result(cx.previous_effect_result),
         )
     });
+    let rounds = rounds.map_or(1, |rounds| {
+        cx.engine
+            .resolve_amount(
+                &rounds,
+                AmountContext::for_stack_item(cx.top, cx.controller)
+                    .with_previous_effect_result(cx.previous_effect_result),
+            )
+            .min(MAX_SACRIFICE_ROUNDS)
+    });
+    // One player makes every choice before the next player chooses (CR 101.4).
     let choices = super::player_recipients(cx, players)
         .into_iter()
+        .flat_map(|player| std::iter::repeat_n(player, rounds as usize))
         .map(|player| crate::state::PendingPlayerSacrificeChoice {
             player,
             candidate_generations: Vec::new(),

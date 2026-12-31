@@ -2490,7 +2490,9 @@ fn capture_program_outputs_inner(
                 |value| matches!(value, ProgramValue::TokenCopyBatch(_)),
                 "token-copy instruction did not publish its exact token batch",
             )?,
-            ResultType::PlayerOutcomes { discarded_cards } => {
+            ResultType::PlayerOutcomes {
+                discarded_cards, ..
+            } => {
                 let mut value = required(
                     |value| matches!(value, ProgramValue::PlayerOutcomes(_)),
                     "per-player instruction did not publish its players' outcomes",

@@ -821,19 +821,44 @@ fn validate_cycled_triggers(face: &CardFace) -> Result<(), String> {
     Ok(())
 }
 
-/// `TargetGroupDef::max_is_x` and an X total-mana-value limit read the X announced while turning
-/// their own source face up. A reflexive ability's targeting is checked by the program that pays X.
+/// `TargetGroupDef::count_from_x` reads the X its spell announces. That and an X total-mana-value
+/// limit may also read the X announced while turning their own source face up. A reflexive ability's
+/// targeting is checked by the program that pays X.
 fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
     let uses_x = |targeting: Option<&TargetingDef>| {
         targeting.is_some_and(|targeting| {
             targeting
                 .groups
                 .iter()
-                .any(crate::primitives::TargetGroupDef::reads_trigger_x)
+                .any(crate::primitives::TargetGroupDef::reads_x)
         })
     };
     let turned_face_up_with_x = face.disguise_cost.as_ref().is_some_and(|cost| cost.has_x());
-    let misplaced = uses_x(face.targeting.as_ref())
+    let announces_x = face.mana_cost.has_x()
+        || face
+            .cast_cost_groups
+            .iter()
+            .filter(|group| group.min > 0)
+            .flat_map(|group| &group.options)
+            .any(CastCostOptionDef::announces_x);
+    let spell_misplaced = |targeting: Option<&TargetingDef>| {
+        uses_x(targeting)
+            && !(announces_x
+                && targeting.is_some_and(|targeting| {
+                    targeting.groups.iter().all(|group| {
+                        group.total_mana_value_at_most
+                            != Some(crate::primitives::TotalManaValueLimit::X)
+                            && (group.count_from_x.is_none()
+                                || (group.min == 0 && group.cast_cost_expansion.is_none()))
+                    })
+                }))
+    };
+    let misplaced = spell_misplaced(face.targeting.as_ref())
+        || face
+            .modal_spell
+            .iter()
+            .flat_map(|modal| &modal.modes)
+            .any(|mode| uses_x(mode.targeting.as_ref()))
         || face
             .activated_abilities
             .iter()
@@ -844,14 +869,14 @@ fn validate_x_target_groups(face: &CardFace) -> Result<(), String> {
                     && ability.trigger == TriggerCondition::WhenSelfTurnedFaceUp
                     && ability.targeting.as_ref().is_some_and(|targeting| {
                         targeting.groups.iter().all(|group| {
-                            !group.reads_trigger_x()
+                            !group.reads_x()
                                 || (group.min == 0 && group.cast_cost_expansion.is_none())
                         })
                     }))
         });
     if misplaced {
         return Err(
-            "an \"up to X targets\" group needs min 0 on a turned-face-up trigger whose disguise cost has {X}"
+            "an \"X targets\" group needs min 0 on a spell that always announces X or a turned-face-up trigger whose disguise cost has {X}"
                 .into(),
         );
     }
@@ -1250,7 +1275,8 @@ fn spell_payment_result_actions(
         .filter_map(|option| match option {
             CastCostOptionDef::DiscardCard { .. } => Some(CardResultAction::Discard),
             CastCostOptionDef::TapPermanents { .. } => Some(CardResultAction::Tap),
-            CastCostOptionDef::SacrificePermanent { .. } => Some(CardResultAction::Sacrifice),
+            CastCostOptionDef::SacrificePermanent { .. }
+            | CastCostOptionDef::SacrificeAnyNumber { .. } => Some(CardResultAction::Sacrifice),
             CastCostOptionDef::ExileGraveyardCards { .. }
             | CastCostOptionDef::CollectEvidence { .. }
             | CastCostOptionDef::ExilePermanent { .. }
@@ -4964,7 +4990,9 @@ impl CardRegistry {
                             id: card.id.clone(),
                             reason,
                         })?;
-                    if let SpellCostModifier::CastCostGenericReduction { option, .. } = modifier {
+                    if let SpellCostModifier::CastCostGenericReduction { option, .. }
+                    | SpellCostModifier::CastCostObjectGenericReduction { option, .. } = modifier
+                    {
                         validate_cast_cost_option(&face.cast_cost_groups, option).map_err(
                             |reason| RegistryError::InvalidCard {
                                 id: card.id.clone(),
@@ -6624,7 +6652,7 @@ mod luxior_model_contract_tests {
             for_each_opponent: false,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a planeswalker you control".into(),
             effect_indices,

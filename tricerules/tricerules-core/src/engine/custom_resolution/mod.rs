@@ -1556,6 +1556,7 @@ impl GameEngine {
             ResolutionContinuation::PlayerSetDiscard { .. }
                 | ResolutionContinuation::PlayerSetSacrifice { .. }
                 | ResolutionContinuation::EachPlayerPermanentChoice { .. }
+                | ResolutionContinuation::CounterDistribution { .. }
                 | ResolutionContinuation::NamedCardSearch { .. }
         ) && (!answer.chosen_player_ids.is_empty()
             || answer.selected_branch_index != 0
@@ -1717,6 +1718,9 @@ impl GameEngine {
             }
             ResolutionContinuation::EachPlayerPermanentChoice { .. } => {
                 self.finish_each_player_permanent_choice(pending, chosen)
+            }
+            ResolutionContinuation::CounterDistribution { .. } => {
+                self.finish_counter_distribution_choice(pending, chosen)
             }
             ResolutionContinuation::PlayerSetSacrifice { .. } => {
                 self.finish_player_set_sacrifice_choice(pending, chosen)

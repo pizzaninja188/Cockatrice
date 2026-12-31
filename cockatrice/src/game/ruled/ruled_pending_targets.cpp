@@ -339,7 +339,8 @@ bool RuledPendingCast::enterActiveTargetGroup(const RuledClientState &state)
     const auto data = currentRuledSpellTargetData(spell, state);
     const int current = spell.activeTargetGroupPosition;
     if (!data.has_value() || current < 0 || current >= data->groups.size() ||
-        !data->groups.at(current).requiredCastCost) {
+        (!data->groups.at(current).requiredCastCost &&
+         data->groups.at(current).countFromX == RuledTargetCountFromX::None)) {
         return true;
     }
     for (int position = current; position < data->groups.size(); ++position) {

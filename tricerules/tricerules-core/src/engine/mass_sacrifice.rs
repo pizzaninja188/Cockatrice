@@ -48,24 +48,52 @@ fn discard_arrival(card: &crate::state::DiscardReceipt) -> zone_events::ZoneChan
 }
 
 impl crate::state::PendingPlayerSetSacrifice {
-    /// What each asked player did, once every accepted choice still stands.
+    /// What each asked player did, once every accepted choice still stands. A player asked in
+    /// several rounds takes one action in each, so the entries only count how many rounds had an
+    /// action and how many could not have one.
     pub(super) fn outcomes(&self) -> Vec<crate::state::PlayerOutcome> {
         self.choices
             .iter()
-            .map(|choice| crate::state::PlayerOutcome {
-                player: choice.player,
-                acted: self
+            .enumerate()
+            .map(|(index, choice)| {
+                let player = choice.player;
+                let same_player =
+                    |row: &&crate::state::PendingPlayerSacrificeChoice| row.player == player;
+                let earlier = self.choices[..index].iter().filter(same_player).count();
+                let later = self.choices[index + 1..].iter().filter(same_player).count();
+                let actions = self
                     .accepted
                     .iter()
-                    .any(|selection| selection.player == choice.player)
-                    || self
+                    .filter(|selection| selection.player == player)
+                    .count()
+                    + self
                         .discards
                         .iter()
-                        .any(|(player, ..)| *player == choice.player),
-                able: !self.unable.contains(&choice.player),
-                discarded: Vec::new(),
+                        .filter(|(discarding, ..)| *discarding == player)
+                        .count();
+                let unable = self.unable.iter().filter(|&&row| row == player).count();
+                crate::state::PlayerOutcome {
+                    player,
+                    acted: earlier < actions,
+                    able: later >= unable,
+                    discarded: Vec::new(),
+                }
             })
             .collect()
+    }
+
+    /// The round now being answered and the number of rounds, when a player has several.
+    fn round(&self) -> Option<(usize, usize)> {
+        let player = self.choices.get(self.current)?.player;
+        let rounds = self
+            .choices
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.player == player)
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>();
+        let current = rounds.iter().position(|&index| index == self.current)?;
+        (rounds.len() > 1).then_some((current + 1, rounds.len()))
     }
 }
 
@@ -343,7 +371,7 @@ impl GameEngine {
                 sacrifice.restriction,
             );
             if sacrifice.or_discard {
-                let hand = self.hand_card_generations(choice.player);
+                let hand = self.discardable_hand(choice.player, &sacrifice.discards);
                 let permanents = std::mem::take(&mut choice.candidate_generations);
                 if permanents.is_empty() && hand.is_empty() {
                     sacrifice.unable.push(choice.player);
@@ -420,6 +448,17 @@ impl GameEngine {
             sacrifice.current += 1;
         }
         false
+    }
+
+    /// The hand cards a player hasn't already chosen to discard in an earlier round.
+    fn discardable_hand(
+        &self,
+        player: PlayerId,
+        chosen: &[(PlayerId, ObjectId, u64)],
+    ) -> Vec<(ObjectId, u64)> {
+        let mut hand = self.hand_card_generations(player);
+        hand.retain(|(card, _)| !chosen.iter().any(|(_, discarded, _)| discarded == card));
+        hand
     }
 
     fn hand_card_generations(&self, player: PlayerId) -> Vec<(ObjectId, u64)> {
@@ -526,16 +565,23 @@ impl GameEngine {
             rv1::ChoiceKind::PermanentObjects
         };
         let resolution_branches = if asks_action {
+            let accepted = sacrifice
+                .accepted
+                .iter()
+                .map(|selection| selection.object_id)
+                .collect();
             let can_sacrifice = !self
                 .current_player_sacrifice_candidates(
                     choice.player,
                     &sacrifice.filter,
                     sacrifice.eligible.as_deref(),
-                    &HashSet::new(),
+                    &accepted,
                     sacrifice.restriction,
                 )
                 .is_empty();
-            let can_discard = !self.hand_card_generations(choice.player).is_empty();
+            let can_discard = !self
+                .discardable_hand(choice.player, &sacrifice.discards)
+                .is_empty();
             [
                 ("Sacrifice a permanent", can_sacrifice),
                 ("Discard a card", can_discard),
@@ -554,8 +600,12 @@ impl GameEngine {
             Vec::new()
         };
         let prompt = if asks_action {
+            let round = sacrifice
+                .round()
+                .map(|(round, rounds)| format!(" ({round} of {rounds})"))
+                .unwrap_or_default();
             format!(
-                "P{}: Sacrifice a permanent, discard a card, or do neither.",
+                "P{}: Sacrifice a permanent, discard a card, or do neither{round}.",
                 choice.player
             )
         } else if asks_discard {
@@ -639,7 +689,8 @@ impl GameEngine {
         };
         let asks_discard =
             sacrifice.or_discard && sacrifice.stage == PendingSacrificeStage::ChoosingDiscard;
-        let current_hand = asks_discard.then(|| self.hand_card_generations(choice.player));
+        let current_hand =
+            asks_discard.then(|| self.discardable_hand(choice.player, &sacrifice.discards));
         let current_greatest =
             (sacrifice.restriction == SacrificeRestriction::GreatestPower).then(|| {
                 self.current_player_sacrifice_candidates(
@@ -771,7 +822,11 @@ impl GameEngine {
                 sacrifice.stage = PendingSacrificeStage::ChoosingPermanent;
                 "chooses to sacrifice a permanent"
             }
-            1 if clean && !self.hand_card_generations(player).is_empty() => {
+            1 if clean
+                && !self
+                    .discardable_hand(player, &sacrifice.discards)
+                    .is_empty() =>
+            {
                 sacrifice.stage = PendingSacrificeStage::ChoosingDiscard;
                 "chooses to discard a card"
             }

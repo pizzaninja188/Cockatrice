@@ -2886,6 +2886,11 @@ pub enum ResolutionContinuation {
         stack: ParkedStackResolution,
         search: PendingNamedCardSearch,
     },
+    /// Divide a number of counters among untargeted permanents.
+    CounterDistribution {
+        stack: ParkedStackResolution,
+        distribution: PendingCounterDistribution,
+    },
     /// Each player in turn chooses permanents for one later instruction to act on together.
     EachPlayerPermanentChoice {
         stack: ParkedStackResolution,
@@ -3414,6 +3419,7 @@ impl ResolutionContinuation {
             | Self::PlayerSetDiscard { stack, .. }
             | Self::PlayerSetSacrifice { stack, .. }
             | Self::EachPlayerPermanentChoice { stack, .. }
+            | Self::CounterDistribution { stack, .. }
             | Self::NamedCardSearch { stack, .. }
             | Self::TypeChoiceSacrifice { stack, .. }
             | Self::ChooseCard { stack, .. }
@@ -3498,6 +3504,7 @@ impl ResolutionContinuation {
             | Self::PlayerSetDiscard { stack, .. }
             | Self::PlayerSetSacrifice { stack, .. }
             | Self::EachPlayerPermanentChoice { stack, .. }
+            | Self::CounterDistribution { stack, .. }
             | Self::NamedCardSearch { stack, .. }
             | Self::TypeChoiceSacrifice { stack, .. }
             | Self::ChooseCard { stack, .. }
@@ -3815,7 +3822,8 @@ pub struct AcceptedPermanentSelection {
 #[derive(serde::Serialize, Debug, Clone)]
 pub struct PendingNamedCardSearch {
     pub searched_player: PlayerId,
-    pub max: u32,
+    /// `None` for "any number of cards".
+    pub max: Option<u32>,
     pub stage: NamedCardSearchStage,
 }
 
@@ -3823,10 +3831,21 @@ pub struct PendingNamedCardSearch {
 pub enum NamedCardSearchStage {
     ChoosingName,
     Searching {
-        name: String,
-        /// The exact cards with that name when the search began.
+        /// The exact cards with the sought name when the search began.
         matching: Vec<(ObjectId, u64)>,
     },
+}
+
+/// "Distribute N counters among any number of ...": the controller divides them one at a time as
+/// the instruction is followed, and then all of them are put at once.
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct PendingCounterDistribution {
+    pub counter: tricerules_card_model::primitives::CounterKind,
+    pub count: u32,
+    pub filter: ObjectFilter,
+    pub candidate_generations: Vec<(ObjectId, u64)>,
+    /// One entry for each counter already assigned.
+    pub assigned: Vec<(ObjectId, u64)>,
 }
 
 /// Public choices made one player at a time, starting with the resolving object's controller.
@@ -5331,6 +5350,9 @@ pub(crate) struct PendingStackExit {
 pub enum EventObserverMatcher {
     AtBeginningOfNextEndStep,
     AtEndOfCombat,
+    AtBeginningOfControllerNextEndStep {
+        controller: PlayerId,
+    },
     AtBeginningOfControllerNextTurnEndStep {
         controller: PlayerId,
         created_turn_instance: u64,
@@ -6524,6 +6546,10 @@ impl GameState {
                     EventObserverMatcher::AtEndOfCombat,
                     ObservedGameEvent::BeginningOfEndOfCombat,
                 ) => true,
+                (
+                    EventObserverMatcher::AtBeginningOfControllerNextEndStep { controller },
+                    ObservedGameEvent::BeginningOfEndStep { active_player, .. },
+                ) => active_player == *controller,
                 (
                     EventObserverMatcher::AddedCombatBegins { combat },
                     ObservedGameEvent::BeginningOfCombat { added },

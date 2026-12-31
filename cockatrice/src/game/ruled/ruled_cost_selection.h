@@ -147,7 +147,9 @@ inline QString ruledCastCostSelectionPrompt(const RuledCastCostOption &option)
                          .arg(option.aggregateMinimum)
                    : tr("%1: choose %2 permanent(s), then confirm.").arg(option.label).arg(option.objectMin);
     if (option.kind == RuledCastCostOptionKind::SacrificePermanent)
-        return tr("%1: choose one permanent to sacrifice, then confirm.").arg(option.label);
+        return option.objectMax > 1
+                   ? tr("%1: choose one or more permanents to sacrifice, then confirm.").arg(option.label)
+                   : tr("%1: choose one permanent to sacrifice, then confirm.").arg(option.label);
     if (option.kind == RuledCastCostOptionKind::DiscardCard)
         return tr("%1: click a card in your hand.").arg(option.label);
     if (option.kind == RuledCastCostOptionKind::ReturnPermanent ||

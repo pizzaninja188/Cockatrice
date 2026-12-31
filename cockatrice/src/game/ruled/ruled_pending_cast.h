@@ -1110,28 +1110,37 @@ ruledCastCostOptionAlreadySelected(const PendingRuledSpellCast &spell, int group
                        });
 }
 
-/// Generic mana the chosen options take off the spell's cost ("costs {2} less if it's bargained").
+/// Generic mana the chosen options take off the spell's cost ("costs {2} less if it's bargained",
+/// "costs {1} less for each permanent sacrificed this way").
 [[nodiscard]] inline qint64 ruledChosenCastCostGenericReduction(const PendingRuledSpellCast &spell)
 {
     qint64 total = 0;
-    for (const auto &group : spell.castCostGroups) {
-        for (const auto &option : group.options) {
-            if (ruledCastCostOptionAlreadySelected(spell, group.groupIndex, option.optionIndex)) {
-                total += option.genericCostReduction;
+    for (const auto &selection : spell.castCostSelections) {
+        for (const auto &group : spell.castCostGroups) {
+            if (group.groupIndex != selection.groupIndex) {
+                continue;
+            }
+            for (const auto &option : group.options) {
+                if (option.optionIndex == selection.optionIndex) {
+                    total += option.genericCostReduction + static_cast<qint64>(option.genericCostReductionPerObject) *
+                                                               selection.selectedObjectIds.size();
+                }
             }
         }
     }
     return total;
 }
 
-/// True for a group the spell doesn't have because the cost option that adds it isn't chosen.
+/// True for a group the spell doesn't have because the cost option that adds it isn't chosen, or
+/// because the announced X is 0.
 [[nodiscard]] inline bool ruledTargetGroupIsWithheld(const RuledTargetGroupData &group)
 {
-    return group.requiredCastCost.has_value() && group.maxTargets == 0;
+    return (group.requiredCastCost.has_value() || group.countFromX != RuledTargetCountFromX::None) &&
+           group.maxTargets == 0;
 }
 
-/// Give each target group that depends on a cast-cost option the shape the options chosen so far
-/// select. Targets that need an unchosen option stay visible, because clicking one asks for it.
+/// Give each target group that depends on a cast-cost option or on X the shape the choices made so
+/// far select. Targets that need an unchosen option stay visible, because clicking one asks for it.
 inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, const PendingRuledSpellCast &spell)
 {
     if (data.groups.isEmpty()) {
@@ -1143,7 +1152,15 @@ inline void ruledResolveConditionalTargetGroups(RuledSpellTargetData &data, cons
                                                group.requiredCastCost->costOptionIndex)) {
             group.minTargets = group.requiredCastCost->minTargets;
             group.maxTargets = group.requiredCastCost->maxTargets;
-        } else if (ruledTargetGroupIsWithheld(group)) {
+        }
+        if (group.countFromX == RuledTargetCountFromX::Exactly) {
+            group.minTargets = spell.xValue;
+            group.maxTargets = spell.xValue;
+        } else if (group.countFromX == RuledTargetCountFromX::UpTo) {
+            group.maxTargets = qMin(group.maxTargets, spell.xValue);
+            group.minTargets = qMin(group.minTargets, group.maxTargets);
+        }
+        if (ruledTargetGroupIsWithheld(group)) {
             group.validPermanentIds.clear();
             group.validPermanentGenerations.clear();
             group.validStackIds.clear();
@@ -2187,6 +2204,10 @@ public:
     static std::optional<QMap<QChar, int>> parseRepresentableManaCost(const QString &manaCost);
     // CR 702.33: one Multikicker fee paid `count` times, per symbol ('X' is generic). Only
     // fixed-type fees ({N}, {W}..{G}, {C}) repeat; the scaled total stays signed-representable.
+    /// Mana a chosen option adds to the spell's cost: its repeated fee, or its cost with each {X}
+    /// worth `xValue` when the option announces X.
+    static QMap<QChar, int>
+    castCostOptionMana(const RuledCastCostOption &option, std::optional<quint32> repetitions, int xValue);
     static std::optional<QMap<QChar, int>> repeatedCastCostFee(const RuledCastCostOption &option, quint32 count);
     bool stageRepeatedCastCost(int optionIndex, quint32 count);
     bool repeatedCastCostPromptStillCurrent(const PendingRuledSpellCast &before, int optionIndex) const;

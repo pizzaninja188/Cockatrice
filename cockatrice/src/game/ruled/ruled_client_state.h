@@ -201,6 +201,16 @@ struct RuledRequiredTargetCost
     int maxTargets = 0;
 };
 
+/// How the announced X changes a target group's published range.
+enum class RuledTargetCountFromX
+{
+    None,
+    /// "Up to X target creatures": at most X, and never more than the published maximum.
+    UpTo,
+    /// "X target creature cards": exactly X.
+    Exactly,
+};
+
 struct RuledTargetGroupData
 {
     int groupIndex = 0;
@@ -219,6 +229,7 @@ struct RuledTargetGroupData
     bool chosenByOpponent = false;
     /// Present when choosing this option changes how many targets the group takes.
     std::optional<RuledRequiredTargetCost> requiredCastCost;
+    RuledTargetCountFromX countFromX = RuledTargetCountFromX::None;
     /// Presence identifies a target group whose legal objects depend on announced X.
     bool hasXTargetChoices = false;
     QVector<RuledXTargetChoiceData> xTargetChoices;
@@ -557,6 +568,8 @@ struct RuledCastCostOption
     bool selectable = false;
     /// Generic mana the spell costs less once this option is chosen.
     int genericCostReduction = 0;
+    /// Generic mana the spell costs less for each object chosen to pay this option.
+    int genericCostReductionPerObject = 0;
     std::optional<quint32> maximumRepetitions;
     /// Present when choosing this option announces the spell's X, up to this value.
     std::optional<quint32> maximumX;

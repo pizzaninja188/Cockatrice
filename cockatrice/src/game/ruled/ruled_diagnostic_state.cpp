@@ -280,6 +280,9 @@ QJsonValue value(const RuledTargetGroupData &v)
                                                       {"minTargets", value(v.requiredCastCost->minTargets)},
                                                       {"maxTargets", value(v.requiredCastCost->maxTargets)}});
     }
+    if (v.countFromX != RuledTargetCountFromX::None) {
+        result.insert("countFromX", static_cast<int>(v.countFromX));
+    }
     if (v.relation) {
         QJsonObject relation;
         relation.insert("mode", static_cast<int>(v.relation->mode));
@@ -430,6 +433,7 @@ QJsonValue value(const RuledCastCostOption &v)
     result.insert("kind", value(v.kind));
     result.insert("additionalManaCost", value(v.additionalManaCost));
     result.insert("genericCostReduction", value(v.genericCostReduction));
+    result.insert("genericCostReductionPerObject", value(v.genericCostReductionPerObject));
     result.insert("maximumRepetitions", value(v.maximumRepetitions));
     result.insert("maximumX", value(v.maximumX));
     result.insert("validHandIndices", value(v.validHandIndices));

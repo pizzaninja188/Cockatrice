@@ -1251,6 +1251,11 @@ fn create_delayed_trigger_inner(
                     controller: cx.controller,
                 }
             }
+            TriggerCondition::AtBeginningOfControllerNextEndStep => {
+                EventObserverMatcher::AtBeginningOfControllerNextEndStep {
+                    controller: cx.controller,
+                }
+            }
             TriggerCondition::AtBeginningOfControllerNextTurnEndStep => {
                 EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {
                     controller: cx.controller,

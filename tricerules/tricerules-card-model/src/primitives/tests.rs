@@ -5303,7 +5303,7 @@ fn activated_modal_shape_rejects_unsupported_owners_and_cost_contexts() {
                 chooser: crate::primitives::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target".into(),
                 effect_indices: vec![0],
@@ -6380,7 +6380,7 @@ fn typed_optional_exile_result_is_available_for_ability_programs() {
             chooser: crate::primitives::TargetChooser::Controller,
             min: 0,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose up to one other target creature".into(),
             effect_indices: Vec::new(),
@@ -6465,7 +6465,7 @@ fn typed_exile_result_accepts_permanent_filters_and_lexically_scoped_inputs() {
                 chooser: crate::primitives::TargetChooser::Controller,
                 min,
                 max,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose a permanent".into(),
                 effect_indices: Vec::new(),
@@ -6560,7 +6560,7 @@ fn typed_exile_result_accepts_permanent_filters_and_lexically_scoped_inputs() {
             chooser: crate::primitives::TargetChooser::Controller,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a permanent".into(),
             effect_indices: Vec::new(),
@@ -7763,13 +7763,18 @@ fn issue_338_effects_and_costs_reject_owners_that_cannot_supply_their_inputs() {
     };
     spell("{2}", r#"PayXLife(option_id: "life")"#).expect("one announced X");
     spell("{2}", r#"Waterbend(option_id: "bend", cost: "{3}")"#).expect("fixed waterbend");
+    spell("{2}", r#"Waterbend(option_id: "bend", cost: "{X}")"#).expect("waterbend X");
     for (mana_cost, option) in [
         ("{X}", r#"PayXLife(option_id: "life")"#),
         (
             "{2}",
             r#"PayXLife(option_id: "life"), BlightX(option_id: "blight")"#,
         ),
-        ("{2}", r#"Waterbend(option_id: "bend", cost: "{X}")"#),
+        ("{X}", r#"Waterbend(option_id: "bend", cost: "{X}")"#),
+        (
+            "{2}",
+            r#"SacrificeAnyNumber(option_id: "sacrifice", filter: (kind: AnyPermanent, controller: You))"#,
+        ),
     ] {
         assert!(spell(mana_cost, option).is_err(), "{mana_cost} {option}");
     }
@@ -14135,7 +14140,7 @@ fn program_compiler_types_fixed_cost_counter_payment_results() {
             chooser: crate::primitives::TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a target".into(),
             effect_indices: Vec::new(),
@@ -14205,7 +14210,7 @@ fn counter_payment_outputs_remain_optional_and_conditions_are_typed() {
                 chooser: crate::primitives::TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose a target".into(),
                 effect_indices: Vec::new(),
@@ -14320,7 +14325,7 @@ fn nonpayment_counter_controller_receipt_is_an_opt_in_typed_program_input() {
             chooser: crate::primitives::TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
@@ -14362,7 +14367,7 @@ fn counter_controller_input_rejects_missing_or_wrong_typed_producers() {
             chooser: crate::primitives::TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
@@ -14450,7 +14455,7 @@ fn counter_drain_targeting() -> crate::primitives::TargetingDef {
             chooser: crate::primitives::TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a target spell".into(),
             effect_indices: Vec::new(),
@@ -15425,7 +15430,7 @@ fn program_compiler_lowers_owner_local_named_target_alias() {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose target creature you control".into(),
             effect_indices: Vec::new(),
@@ -15488,7 +15493,7 @@ fn program_target_aliases_preserve_singleton_requiredness_and_reject_invalid_use
             chooser: TargetChooser::Controller,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
@@ -15959,7 +15964,7 @@ fn program_target_aliases_lower_recursively_through_if_result_and_choose_conditi
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
@@ -16091,7 +16096,7 @@ fn program_target_aliases_reuse_subject_and_shuffle_role_mappings() {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose a creature".into(),
             effect_indices: Vec::new(),
@@ -19935,7 +19940,7 @@ fn spell_program_accepts_fixed_controller_of_target_group_damage_riders() {
             chooser: crate::primitives::TargetChooser::Controller,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose target creature".into(),
             effect_indices: Vec::new(),
@@ -20262,7 +20267,7 @@ fn spell_program_target_group_damage_rider_rejects_unsupported_contracts() {
             chooser: crate::primitives::TargetChooser::Controller,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose target creature".into(),
             effect_indices: Vec::new(),
@@ -23345,14 +23350,16 @@ fn ability_graveyard_exile_result_rejects_unsupported_profiles() {
         "the exact ability-owned Exile signature remains admitted"
     );
 
+    // A spell's exile names its own target group, however many cards that group takes.
+    compile_default(
+        crate::primitives::EffectContext::Spell,
+        EXILE,
+        TARGET,
+        Some(GROUP),
+    )
+    .expect("a spell's targeted graveyard exile has a result");
+
     let cases = [
-        (
-            "spell owner",
-            crate::primitives::EffectContext::Spell,
-            EXILE,
-            TARGET,
-            Some(GROUP),
-        ),
         (
             "non-Exile destination",
             crate::primitives::EffectContext::Ability,
@@ -23933,7 +23940,7 @@ mod combustible_gearhulk_program_compiler_tests {
                 chooser: TargetChooser::Controller,
                 min,
                 max,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: Vec::new(),
@@ -24679,7 +24686,7 @@ mod tidebinder_program_compiler_tests {
             chooser: TargetChooser::Controller,
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose target activated or triggered ability".into(),
             effect_indices: Vec::new(),
@@ -24783,7 +24790,7 @@ mod tidebinder_program_compiler_tests {
                 chooser: TargetChooser::Controller,
                 min: 0,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target activated or triggered ability".into(),
                 effect_indices: Vec::new(),

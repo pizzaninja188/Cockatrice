@@ -102,6 +102,7 @@ impl GameEngine {
                             trigger_context: pending.trigger_context,
                             program,
                             chosen_costs: None,
+                            announced_x: Some(pending.trigger_context.source_chosen_x.unwrap_or(0)),
                         },
                     )
                     .and_then(|()| {
@@ -144,6 +145,7 @@ impl GameEngine {
                     trigger_context: pending.trigger_context,
                     program: ability_program,
                     chosen_costs: None,
+                    announced_x: Some(pending.trigger_context.source_chosen_x.unwrap_or(0)),
                 },
             )
             .and_then(|()| {

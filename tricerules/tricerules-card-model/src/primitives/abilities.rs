@@ -1428,6 +1428,9 @@ pub enum TriggerCondition {
     /// instruction right before the delayed trigger added (CR 603.7a). No other combat phase counts.
     /// Moraug, Fury of Akoum; World at War.
     AtBeginningOfThatCombat,
+    /// Delayed-trigger-only condition: "at the beginning of your next end step", the first end step
+    /// that begins on any turn of the creating controller. Foggy Swamp Visions.
+    AtBeginningOfControllerNextEndStep,
     /// Delayed-trigger-only condition: the end step of the creating controller's next actual
     /// turn. Extra turns count; a skipped turn does not. If that turn has no end step, the
     /// delayed trigger expires without waiting for a later turn.
@@ -1930,6 +1933,7 @@ impl TriggerCondition {
             Self::AtBeginningOfNextEndStep
                 | Self::AtEndOfCombat
                 | Self::AtBeginningOfThatCombat
+                | Self::AtBeginningOfControllerNextEndStep
                 | Self::AtBeginningOfControllerNextTurnEndStep
                 | Self::AtBeginningOfNextTurnUpkeep
                 | Self::WhenControllerLosesControlOf
@@ -2151,6 +2155,7 @@ impl TriggerCondition {
                 }
                 | Self::AtBeginningOfNextEndStep
                 | Self::AtEndOfCombat
+                | Self::AtBeginningOfControllerNextEndStep
                 | Self::AtBeginningOfControllerNextTurnEndStep
                 | Self::AtBeginningOfNextTurnUpkeep
                 | Self::WhenControllerLosesControlOf
@@ -3049,6 +3054,10 @@ impl TriggeredAbilityDef {
                 TriggerCondition::AtBeginningOfNextEndStep,
                 [SpellEffectKind::SacrificeObservedObjects],
             ) => Some("At the beginning of the next end step, sacrifice those tokens.".into()),
+            (
+                TriggerCondition::AtBeginningOfControllerNextEndStep,
+                [SpellEffectKind::SacrificeObservedObjects],
+            ) => Some("At the beginning of your next end step, sacrifice those tokens.".into()),
             (
                 TriggerCondition::AtBeginningOfControllerNextTurnEndStep,
                 [SpellEffectKind::SacrificeObservedObjects],

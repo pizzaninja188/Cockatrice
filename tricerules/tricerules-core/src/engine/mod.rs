@@ -221,6 +221,7 @@ use continuous::EffectiveActivatedAbility;
 pub(crate) mod connive;
 mod copying;
 pub(crate) use copying::CopyEffectDuration;
+mod counter_distribution;
 mod counters;
 mod custom_resolution;
 pub(crate) mod damage;

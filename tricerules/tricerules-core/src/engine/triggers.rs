@@ -4730,7 +4730,7 @@ impl GameEngine {
             ability.targeting.as_ref(),
             ability_program,
         );
-        schema.settle_trigger_x(
+        schema.settle_x(
             ability.targeting.as_ref(),
             trigger_context.source_chosen_x.unwrap_or(0),
         );

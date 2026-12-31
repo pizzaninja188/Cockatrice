@@ -53,6 +53,15 @@ pub(crate) fn is_private_affected_player_discard_profile(effect: &SpellEffectKin
         && reveals.is_none()
 }
 
+/// How a target group's size follows the announced X.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum XTargetCount {
+    /// "Up to X target creatures".
+    UpTo,
+    /// "X target creature cards".
+    Exactly,
+}
+
 /// Authored target declaration for one spell, mode, activated ability, or triggered ability.
 /// Omit it to retain the legacy single required group containing every targeted effect.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,12 +88,12 @@ pub struct TargetGroupDef {
     pub controlled_by_chooser: bool,
     pub min: u32,
     pub max: u32,
-    /// "Up to X target ..." where X was announced while turning the source face up (CR 107.3f):
-    /// the group's maximum is the lower of `max` and that X, so no target may be chosen for an X
-    /// of 0. Only for a "when this is turned face up" ability of a card with {X} in its disguise
-    /// cost (Aurelia's Vindicator).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub max_is_x: bool,
+    /// "Up to X target ..." or "X target ...": the announced X sets how many targets the group
+    /// takes. `max` still limits "up to X", but not an exact count. X is announced with a spell's mana cost or a cast-cost option
+    /// (Crashing Wave, Foggy Swamp Visions; CR 107.3a), or while turning the source face up for a
+    /// "when this is turned face up" ability (Aurelia's Vindicator; CR 107.3f). `min` stays 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count_from_x: Option<XTargetCount>,
     /// "With total mana value 3 or less" (Call of the Death-Dweller) or "X or less" (Fire Lord
     /// Sozin): a limit on the chosen graveyard cards' mana values added together. It restricts
     /// the announcement (CR 601.2c, 603.3d), so it is not checked again at resolution: a card's
@@ -326,9 +335,9 @@ pub enum UnpaidTargets {
 }
 
 impl TargetGroupDef {
-    /// Whether this group reads the X its trigger carries.
-    pub(crate) fn reads_trigger_x(&self) -> bool {
-        self.max_is_x || self.total_mana_value_at_most == Some(TotalManaValueLimit::X)
+    /// Whether this group reads the X announced for its spell or carried by its trigger.
+    pub(crate) fn reads_x(&self) -> bool {
+        self.count_from_x.is_some() || self.total_mana_value_at_most == Some(TotalManaValueLimit::X)
     }
 
     /// Admit a whole-group mana value limit and give its value before X is known.
@@ -581,7 +590,9 @@ pub struct TargetGroupSchema<'effects, 'targeting> {
     pub prompt: Cow<'targeting, str>,
     pub distinct_from: Cow<'targeting, [u32]>,
     pub relation: Option<TargetGroupRelation>,
-    /// The settled whole-group mana value limit. An X limit is 0 until `settle_trigger_x`.
+    /// Set until `settle_x` replaces `min` and `max` with the announced X.
+    pub count_from_x: Option<XTargetCount>,
+    /// The settled whole-group mana value limit. An X limit is 0 until `settle_x`.
     pub total_mana_value_at_most: Option<u32>,
     pub bindings: Vec<TargetBinding<'effects>>,
 }
@@ -677,6 +688,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     )?,
                     distinct_from: Cow::Borrowed(group.distinct_from.as_slice()),
                     relation: group.relation,
+                    count_from_x: group.count_from_x,
                     total_mana_value_at_most: group.unsettled_total_mana_value(&bindings)?,
                     bindings,
                 });
@@ -716,6 +728,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                     prompt: Cow::Borrowed("Choose a target"),
                     distinct_from: Cow::Borrowed(&[]),
                     relation: None,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     bindings,
                 });
@@ -1193,6 +1206,7 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
                 prompt: target_group_prompt(&targeting.groups, &bindings, group_index, false)?,
                 distinct_from: Cow::Borrowed(group.distinct_from.as_slice()),
                 relation: group.relation,
+                count_from_x: group.count_from_x,
                 total_mana_value_at_most: group.unsettled_total_mana_value(&bindings)?,
                 bindings,
             });
@@ -1255,13 +1269,15 @@ impl<'effects, 'targeting> TargetSchema<'effects, 'targeting> {
         }
     }
 
-    /// Bind the X its trigger carries to each "up to X target" maximum and each "total mana
-    /// value X or less" limit.
-    pub fn settle_trigger_x(&mut self, targeting: Option<&TargetingDef>, x: u32) {
+    /// Bind the announced X to each "X target" count and each "total mana value X or less" limit.
+    pub fn settle_x(&mut self, targeting: Option<&TargetingDef>, x: u32) {
         let authored = targeting.map_or(&[][..], |targeting| &targeting.groups);
         for (group, authored) in self.groups.iter_mut().zip(authored) {
-            if authored.max_is_x {
-                group.max = authored.max.min(x);
+            if let Some(count) = group.count_from_x.take() {
+                (group.min, group.max) = match count {
+                    XTargetCount::UpTo => (group.min, authored.max.min(x)),
+                    XTargetCount::Exactly => (x, x),
+                };
             }
             if authored.total_mana_value_at_most == Some(TotalManaValueLimit::X) {
                 group.total_mana_value_at_most = Some(x);
@@ -3547,7 +3563,7 @@ mod tests {
                 chooser: TargetChooser::Controller,
                 min,
                 max,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target creature".into(),
                 effect_indices,
@@ -3606,7 +3622,7 @@ mod tests {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: prompt.into(),
             effect_indices: vec![0],
@@ -3652,7 +3668,7 @@ mod tests {
             chooser: TargetChooser::Controller,
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Unexpected target".into(),
             effect_indices: vec![0],
@@ -3850,7 +3866,7 @@ mod tests {
                     chooser: Default::default(),
                     min,
                     max,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose a creature".into(),
                     effect_indices: vec![0],
@@ -3897,7 +3913,7 @@ mod tests {
                 chooser: TargetChooser::Controller,
                 min: 1,
                 max: 1,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target opponent".into(),
                 effect_indices: vec![0, 2],
@@ -3937,7 +3953,7 @@ mod tests {
                 chooser: Default::default(),
                 min,
                 max,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: "Choose target player".into(),
                 effect_indices: vec![0],
@@ -3978,7 +3994,7 @@ mod tests {
                     chooser: Default::default(),
                     min,
                     max,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose target player".into(),
                     effect_indices: vec![0],
@@ -4174,7 +4190,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose a creature you control".into(),
                     effect_indices: vec![0],
@@ -4188,7 +4204,7 @@ mod tests {
                     chooser: Default::default(),
                     min: 1,
                     max: 1,
-                    max_is_x: false,
+                    count_from_x: None,
                     total_mana_value_at_most: None,
                     prompt: "Choose a creature an opponent controls".into(),
                     effect_indices: vec![0],
@@ -4329,7 +4345,7 @@ mod tests {
                 chooser: Default::default(),
                 min: 0,
                 max: 2,
-                max_is_x: false,
+                count_from_x: None,
                 total_mana_value_at_most: None,
                 prompt: String::new(),
                 effect_indices: vec![0],
@@ -4364,7 +4380,7 @@ mod tests {
             chooser: Default::default(),
             min,
             max,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: String::new(),
             effect_indices: vec![0],
@@ -4451,7 +4467,7 @@ mod tests {
             chooser: Default::default(),
             min: 1,
             max: 1,
-            max_is_x: false,
+            count_from_x: None,
             total_mana_value_at_most: None,
             prompt: "Choose".into(),
             effect_indices: vec![effect],

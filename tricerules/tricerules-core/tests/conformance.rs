@@ -1047,19 +1047,24 @@ fn hand_play(
         } else {
             let (selected_modes, linked_costs) =
                 offers::spell_modes(e, actor, offer.min_modes, &offer.modes)?;
+            let target_offer = legal
+                .valid_targets_by_hand_slot
+                .get(&((slot << 8) | face as u32));
+            // "X target creatures": the one target chosen from the offer needs an X of 1.
+            let x_value = u32::from(target_offer.is_some_and(|offer| {
+                offer
+                    .groups
+                    .iter()
+                    .any(|group| group.count_from_x != TargetCountFromX::Unspecified as i32)
+            }));
             RuledCommand {
                 cmd: Some(Cmd::CastSpell(CastSpell {
+                    x_value,
                     source: Some(helpers::hand_cast_source(slot as usize)),
                     face_index: face as u32,
                     cast_method: offer.cast_method,
                     flex_payments: offers::hybrid_phyrexian_choices(&offer.cost)?,
-                    targets: offers::targets(
-                        e,
-                        actor,
-                        legal
-                            .valid_targets_by_hand_slot
-                            .get(&((slot << 8) | face as u32)),
-                    )?,
+                    targets: offers::targets(e, actor, target_offer)?,
                     selected_modes,
                     cost_selections: offers::costs(offer.cost_choices.as_ref())?,
                     cast_cost_group_selections: offers::cast_cost_groups(

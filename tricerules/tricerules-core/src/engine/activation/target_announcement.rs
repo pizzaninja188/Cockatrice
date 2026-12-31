@@ -57,6 +57,7 @@ impl GameEngine {
             trigger_context: TriggerContext::default(),
             program: self.program_for_activation_occurrence(&internal.effective.occurrence),
             chosen_costs: None,
+            announced_x: Some(0),
         }
     }
 
