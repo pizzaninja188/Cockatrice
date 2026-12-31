@@ -1042,3 +1042,6 @@ mod issue_488_repeated_search;
 
 #[path = "scenario/issue_489_chosen_player_gains_control.rs"]
 mod issue_489_chosen_player_gains_control;
+
+#[path = "scenario/issue_527_collect_evidence.rs"]
+mod issue_527_collect_evidence;

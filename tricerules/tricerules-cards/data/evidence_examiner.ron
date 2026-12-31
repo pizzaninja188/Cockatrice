@@ -1,0 +1,36 @@
+// Oracle a3468804-26ad-4919-b030-a1906a7029e8; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings (2024-02-02). CR
+// 701.59a-b (collect evidence), 506.1 and 603.2b (beginning of combat trigger), 118.12 (an optional
+// payment during resolution) and 701.16a (investigate). Rulings: the last ability sees evidence
+// collected for any reason, and a graveyard that can't reach the total can't be chosen from.
+(
+  id: "evidence_examiner",
+  name: "Evidence Examiner",
+  face_id: "evidence_examiner",
+  mana_cost: "{G}{U}",
+  types: ["Creature", "Merfolk", "Detective"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "begin_combat_collect_evidence",
+      presentation: OracleLines([1]),
+      trigger: AtBeginningOfCombat(),
+      program: Some((body: (steps: [
+        (id: "collect_evidence", kind: Choose(
+          choice: "collect_evidence",
+          chooser: Controller,
+          optional: true,
+          branches: [(branch_id: "collect_evidence", cost: CollectEvidence(minimum: 4), body: ())],
+          otherwise: (),
+        )),
+      ]))),
+    ),
+    (
+      ability_id: "evidence_collected_investigate",
+      presentation: OracleLines([2]),
+      trigger: WheneverYouCollectEvidence,
+      effect: [Investigate(count: 1)],
+    ),
+  ],
+)

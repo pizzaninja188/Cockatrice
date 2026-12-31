@@ -1,0 +1,96 @@
+// Collect evidence (#527). scenario/issue_527_collect_evidence.rs covers the prompt itself, evidence
+// 0 and more than two players.
+[
+  (
+    name: "evidence examiner collects evidence at combat and investigates once for all the cards",
+    setup: [
+      Battlefield(card: "evidence_examiner"),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "grizzly_bears", name: "second"),
+      Graveyard(card: "grizzly_bears", name: "third"),
+      Graveyard(card: "forest"),
+      Graveyard(card: "hill_giant", player: 1),
+    ],
+    play: [
+      AdvanceTo(0, "BeginCombat"),
+      Pass,
+      ChooseBranch(0),
+      Rejected(Choose(["grizzly_bears"])),
+      Rejected(Choose(["grizzly_bears", "forest"])),
+      Rejected(Choose(["hill_giant"])),
+      Rejected(Choose(["grizzly_bears", "hill_giant"])),
+      // More than the total needs, including a land, is still one collection.
+      Choose(["grizzly_bears", "second", "third", "forest"]),
+      ResolveAll,
+      Expect([
+        InZone("grizzly_bears", "Exile"),
+        InZone("third", "Exile"),
+        InZone("forest", "Exile"),
+        InZone("hill_giant", "Graveyard"),
+        Tokens(0, "clue", 1),
+        Tokens(1, "clue", 0),
+      ]),
+    ],
+  ),
+  (
+    name: "evidence examiner may decline to collect evidence",
+    setup: [
+      Battlefield(card: "evidence_examiner"),
+      Graveyard(card: "hill_giant"),
+    ],
+    play: [
+      AdvanceTo(0, "BeginCombat"),
+      Pass,
+      Decline,
+      ResolveAll,
+      Expect([InZone("hill_giant", "Graveyard"), Tokens(0, "clue", 0)]),
+    ],
+  ),
+  (
+    name: "evidence examiner cannot collect evidence from too small a graveyard",
+    setup: [
+      Battlefield(card: "evidence_examiner"),
+      Graveyard(card: "bog_wraith", player: 1),
+      Graveyard(card: "grizzly_bears"),
+      Graveyard(card: "lightning_bolt"),
+    ],
+    play: [
+      AdvanceTo(0, "BeginCombat"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), StackSize(0), Tokens(0, "clue", 0)]),
+    ],
+  ),
+  (
+    name: "evidence examiner investigates for evidence collected to cast a spell or activate an ability",
+    setup: [
+      Battlefield(card: "evidence_examiner"),
+      Battlefield(card: "evidence_examiner", name: "theirs", player: 1),
+      Battlefield(card: "forensic_researcher"),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Hand(card: "crimestopper_sprite"),
+      Hand(card: "crimestopper_sprite", name: "plain sprite"),
+      Graveyard(card: "bog_wraith"),
+      Graveyard(card: "hill_giant"),
+      Graveyard(card: "giant_spider"),
+    ],
+    play: [
+      Cast(card: "crimestopper_sprite", costs: [(0, 0, ["bog_wraith", "hill_giant"])]),
+      Expect([StackSize(2)]),
+      Pass,
+      Expect([Tokens(0, "clue", 1), Tokens(1, "clue", 0), StackSize(1)]),
+      Pass,
+      TriggerTargets([Object("grizzly_bears")]),
+      ResolveAll,
+      Activate(source: "forensic_researcher", ability: 1, targets: [Object("grizzly_bears")], costs: [(1, "giant_spider")]),
+      Expect([StackSize(2)]),
+      ResolveAll,
+      Expect([Tokens(0, "clue", 2), Tokens(1, "clue", 0)]),
+      Cast(card: "plain sprite"),
+      Expect([StackSize(1)]),
+      Pass,
+      TriggerTargets([Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Tokens(0, "clue", 2)]),
+    ],
+  ),
+]
