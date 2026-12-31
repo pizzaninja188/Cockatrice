@@ -1039,3 +1039,6 @@ mod issue_443_observed_spell_copies;
 
 #[path = "scenario/issue_488_repeated_search.rs"]
 mod issue_488_repeated_search;
+
+#[path = "scenario/issue_489_chosen_player_gains_control.rs"]
+mod issue_489_chosen_player_gains_control;

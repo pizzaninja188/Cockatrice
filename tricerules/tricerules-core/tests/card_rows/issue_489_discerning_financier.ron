@@ -1,0 +1,59 @@
+// #489: Discerning Financier makes a Treasure while behind on lands, and gives Treasures away for
+// cards. scenario/issue_489_chosen_player_gains_control.rs covers the choice among several players.
+[
+  (
+    name: "discerning financier makes a treasure only in its controller's upkeep while behind on lands",
+    setup: [
+      Battlefield(card: "discerning_financier"), Battlefield(card: "forest", name: "mine"),
+      Battlefield(card: "forest", name: "a", player: 1), Battlefield(card: "forest", name: "b", player: 1),
+    ],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Upkeep"),
+      Expect([StackSize(1), Tokens(0, "treasure", 0)]),
+      ResolveAll,
+      Expect([Tokens(0, "treasure", 1), Tokens(1, "treasure", 0)]),
+    ],
+  ),
+  (
+    name: "discerning financier does nothing in an upkeep with equal lands",
+    setup: [
+      Battlefield(card: "discerning_financier"), Battlefield(card: "forest", name: "mine"),
+      Battlefield(card: "forest", name: "theirs", player: 1),
+    ],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Expect([StackSize(0), Tokens(0, "treasure", 0)]),
+    ],
+  ),
+  (
+    name: "discerning financier gives a treasure you control to the other player and draws a card",
+    setup: [
+      Battlefield(card: "discerning_financier"), Battlefield(card: "goldhound"),
+      Battlefield(card: "goldhound", name: "theirs", player: 1), Battlefield(card: "ornithopter"),
+    ],
+    play: [
+      Rejected(Activate(source: "discerning_financier", mana: "{2}{W}", targets: [Object("theirs")])),
+      Rejected(Activate(source: "discerning_financier", mana: "{2}{W}", targets: [Object("ornithopter")])),
+      Rejected(Activate(source: "discerning_financier", mana: "{3}", targets: [Object("goldhound")])),
+      Activate(source: "discerning_financier", mana: "{2}{W}", targets: [Object("goldhound")]),
+      Expect([Controller("goldhound", 0), HandChange(0, 0)]),
+      ResolveAll,
+      Expect([Controller("goldhound", 1), Controller("discerning_financier", 0), HandChange(0, 1), HandChange(1, 0)]),
+    ],
+  ),
+  (
+    name: "discerning financier draws nothing once its target treasure is gone",
+    setup: [
+      Battlefield(card: "discerning_financier"), Battlefield(card: "goldhound"),
+      Hand(card: "lightning_bolt"),
+    ],
+    play: [
+      Activate(source: "discerning_financier", mana: "{2}{W}", targets: [Object("goldhound")]),
+      Cast(card: "lightning_bolt", targets: [Object("goldhound")]),
+      ResolveAll,
+      Expect([InZone("goldhound", "Graveyard"), HandChange(0, -1)]),
+    ],
+  ),
+]
