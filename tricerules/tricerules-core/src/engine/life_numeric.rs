@@ -7,7 +7,7 @@ pub(super) struct NumericCheckpoint {
     pending_spell: Option<casting::PendingSpellCastInternal>,
     pending_ability: Option<activation::PendingAbilityActivationInternal>,
     pending_counter_cost: Option<activation::PendingCounterCostInternal>,
-    pending_attack_declaration: Option<combat::PendingAttackDeclarationInternal>,
+    pending_attack_declaration: Option<Box<combat::PendingAttackDeclarationInternal>>,
     private_zones: HashMap<PlayerId, PrivateZoneSnapshot>,
     battlefield: Option<BattlefieldViewSnapshot>,
     first_strike: bool,

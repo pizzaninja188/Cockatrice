@@ -1428,7 +1428,8 @@ pub struct GameEngine {
     pending_spell_cast_internal: Option<casting::PendingSpellCastInternal>,
     pending_ability_activation_internal: Option<activation::PendingAbilityActivationInternal>,
     pending_counter_cost_internal: Option<activation::PendingCounterCostInternal>,
-    pending_attack_declaration_internal: Option<combat::PendingAttackDeclarationInternal>,
+    /// Boxed: it holds two whole game states, which would otherwise take most of every engine value.
+    pending_attack_declaration_internal: Option<Box<combat::PendingAttackDeclarationInternal>>,
     /// Shared process-wide registry (`tricerules_cards::registry::global()`); read-only.
     registry: &'static CardRegistry,
     /// Debug-only: whether this session accepts `DevCommand` (see `engine::dev`). Off unless the

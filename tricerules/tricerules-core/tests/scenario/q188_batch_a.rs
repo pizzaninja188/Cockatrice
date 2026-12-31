@@ -1422,14 +1422,13 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
     let roots = mana_gift(0, 0, 0, 0, 1, 0);
     let tides = mana_gift(0, 1, 0, 0, 0, 5);
 
-    // One engine at a time: this many live ones would overflow the test thread's stack.
     let mut e = engine(188_014_001);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![]);
-    e = engine(188_014_002);
+    let mut e = engine(188_014_002);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![(3, vec![])]);
-    e = engine(188_014_003);
+    let mut e = engine(188_014_003);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![(1, vec![])]);
-    e = engine(188_014_004);
+    let mut e = engine(188_014_004);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
     expect_modal_rejected(
         &mut e,
@@ -1437,9 +1436,9 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         ivory,
         vec![(1, permanent_target(artifact))],
     );
-    e = engine(188_014_005);
+    let mut e = engine(188_014_005);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![(2, vec![])]);
-    e = engine(188_014_006);
+    let mut e = engine(188_014_006);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
     expect_modal_rejected(
         &mut e,
@@ -1447,15 +1446,15 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         ivory,
         vec![(2, permanent_target(artifact))],
     );
-    e = engine(188_014_007);
+    let mut e = engine(188_014_007);
     expect_modal_rejected(&mut e, "ivory_charm", ivory, vec![(0, vec![]), (1, vec![])]);
 
     // Evolution Charm illegal modes and targets.
-    e = engine(188_014_010);
+    let mut e = engine(188_014_010);
     expect_modal_rejected(&mut e, "evolution_charm", evolution, vec![]);
-    e = engine(188_014_011);
+    let mut e = engine(188_014_011);
     expect_modal_rejected(&mut e, "evolution_charm", evolution, vec![(3, vec![])]);
-    e = engine(188_014_012);
+    let mut e = engine(188_014_012);
     let enemy_bear = inject_graveyard_card(&mut e, 1, "grizzly_bears");
     expect_modal_rejected(
         &mut e,
@@ -1463,7 +1462,7 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         evolution,
         vec![(1, graveyard_target(enemy_bear))],
     );
-    e = engine(188_014_013);
+    let mut e = engine(188_014_013);
     let own_bolt = inject_graveyard_card(&mut e, 0, "lightning_bolt");
     expect_modal_rejected(
         &mut e,
@@ -1471,9 +1470,9 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         evolution,
         vec![(1, graveyard_target(own_bolt))],
     );
-    e = engine(188_014_014);
+    let mut e = engine(188_014_014);
     expect_modal_rejected(&mut e, "evolution_charm", evolution, vec![(1, vec![])]);
-    e = engine(188_014_015);
+    let mut e = engine(188_014_015);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
     expect_modal_rejected(
         &mut e,
@@ -1481,21 +1480,21 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         evolution,
         vec![(2, permanent_target(artifact))],
     );
-    e = engine(188_014_016);
+    let mut e = engine(188_014_016);
     expect_modal_rejected(&mut e, "evolution_charm", evolution, vec![(2, vec![])]);
 
     // Thirsting Roots illegal modes.
-    e = engine(188_014_020);
+    let mut e = engine(188_014_020);
     expect_modal_rejected(&mut e, "thirsting_roots", roots, vec![]);
-    e = engine(188_014_021);
+    let mut e = engine(188_014_021);
     expect_modal_rejected(&mut e, "thirsting_roots", roots, vec![(2, vec![])]);
 
     // Read the Tides illegal modes, targets and counts.
-    e = engine(188_014_030);
+    let mut e = engine(188_014_030);
     expect_modal_rejected(&mut e, "read_the_tides", tides, vec![]);
-    e = engine(188_014_031);
+    let mut e = engine(188_014_031);
     expect_modal_rejected(&mut e, "read_the_tides", tides, vec![(2, vec![])]);
-    e = engine(188_014_032);
+    let mut e = engine(188_014_032);
     let artifact = inject_permanent_on_battlefield(&mut e, 1, "bonesplitter");
     expect_modal_rejected(
         &mut e,
@@ -1503,7 +1502,7 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         tides,
         vec![(1, permanent_target(artifact))],
     );
-    e = engine(188_014_033);
+    let mut e = engine(188_014_033);
     let a = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let b = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     let c = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
@@ -1513,7 +1512,7 @@ fn q188_modal_spells_reject_illegal_targets_and_underfunded_casts() {
         tides,
         vec![(1, group_permanent_targets(&[a, b, c]))],
     );
-    e = engine(188_014_034);
+    let mut e = engine(188_014_034);
     let a = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
     expect_modal_rejected(
         &mut e,

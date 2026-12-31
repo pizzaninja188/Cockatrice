@@ -378,17 +378,18 @@ impl GameEngine {
         self.state.pending_attack_declaration = Some(pending.clone());
         let tap_triggers = self.collect_event_triggers(tap_events);
         let tap_triggers = self.reserve_trigger_uses(tap_triggers);
-        self.pending_attack_declaration_internal = Some(PendingAttackDeclarationInternal {
-            assignments: parsed_assignments,
-            tapped_attackers: tapping_attackers
-                .iter()
-                .filter_map(|object_id| self.trigger_object_ref(*object_id))
-                .collect(),
-            tap_triggers,
-            pre_attack_state,
-            payment_window_base: self.state.clone(),
-            mana_ability_receipts: Vec::new(),
-        });
+        self.pending_attack_declaration_internal =
+            Some(Box::new(PendingAttackDeclarationInternal {
+                assignments: parsed_assignments,
+                tapped_attackers: tapping_attackers
+                    .iter()
+                    .filter_map(|object_id| self.trigger_object_ref(*object_id))
+                    .collect(),
+                tap_triggers,
+                pre_attack_state,
+                payment_window_base: self.state.clone(),
+                mana_ability_receipts: Vec::new(),
+            }));
 
         // The chosen creatures have been tapped, but are not yet attackers. Trigger snapshots
         // remain parked until the attack transaction either commits or is reversed.
