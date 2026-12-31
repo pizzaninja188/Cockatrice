@@ -1,0 +1,37 @@
+// Oracle 16af0a22-833e-47c6-ac27-002702194595; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. The tokens have
+// only the cards' printed values, with 0 for any X in a mana cost, and "your next end step" can be
+// this turn's. CR 701.67 (waterbend), 107.3a (announced X), 707.2 (copiable values), 603.7b.
+(
+  id: "foggy_swamp_visions",
+  name: "Foggy Swamp Visions",
+  face_id: "foggy_swamp_visions",
+  mana_cost: "{1}{B}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [Waterbend(option_id: "waterbend", presentation: OracleLines([1]), cost: "{X}")],
+  )],
+  spell_program: Some((body: (steps: [
+    (id: "exile", bind: ["exiled"], kind: Perform(MoveGraveyardCards(
+      filter: (owner: AnyPlayer, card: Some((card_type: Some(Creature)))),
+      destination: Exile,
+    ))),
+    (id: "copy", input: Some("exiled"), kind: Perform(CreateTokenCopies(
+      count: 1,
+      source: ExiledCards,
+      sacrifice_timing: Some(ControllerNextEndStep),
+    ))),
+  ]), target_bindings: [
+    (instruction_id: "exile", role: Target, target_group_index: 0),
+  ])),
+  targeting: Some((groups: [(
+    min: 0,
+    max: 4294967295,
+    count_from_x: Some(Exactly),
+    prompt: "Choose X target creature cards in graveyards",
+    effect_indices: [],
+  )])),
+)

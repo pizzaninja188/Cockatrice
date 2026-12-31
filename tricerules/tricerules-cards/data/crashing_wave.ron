@@ -1,0 +1,33 @@
+// Oracle c8d3936f-4c08-4ffe-83c9-7ed26fb8f9cd; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. The counters
+// aren't targeted: they are divided as the spell resolves, among any tapped creatures the caster's
+// opponents control then, and nothing happens if every chosen target is illegal.
+// CR 701.67 (waterbend), 107.3a (announced X), 122.1d (stun counters), 608.2d.
+(
+  id: "crashing_wave",
+  name: "Crashing Wave",
+  face_id: "crashing_wave",
+  mana_cost: "{U}{U}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [Waterbend(option_id: "waterbend", presentation: OracleLines([1]), cost: "{X}")],
+  )],
+  spell_effect: [
+    Tap(subject: Chosen((kind: Creature))),
+    DistributeCountersAmong(
+      counter: Stun,
+      count: 3,
+      filter: (kind: Creature, controller: Opponent, tapped: Some(true)),
+    ),
+  ],
+  targeting: Some((groups: [(
+    min: 0,
+    max: 4294967295,
+    count_from_x: Some(UpTo),
+    prompt: "Choose up to X target creatures",
+    effect_indices: [0],
+  )])),
+)

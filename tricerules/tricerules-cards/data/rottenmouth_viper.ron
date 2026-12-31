@@ -1,0 +1,63 @@
+// Oracle 2c75623c-59f4-4449-ab43-9d1225185ad9; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. If this creature has
+// left the battlefield, its last-known counters are used. Each opponent in turn order makes every
+// choice, never picking one permanent or card twice; then all of it happens at once.
+// CR 118.8 (additional costs), 601.2f (cost reduction), 101.4 (APNAP choices), 608.2h, 701.21a.
+(
+  id: "rottenmouth_viper",
+  name: "Rottenmouth Viper",
+  face_id: "rottenmouth_viper",
+  mana_cost: "{5}{B}",
+  types: ["Creature", "Elemental", "Snake"],
+  power: 6,
+  toughness: 6,
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    options: [SacrificeAnyNumber(
+      option_id: "sacrifice_nonland",
+      filter: (kind: AnyPermanent, excluded_permanent_types: [Land]),
+    )],
+  )],
+  cost_modifiers: [CastCostObjectGenericReduction(
+    amount_per_object: 1,
+    option: (group_id: "additional_cost", option_id: "sacrifice_nonland"),
+  )],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "blight", kind: Perform(PutCounters(subject: Source, counter: Blight, count: 1))),
+      (id: "each_opponent_may", bind: ["sacrificed", "outcomes"], kind: Perform(ChooseAndSacrifice(
+        players: EachOpponent,
+        count: 1,
+        filter: (kind: AnyPermanent, excluded_permanent_types: [Land]),
+        optional: true,
+        or_discard: true,
+        rounds: Some(Count(SourceCounterCount(counter: Blight))),
+      ))),
+      (id: "lose_life", input: Some("outcomes"),
+        kind: Perform(LoseLife(amount: Fixed(4), who: ProgramInputPlayers(DidNot)))),
+    ]))),
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [],
+    program: Some((body: (steps: [
+      (id: "blight", kind: Perform(PutCounters(subject: Source, counter: Blight, count: 1))),
+      (id: "each_opponent_may", bind: ["sacrificed", "outcomes"], kind: Perform(ChooseAndSacrifice(
+        players: EachOpponent,
+        count: 1,
+        filter: (kind: AnyPermanent, excluded_permanent_types: [Land]),
+        optional: true,
+        or_discard: true,
+        rounds: Some(Count(SourceCounterCount(counter: Blight))),
+      ))),
+      (id: "lose_life", input: Some("outcomes"),
+        kind: Perform(LoseLife(amount: Fixed(4), who: ProgramInputPlayers(DidNot)))),
+    ]))),
+  )],
+)

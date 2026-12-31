@@ -1,0 +1,27 @@
+// Oracle c62b5c22-e058-436f-9575-a01cb2112829; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. The target must
+// be a spell or ability with exactly one target, and the new target must be legal; if none is, the
+// target stays the same. CR 118.8 (additional costs), 115.7a (changing a target).
+(
+  id: "redirect_lightning",
+  name: "Redirect Lightning",
+  face_id: "redirect_lightning",
+  mana_cost: "{R}",
+  types: ["Instant", "Lesson"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [
+      PayLife(option_id: "pay_5_life", amount: 5),
+      Mana(option_id: "pay_2", kind: AdditionalPayment, cost: "{2}"),
+    ],
+  )],
+  spell_effect: [ChangeTargetOfSpellOrAbility],
+  targeting: Some((groups: [(
+    min: 1,
+    max: 1,
+    prompt: "Choose target spell or ability with a single target",
+    effect_indices: [0],
+  )])),
+)

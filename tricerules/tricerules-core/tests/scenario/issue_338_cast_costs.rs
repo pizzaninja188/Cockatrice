@@ -6,6 +6,7 @@ use tricerules_core::Zone;
 use tricerules_proto::ruled::v1::{
     cast_cost_group_selection::SelectedObject, cost_selection::Selection, CastCostGroupSelection,
     CastCostOptionKind, CostObjectRef, CostObjectRefs, CostSelection, LegalCastCostOption,
+    TargetCountFromX,
 };
 
 fn object_ref(e: &GameEngine, object_id: u32) -> CostObjectRef {
@@ -312,4 +313,342 @@ fn issue_338_urgent_necropsy_offers_evidence_before_its_targets_fix_the_amount()
     );
     semantic::accepted(&mut e, 0, &command);
     assert_eq!(e.state.objects[&evidence].zone, Zone::Graveyard);
+}
+
+#[test]
+fn issue_338_a_waterbend_x_offer_carries_its_x_to_the_target_count() {
+    let mut e = semantic::main_phase(338_301);
+    inject_creature_with_stats(&mut e, 1, "grizzly_bears", 2, 2);
+    let (_, option) = offered(&mut e, "crashing_wave");
+    assert_eq!(option.kind(), CastCostOptionKind::Waterbend);
+    assert_eq!(option.additional_mana_cost, "{X}");
+    assert_eq!(option.maximum_x, Some(99));
+    assert!(option.selectable);
+    let slot = hand_index_for_card(&e, 0, "crashing_wave") as u32;
+    let batch = e.initial_response_batch();
+    let targets = &batch.legal_by_player[&0].valid_targets_by_hand_slot[&(slot << 8)];
+    assert_eq!(targets.groups[0].min, 0);
+    assert_eq!(
+        targets.groups[0].count_from_x(),
+        TargetCountFromX::UpTo,
+        "the client limits the targets to the X it announces"
+    );
+}
+
+/// Three players with empty hands; player 0 is active with ample mana.
+fn three_players(seed: u64) -> GameEngine {
+    let mut e = semantic::main_phase(seed);
+    append_third_player(&mut e);
+    for player in &mut e.state.players {
+        let hand = std::mem::take(&mut player.hand);
+        for object in &hand {
+            e.state.objects.get_mut(object).unwrap().zone = Zone::Library;
+        }
+        player.library.extend(hand);
+    }
+    e
+}
+
+fn all_pass(e: &mut GameEngine) -> RuledEventBatch {
+    let mut last = RuledEventBatch::default();
+    for _ in 0..e.state.players.iter().filter(|p| !p.has_lost).count() {
+        let player = e.state.priority_player_id();
+        last = semantic::accepted(e, player, &pass());
+    }
+    last
+}
+
+fn answer(e: &mut GameEngine, player: i32, chosen: &[u32]) -> RuledEventBatch {
+    let deciding = e.state.pending_resolution.as_ref().unwrap().deciding_player;
+    assert_eq!(deciding, player);
+    semantic::accepted(e, player, &submit_resolution_choice(chosen.to_vec()))
+}
+
+fn branch(e: &mut GameEngine, player: i32, index: u32) -> RuledEventBatch {
+    let deciding = e.state.pending_resolution.as_ref().unwrap().deciding_player;
+    assert_eq!(deciding, player);
+    semantic::accepted(e, player, &select_resolution_branch(index))
+}
+
+fn selectable(batch: &RuledEventBatch) -> Vec<bool> {
+    find_resolution_choice(batch)
+        .expect("a published choice")
+        .resolution_branches
+        .iter()
+        .map(|option| option.selectable)
+        .collect()
+}
+
+fn zone(e: &GameEngine, object: u32) -> Zone {
+    e.state.objects[&object].zone
+}
+
+/// Cast a waterbend {X} spell, paying X with mana.
+fn cast_with_x(e: &mut GameEngine, card: &str, x: u32, targets: Vec<TargetRef>) {
+    let mut command = cast(e, card, vec![CastCostGroupSelection::default()], targets);
+    let Some(Cmd::CastSpell(spell)) = command.cmd.as_mut() else {
+        unreachable!()
+    };
+    spell.x_value = x;
+    semantic::accepted(e, 0, &command);
+}
+
+/// Rottenmouth Viper has entered and its trigger is on the stack; it already has `counters`.
+fn viper_entered(e: &mut GameEngine, counters: u32) -> u32 {
+    let viper = inject_card_into_hand(e, 0, "rottenmouth_viper");
+    grant_pool(e, 0);
+    let command = cast(e, "rottenmouth_viper", vec![], vec![]);
+    semantic::accepted(e, 0, &command);
+    all_pass(e);
+    assert_eq!(
+        (zone(e, viper), e.state.stack.len()),
+        (Zone::Battlefield, 1)
+    );
+    let object = e.state.objects.get_mut(&viper).unwrap();
+    object.set_counter(CounterKind::Blight, counters);
+    viper
+}
+
+#[test]
+fn issue_338_viper_asks_one_opponent_every_time_before_the_next_and_acts_once() {
+    let mut e = three_players(338_302);
+    viper_entered(&mut e, 2);
+    let bears = put_ready(&mut e, 1, "grizzly_bears");
+    let thrown = inject_card_into_hand(&mut e, 1, "serra_angel");
+    let giant = put_ready(&mut e, 2, "hill_giant");
+    let first = all_pass(&mut e);
+    assert_eq!(selectable(&first), [true, true, true]);
+    branch(&mut e, 1, 0);
+    // A lone candidate needs no further answer, and can't be chosen twice.
+    assert_eq!(zone(&e, bears), Zone::Battlefield, "nothing moves yet");
+    let offer = e.state.pending_resolution.clone().unwrap();
+    assert!(offer.presentation.prompt.ends_with("(2 of 3)."));
+    reject_unchanged(&mut e, 1, &select_resolution_branch(0));
+    // The third time, player 1 has nothing left to sacrifice or discard.
+    let next = branch(&mut e, 1, 1);
+    assert_eq!(zone(&e, thrown), Zone::Hand);
+    assert_eq!(find_resolution_choice(&next).unwrap().deciding_player_id, 2);
+    assert!(!format!("{next:?}").contains("Serra Angel"));
+    branch(&mut e, 2, 2);
+    branch(&mut e, 2, 0);
+    // The only creature is taken and the hand is empty, so there is no third choice. Both of
+    // player 1's cards reach their graveyard in one event, in the order they choose (CR 404.3).
+    answer(&mut e, 1, &[bears, thrown]);
+    assert!(e.state.pending_resolution.is_none() && e.state.stack.is_empty());
+    assert_eq!(
+        [bears, thrown, giant].map(|object| zone(&e, object)),
+        [Zone::Graveyard; 3]
+    );
+    let life: Vec<_> = e.state.players.iter().map(|player| player.life).collect();
+    assert_eq!(life, [20, 16, 12]);
+}
+
+#[test]
+fn issue_338_a_departed_viper_uses_its_last_known_counters() {
+    let mut e = three_players(338_303);
+    let viper = viper_entered(&mut e, 2);
+    inject_card_into_hand(&mut e, 0, "murder");
+    grant_pool(&mut e, 0);
+    let murder = cast(&e, "murder", vec![], target_object(viper));
+    semantic::accepted(&mut e, 0, &murder);
+    all_pass(&mut e);
+    assert_eq!(zone(&e, viper), Zone::Graveyard);
+    all_pass(&mut e);
+    let life: Vec<_> = e.state.players.iter().map(|player| player.life).collect();
+    assert_eq!(life, [20, 12, 12], "two counters, and nobody could act");
+}
+
+#[test]
+fn issue_338_a_leaving_opponent_ends_only_their_own_viper_choices() {
+    for leaver in [1, 2] {
+        let mut e = three_players(338_304);
+        viper_entered(&mut e, 1);
+        for player in [1, 2] {
+            inject_card_into_hand(&mut e, player, "serra_angel");
+            inject_card_into_hand(&mut e, player, "hill_giant");
+        }
+        all_pass(&mut e);
+        branch(&mut e, 1, 2);
+        semantic::accepted(&mut e, leaver, &concede());
+        let survivor = 3 - leaver;
+        if survivor == 1 {
+            branch(&mut e, 1, 2);
+        } else {
+            branch(&mut e, 2, 2);
+            branch(&mut e, 2, 2);
+        }
+        assert!(e.state.pending_resolution.is_none() && e.state.stack.is_empty());
+        assert_eq!(e.state.players[survivor as usize].life, 12, "{leaver}");
+    }
+}
+
+#[test]
+fn issue_338_crashing_wave_divides_its_counters_and_places_them_together() {
+    let mut e = three_players(338_305);
+    let stun = |e: &GameEngine, id| e.state.objects[&id].counter_count(CounterKind::Stun);
+    // Vorinclex halves what an opponent puts on each permanent, rounded down: three counters
+    // placed together on the Giant become one, and a lone one on the Bears becomes none.
+    let halved = put_ready(&mut e, 1, "hill_giant");
+    put_ready(&mut e, 1, "vorinclex,_monstrous_raider");
+    let lone = put_ready(&mut e, 2, "grizzly_bears");
+    inject_card_into_hand(&mut e, 0, "crashing_wave");
+    grant_pool(&mut e, 0);
+    let mut targets = target_object(halved);
+    targets.extend(target_object(lone));
+    cast_with_x(&mut e, "crashing_wave", 2, targets);
+    all_pass(&mut e);
+    answer(&mut e, 0, &[halved]);
+    assert_eq!(stun(&e, halved), 0, "counters wait for the whole division");
+    // Only the first choice may be declined.
+    reject_unchanged(&mut e, 0, &submit_resolution_choice(vec![]));
+    answer(&mut e, 0, &[halved]);
+    answer(&mut e, 0, &[lone]);
+    assert_eq!((stun(&e, halved), stun(&e, lone)), (1, 0));
+    assert!(e.state.stack.is_empty());
+}
+
+#[test]
+fn issue_338_crashing_wave_without_targets_still_stuns_and_survives_a_departure() {
+    let mut e = three_players(338_306);
+    let stun = |e: &GameEngine, id| e.state.objects[&id].counter_count(CounterKind::Stun);
+    let left = put_ready(&mut e, 1, "hill_giant");
+    let stays = put_ready(&mut e, 2, "grizzly_bears");
+    let own = put_ready(&mut e, 0, "savannah_lions");
+    for creature in [left, stays, own] {
+        e.state.objects.get_mut(&creature).unwrap().tapped = true;
+    }
+    for declined in [true, false] {
+        inject_card_into_hand(&mut e, 0, "crashing_wave");
+        grant_pool(&mut e, 0);
+        cast_with_x(&mut e, "crashing_wave", 0, vec![]);
+        all_pass(&mut e);
+        reject_unchanged(&mut e, 0, &submit_resolution_choice(vec![own]));
+        if declined {
+            answer(&mut e, 0, &[]);
+            assert!(e.state.stack.is_empty());
+            assert_eq!((stun(&e, left), stun(&e, stays)), (0, 0));
+        }
+    }
+    answer(&mut e, 0, &[left]);
+    answer(&mut e, 0, &[stays]);
+    semantic::accepted(&mut e, 1, &concede());
+    // The leaver's creature took its assigned counter along; the rest go to the only one left.
+    assert!(e.state.pending_resolution.is_none() && e.state.stack.is_empty());
+    assert_eq!(stun(&e, stays), 3);
+}
+
+#[test]
+fn issue_338_foggy_swamp_visions_copies_only_the_cards_it_exiled() {
+    let mut e = three_players(338_307);
+    let gone = inject_graveyard_card(&mut e, 1, "hill_giant");
+    let copied = inject_graveyard_card(&mut e, 2, "grizzly_bears");
+    inject_card_into_hand(&mut e, 0, "foggy_swamp_visions");
+    grant_pool(&mut e, 0);
+    let graveyard = |object_id| TargetRef {
+        object_id,
+        kind: TargetRefKind::Graveyard as i32,
+        ..Default::default()
+    };
+    cast_with_x(
+        &mut e,
+        "foggy_swamp_visions",
+        2,
+        vec![graveyard(gone), graveyard(copied)],
+    );
+    // One target leaves its graveyard in response.
+    e.state.players[1].graveyard.retain(|card| *card != gone);
+    e.state.players[1].hand.push(gone);
+    e.state.objects.get_mut(&gone).unwrap().zone = Zone::Hand;
+    all_pass(&mut e);
+    assert_eq!(
+        (zone(&e, gone), zone(&e, copied)),
+        (Zone::Hand, Zone::Exile)
+    );
+    let tokens: Vec<_> = e
+        .state
+        .objects
+        .values()
+        .filter(|object| object.is_token())
+        .map(|object| (object.card_id.clone(), object.controller))
+        .collect();
+    assert_eq!(tokens, [("grizzly_bears".to_string(), 0)]);
+}
+
+/// Cast Deadly Cover-Up with six mana value of evidence and stop at its first choice.
+fn cover_up(e: &mut GameEngine) {
+    let evidence = inject_graveyard_card(e, 0, "colossal_dreadmaw");
+    inject_card_into_hand(e, 0, "deadly_cover-up");
+    grant_pool(e, 0);
+    let selection = CastCostGroupSelection {
+        graveyard_objects: Some(CostObjectRefs {
+            objects: vec![object_ref(e, evidence)],
+        }),
+        ..Default::default()
+    };
+    let command = cast(e, "deadly_cover-up", vec![selection], vec![]);
+    semantic::accepted(e, 0, &command);
+    all_pass(e);
+}
+
+#[test]
+fn issue_338_cover_up_searches_the_exiled_cards_owner_and_may_find_less() {
+    let mut e = three_players(338_308);
+    let other = inject_graveyard_card(&mut e, 2, "grizzly_bears");
+    let picked = inject_graveyard_card(&mut e, 1, "forest");
+    let held = inject_card_into_hand(&mut e, 1, "forest");
+    let library = e.state.players[1].library.len();
+    let secret = inject_card_into_hand(&mut e, 1, "serra_angel");
+    cover_up(&mut e);
+    let offered = &e.state.pending_resolution.as_ref().unwrap().presentation;
+    assert_eq!(offered.candidates, [picked, other]);
+    assert_eq!((offered.min, offered.max), (1, 1));
+    let search = answer(&mut e, 0, &[picked]);
+    let search = find_resolution_choice(&search).unwrap();
+    // The limit is the number of cards looked at, which everyone can count, not how many match.
+    assert_eq!(search.max as usize, library + 2);
+    assert_eq!(search.min, 0);
+    reject_unchanged(&mut e, 0, &submit_resolution_choice(vec![secret]));
+    answer(&mut e, 0, &[held]);
+    assert_eq!(zone(&e, held), Zone::Exile);
+    assert_eq!(e.state.players[1].hand.len(), 2, "one card drawn for one");
+    assert_eq!(e.state.players[1].library.len(), library - 1);
+    assert!(e.state.stack.is_empty());
+}
+
+#[test]
+fn issue_338_cover_up_searches_for_either_half_of_a_split_card() {
+    let mut e = three_players(338_309);
+    let picked = inject_graveyard_card(&mut e, 1, "assault_battery");
+    let held = inject_card_into_hand(&mut e, 1, "assault_battery");
+    cover_up(&mut e);
+    answer(&mut e, 0, &[picked]);
+    answer(&mut e, 0, &[held]);
+    assert_eq!(zone(&e, held), Zone::Exile);
+}
+
+#[test]
+fn issue_338_cover_up_with_no_opponents_graveyard_searches_nothing() {
+    let mut e = three_players(338_310);
+    let library = e.state.players[1].library.clone();
+    cover_up(&mut e);
+    assert!(e.state.pending_resolution.is_none() && e.state.stack.is_empty());
+    assert_eq!(e.state.players[1].library, library, "nobody shuffled");
+}
+
+#[test]
+fn issue_338_viper_offers_every_nonland_permanent_with_its_reduction() {
+    let mut e = semantic::main_phase(338_311);
+    let ring = put_ready(&mut e, 0, "sol_ring");
+    let bears = put_ready(&mut e, 0, "grizzly_bears");
+    put_ready(&mut e, 0, "forest");
+    let (_, option) = offered(&mut e, "rottenmouth_viper");
+    assert_eq!(option.kind(), CastCostOptionKind::SacrificePermanent);
+    let candidates: Vec<_> = option
+        .candidate_objects
+        .iter()
+        .map(|candidate| candidate.object.as_ref().unwrap().object_id)
+        .collect();
+    assert_eq!(candidates, [ring, bears]);
+    assert_eq!((option.object_min, option.object_max), (1, 2));
+    assert_eq!(option.generic_cost_reduction_per_object, 1);
 }

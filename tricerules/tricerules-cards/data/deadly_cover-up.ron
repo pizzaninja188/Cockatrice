@@ -1,0 +1,50 @@
+// Oracle 04e2afbe-0c08-42bc-93e6-662066a958bf; source and rulings checked 2026-12-31 against the
+// pinned Scryfall bulk oracle-cards.jsonl.gz and the card's Scryfall rulings. The card is chosen
+// as the spell resolves, after the creatures died, and may be any card, even a basic land. Finding
+// fewer cards than there are is allowed. CR 701.59 (collect evidence), 701.23 (search), 121.2.
+(
+  id: "deadly_cover-up",
+  name: "Deadly Cover-Up",
+  face_id: "deadly_cover_up",
+  mana_cost: "{3}{B}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "evidence",
+    presentation: OracleLines([1]),
+    options: [CollectEvidence(option_id: "collect_evidence", presentation: OracleLines([1]), minimum: Fixed(6))],
+  )],
+  spell_program: Some((body: (steps: [
+    (id: "destroy_creatures", kind: Perform(DestroyAll(kind: (kind: Creature)))),
+    (id: "evidence_branch", kind: Choose(
+      choice: "evidence_branch",
+      chooser: Controller,
+      optional: false,
+      branches: [
+        (
+          branch_id: "collected",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "evidence", option_id: "collect_evidence")),
+          body: (steps: [
+            (id: "exile_card", bind: ["exiled"], kind: Perform(ChooseCard(
+              source: OpponentGraveyards,
+              filter: (),
+              destination: Exile,
+              optional: false,
+            ))),
+            (id: "exile_same_name", input: Some("exiled"), bind: ["from_hand"],
+              kind: Perform(ExileOwnersCardsWithSameName)),
+            (id: "draw", input: Some("from_hand"),
+              kind: Perform(Draw(who: ProgramInputPlayers(Did), count: 1))),
+          ]),
+        ),
+        (
+          branch_id: "not_collected",
+          cost: None,
+          requirement: CastCostReceipt((group_id: "evidence", option_id: "collect_evidence", expected_selected: false)),
+          body: (),
+        ),
+      ],
+      otherwise: (),
+    )),
+  ]))),
+)
