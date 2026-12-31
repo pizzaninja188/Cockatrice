@@ -52,6 +52,7 @@ steps use the `name`, which defaults to the card ID. A name follows its card bet
   targets, x, costs, tap, modes, mana_option)`, `TurnFaceUp(card, player, mana, x)`, `PlayLand`, `Pass`, `ResolveAll`, `Choose`, `ChoosePlayers`, `ChooseName`, `ChooseBranch`, `Decline`, `Pay`,
   `TriggerTargets`, `TriggerModes([(0, []), (1, [Player(1)])])`, `Attack`, `Block`, `AdvanceTo(player, "Upkeep")`, `Rejected(step)`, `Expect`.
   `Attack` is the active player's, from their main phase: `AdvanceTo(1, "Main1")` lets player 1 attack.
+  With no creature able to attack, combat is skipped, so `Rejected(Attack(..))` needs another creature that can.
   `Cast` adds the printed mana cost unless `mana` says otherwise. `face: 1` casts an Omen or Adventure face. Modes carry their own targets:
   `modes: [(0, [Player(1)]), (2, [])]`. `costs: [(0, 0, ["treasure"])]` chooses option 0 of cost
   group 0 (bargain, kicker) and pays it with those objects, which may be in any zone the cost names.

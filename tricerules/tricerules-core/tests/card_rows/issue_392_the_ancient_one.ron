@@ -1,10 +1,13 @@
 // The Ancient One (#392): a reflexive ability that reads the discard that created it (CR 603.12).
-// spell_reflexive_triggers.rs covers a discard to a hidden zone.
+// spell_reflexive_triggers.rs covers a discard to a hidden zone. The attack rows cast it, because a
+// placed permanent's counting restriction doesn't apply.
 [
   (
     name: "the ancient one can't attack with seven permanent cards in your graveyard",
     setup: [
-      Battlefield(card: "the_ancient_one"),
+      Hand(card: "the_ancient_one"),
+      // Without a creature that can attack, the declaration would be skipped.
+      Battlefield(card: "raging_goblin"),
       Graveyard(card: "forest"),
       Graveyard(card: "island"),
       Graveyard(card: "grizzly_bears"),
@@ -17,6 +20,9 @@
       Graveyard(card: "craw_wurm", player: 1),
     ],
     play: [
+      Cast(card: "the_ancient_one"),
+      ResolveAll,
+      AdvanceTo(0, "Main1"),
       Rejected(Attack(["the_ancient_one"])),
       Expect([PowerToughness("the_ancient_one", 8, 8), Life(1, 20)]),
     ],
@@ -24,7 +30,7 @@
   (
     name: "the ancient one can attack with eight permanent cards in your graveyard",
     setup: [
-      Battlefield(card: "the_ancient_one"),
+      Hand(card: "the_ancient_one"),
       Graveyard(card: "forest"),
       Graveyard(card: "island"),
       Graveyard(card: "grizzly_bears"),
@@ -35,6 +41,9 @@
       Graveyard(card: "craw_wurm"),
     ],
     play: [
+      Cast(card: "the_ancient_one"),
+      ResolveAll,
+      AdvanceTo(0, "Main1"),
       Attack(["the_ancient_one"]),
       AdvanceTo(0, "Main2"),
       Expect([Life(1, 12)]),

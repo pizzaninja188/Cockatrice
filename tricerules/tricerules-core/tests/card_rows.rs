@@ -676,6 +676,13 @@ impl Run {
         }
     }
 
+    /// A rejected attack leaves the declaration open for the next step.
+    fn reach_attacks(&mut self) {
+        if self.engine.state.turn_step != TurnStep::DeclareAttackers {
+            advance_main1_to_declare_attackers(&mut self.engine);
+        }
+    }
+
     /// A rejected block leaves the declaration open for the next step.
     fn reach_blocks(&mut self) {
         if self.engine.state.turn_step != TurnStep::DeclareBlockers {
@@ -758,8 +765,10 @@ impl Run {
                 .expect("pay the offered cost");
             }
             Step::Rejected(inner) => {
-                if matches!(**inner, Step::Block(_)) {
-                    self.reach_blocks();
+                match **inner {
+                    Step::Attack(_) => self.reach_attacks(),
+                    Step::Block(_) => self.reach_blocks(),
+                    _ => {}
                 }
                 let (player, command) = self.command(inner);
                 reject_unchanged(&mut self.engine, player, &command);
@@ -775,7 +784,7 @@ impl Run {
             }
             Step::Attack(_) | Step::Block(_) => {
                 if matches!(step, Step::Attack(_)) {
-                    advance_main1_to_declare_attackers(&mut self.engine);
+                    self.reach_attacks();
                 } else {
                     self.reach_blocks();
                 }
