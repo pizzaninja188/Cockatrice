@@ -1,0 +1,17 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID e31235f0-1f25-4158-b46e-cacde2f58b7e.
+// CR 702.173 (freerunning), 608.2c (only the added phases ask for your main phase), 500.8 and 505.1a.
+(
+  id: "overpowering_attack",
+  name: "Overpowering Attack",
+  face_id: "overpowering_attack",
+  mana_cost: "{3}{R}{R}",
+  types: ["Sorcery"],
+  alternative_cost: Some((mana_cost: "{2}{R}", condition: Some(Freerunning))),
+  spell_effect: [
+    UntapAll(players: Controller, filter: (kind: Creature, attacked_this_turn: Some(true))),
+    Conditional(
+      condition: AllOf([ActivePlayer(players: Controller), CurrentPhase(phase: MainPhase)]),
+      effect: AdditionalCombatPhase(followed_by_main_phase: true),
+    ),
+  ],
+)

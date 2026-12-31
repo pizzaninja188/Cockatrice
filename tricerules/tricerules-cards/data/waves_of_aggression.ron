@@ -1,0 +1,15 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 10991b1a-7dd3-4fbf-a4c8-200dc62fc605.
+// CR 702.81 (retrace: discarding a land card is an additional cost, and the card returns to the
+// graveyard as it resolves), 500.8 and 505.1a.
+(
+  id: "waves_of_aggression",
+  name: "Waves of Aggression",
+  face_id: "waves_of_aggression",
+  mana_cost: "{3}{R/W}{R/W}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [
+    UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true))),
+    AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+  ],
+)

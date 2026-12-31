@@ -1,0 +1,32 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 9028f726-50c7-49f3-8386-e584415dcba2.
+// CR 506.5 (attacks alone: no other creature was declared), 608.2c (only the added combat asks for the
+// first combat phase; the untap always happens) and 500.8.
+(
+  id: "raiyuu,_storms_edge",
+  name: "Raiyuu, Storm's Edge",
+  face_id: "raiyuu_storm_s_edge",
+  mana_cost: "{2}{R}{W}",
+  types: ["Creature", "Human", "Samurai"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  keywords: [FirstStrike],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverControllerAttacks(
+        min_attackers: Some(1),
+        max_attackers: Some(1),
+        attacker_filter: Some((any_subtypes: ["Samurai", "Warrior"])),
+      ),
+      effect: [
+        Untap(subject: TriggerObject),
+        Conditional(
+          condition: CurrentPhase(phase: FirstCombatPhaseOfTurn),
+          effect: AdditionalCombatPhase(),
+        ),
+      ],
+    ),
+  ],
+)

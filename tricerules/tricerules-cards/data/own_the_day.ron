@@ -1,0 +1,15 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 4a9bfeb2-b4b3-4c69-9739-a878c2704f46.
+// CR 601.2f (the reduction is counted as the spell is cast), 508.1a-b (attacking a planeswalker or
+// battle is not attacking its controller), 500.8 and 505.1a.
+(
+  id: "own_the_day",
+  name: "Own the Day",
+  face_id: "own_the_day",
+  mana_cost: "{4}{R}{R}",
+  types: ["Sorcery"],
+  cost_modifiers: [GenericReduction(amount: Count(OpponentsAttacked(window: ThisTurn)))],
+  spell_effect: [
+    UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true))),
+    AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+  ],
+)

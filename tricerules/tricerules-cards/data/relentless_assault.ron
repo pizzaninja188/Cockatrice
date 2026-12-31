@@ -1,0 +1,14 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID dc1c0e8c-d0c1-445c-968f-7dec91e5d5fc.
+// CR 500.8 (the combat then the main phase are added directly after this main phase; nothing is added
+// outside a main phase, per the rulings), 505.1a and 508.1a (attacking is being declared).
+(
+  id: "relentless_assault",
+  name: "Relentless Assault",
+  face_id: "relentless_assault",
+  mana_cost: "{2}{R}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true))),
+    AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+  ],
+)

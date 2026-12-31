@@ -1,0 +1,30 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 037355be-71e7-4866-80a6-80352c304970.
+// CR 508.3a and 603.4, 611.2c (first strike goes to the creatures attacking as this resolves), 500.8 and
+// 702.124k (Choose a Background).
+(
+  id: "karlach,_fury_of_avernus",
+  name: "Karlach, Fury of Avernus",
+  face_id: "karlach_fury_of_avernus",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Tiefling", "Barbarian"],
+  supertypes: ["Legendary"],
+  power: 5,
+  toughness: 4,
+  keywords: [ChooseABackground],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverControllerAttacks(min_attackers: Some(1)),
+      effect: [
+        UntapAll(players: All, filter: (kind: Creature, combat_role: Some(Attacking))),
+        GrantKeywordsAll(
+          filter: (matching: (kind: Creature, combat_role: Some(Attacking))),
+          keywords: [FirstStrike],
+        ),
+        AdditionalCombatPhase(),
+      ],
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+)

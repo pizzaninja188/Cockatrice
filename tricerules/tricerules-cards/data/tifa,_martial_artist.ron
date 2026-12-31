@@ -1,0 +1,49 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 0836c8d1-c453-4a3a-a52a-eb66839b8542.
+// CR 702.121 (melee counts opponents attacked this combat as it resolves), 510.3a (one trigger for each
+// player dealt damage), 608.2c (only the added combat asks for your first combat phase) and 500.8.
+(
+  id: "tifa,_martial_artist",
+  name: "Tifa, Martial Artist",
+  face_id: "tifa_martial_artist",
+  mana_cost: "{1}{R}{G}{W}",
+  types: ["Creature", "Human", "Monk"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 4,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+      effect: [
+        PumpTarget(
+          power: 0,
+          toughness: 0,
+          subject: Source,
+          scale: Some((
+            basis: Amount(Count(OpponentsAttacked(window: ThisCombat))),
+            power_per_unit: 1,
+            toughness_per_unit: 1,
+          )),
+        ),
+      ],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverCreatureDealsCombatDamageToPlayer(
+        source_controller: Controller,
+        damaged_player: AnyPlayer,
+        filter: (power: Some(AtLeast(7))),
+        cardinality: OneOrMorePerDamagedPlayer,
+      ),
+      effect: [
+        UntapAll(players: Controller),
+        Conditional(
+          condition: AllOf([ActivePlayer(players: Controller), CurrentPhase(phase: FirstCombatPhaseOfTurn)]),
+          effect: AdditionalCombatPhase(),
+        ),
+      ],
+    ),
+  ],
+)

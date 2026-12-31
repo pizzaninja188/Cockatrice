@@ -1,0 +1,17 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 333745d9-e930-439b-94d6-3aeea2877f69.
+// CR 601.3 (casting window), 506.4 (removed from combat), 500.8, 508.1c-d (the removed creatures attack
+// that combat if able, but not this spell's controller or planeswalkers they control; a battle that
+// player protects is allowed).
+(
+  id: "illusionists_gambit",
+  name: "Illusionist's Gambit",
+  face_id: "illusionist_s_gambit",
+  mana_cost: "{2}{U}{U}",
+  types: ["Instant"],
+  cast_only_if: Some(AllOf([ActivePlayer(players: Opponents), CurrentPhase(phase: DeclareBlockersStep)])),
+  spell_effect: [
+    UntapAll(players: All, filter: (kind: Creature, combat_role: Some(Attacking))),
+    RemoveAllFromCombat(filter: (kind: Creature, combat_role: Some(Attacking))),
+    AdditionalCombatPhase(compels_removed_attackers: true),
+  ],
+)

@@ -1,0 +1,48 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 6288c0cb-cf32-4ae9-abf0-104ec71654fa.
+// CR 613.4c (each creature counts its own declared attacks), 603.4, 500.8 (no main phase is added) and
+// 603.7 (untaps only at the beginning of the combat this ability added, per the rulings).
+(
+  id: "moraug,_fury_of_akoum",
+  name: "Moraug, Fury of Akoum",
+  face_id: "moraug_fury_of_akoum",
+  mana_cost: "{4}{R}{R}",
+  types: ["Creature", "Minotaur", "Warrior"],
+  supertypes: ["Legendary"],
+  power: 6,
+  toughness: 6,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: AnthemPt(
+        filter: (controller: YouControl),
+        delta_power: 1,
+        delta_toughness: 0,
+        count: Some(AffectedCreatureAttacksThisTurn),
+      ),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([2]),
+      trigger: WheneverPermanentEntersBattlefield(
+        controller: Controller,
+        filter: (permanent_type: Some(Land)),
+      ),
+      effect: [
+        AdditionalCombatPhase(),
+        CreateDelayedTrigger(
+          subject: None,
+          ability: (
+            ability_id: "delayed_01",
+            presentation: OracleFragment(line: 2, part: Sentence(2)),
+            trigger: AtBeginningOfThatCombat,
+            effect: [UntapAll(players: Controller)],
+          ),
+        ),
+      ],
+      intervening_if: Some(AllOf([ActivePlayer(players: Controller), CurrentPhase(phase: MainPhase)])),
+    ),
+  ],
+)

@@ -1,0 +1,23 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 02a8a5cc-62ce-4ae5-aa7d-760124af7d7b.
+// CR 500.8 (the phases follow the turn's second main phase, whichever main phase that is), 505.1b,
+// 603.7 (that combat's beginning, not another's) and 702.88 (rebound).
+(
+  id: "world_at_war",
+  name: "World at War",
+  face_id: "world_at_war",
+  mana_cost: "{3}{R}{R}",
+  types: ["Sorcery"],
+  spell_keywords: [Rebound],
+  spell_effect: [
+    AdditionalCombatPhase(after: SecondMainPhase, followed_by_main_phase: true),
+    CreateDelayedTrigger(
+      subject: None,
+      ability: (
+        ability_id: "delayed_01",
+        presentation: OracleFragment(line: 1, part: Sentence(2)),
+        trigger: AtBeginningOfThatCombat,
+        effect: [UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true)))],
+      ),
+    ),
+  ],
+)

@@ -1,0 +1,34 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID ae93854b-c808-44cb-b0be-7d1035c597d7.
+// CR 709 (split card), 611.2c (only creatures controlled as Resurgence resolves), 500.8 and 505.1a.
+(
+  id: "response_resurgence",
+  name: "Response // Resurgence",
+  layout: Split,
+  faces: [
+    (
+      name: "Response",
+      face_id: "response",
+      mana_cost: "{R/W}{R/W}",
+      types: ["Instant"],
+      spell_effect: [
+        DamageTarget(amount: 5, target: (kind: Creature, combat_role: Some(AttackingOrBlocking))),
+      ],
+      targeting: Some((groups: [(
+        min: 1,
+        max: 1,
+        prompt: "Choose target attacking or blocking creature",
+        effect_indices: [0],
+      )])),
+    ),
+    (
+      name: "Resurgence",
+      face_id: "resurgence",
+      mana_cost: "{3}{R}{W}",
+      types: ["Sorcery"],
+      spell_effect: [
+        GrantKeywordsAll(filter: (controller: YouControl), keywords: [FirstStrike, Vigilance]),
+        AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+      ],
+    ),
+  ],
+)

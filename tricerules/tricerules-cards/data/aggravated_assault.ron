@@ -1,0 +1,18 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 20129459-a386-41eb-899d-1aede3427300.
+// CR 500.8, 505.1a and 602.5d (activate only as a sorcery).
+(
+  id: "aggravated_assault",
+  name: "Aggravated Assault",
+  face_id: "aggravated_assault",
+  mana_cost: "{2}{R}",
+  types: ["Enchantment"],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([1]),
+      costs: [Mana("{3}{R}{R}")],
+      effect: [UntapAll(players: Controller), AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true)],
+      timing: SorcerySpeed,
+    ),
+  ],
+)

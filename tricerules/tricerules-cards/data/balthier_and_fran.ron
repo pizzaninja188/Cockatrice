@@ -1,0 +1,65 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 570cb560-c246-4652-b230-ab34f966c78a.
+// CR 702.122b (crewed by), 508.3a, 603.4, 608.2d (the payment is made as the ability resolves), 613.1f,
+// 613.4c and 500.8. Power, toughness, reach and vigilance matter only while a Vehicle is a creature.
+(
+  id: "balthier_and_fran",
+  name: "Balthier and Fran",
+  face_id: "balthier_and_fran",
+  mana_cost: "{1}{R}{G}",
+  types: ["Creature", "Human", "Rabbit"],
+  supertypes: ["Legendary"],
+  power: 4,
+  toughness: 3,
+  keywords: [Reach],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AnthemPt(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Vehicle"])),
+        delta_power: 1,
+        delta_toughness: 1,
+      ),
+    ),
+    (
+      ability_id: "static_02",
+      presentation: OracleLines([2]),
+      definition: AnthemKeyword(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Vehicle"])),
+        keyword: Reach,
+      ),
+    ),
+    (
+      ability_id: "static_03",
+      presentation: OracleLines([2]),
+      definition: AnthemKeyword(
+        filter: (controller: YouControl, matching: (kind: Creature, required_subtypes: ["Vehicle"])),
+        keyword: Vigilance,
+      ),
+    ),
+  ],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WheneverCreatureAttacks(
+        controller: AnyPlayer,
+        filter: (required_subtypes: ["Vehicle"], crewed_by_source_this_turn: true),
+      ),
+      program: Some((body: (steps: [
+        (id: "may_pay", kind: Choose(
+          choice: "pay_for_combat", chooser: Controller, optional: true,
+          branches: [(
+            branch_id: "pay",
+            cost: Mana("{1}{R}{G}"),
+            body: (steps: [
+              (id: "add_combat", kind: Perform(AdditionalCombatPhase())),
+            ]),
+          )],
+          otherwise: (),
+        )),
+      ]))),
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+)

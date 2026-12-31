@@ -1,0 +1,47 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID f7f78825-10d6-441a-ae26-51b77cc271cd.
+// CR 702.163a (For Mirrodin!), 111.4, 613.4c, 603.4, 500.8 and 702.6a (equip).
+(
+  id: "hexplate_wallbreaker",
+  name: "Hexplate Wallbreaker",
+  face_id: "hexplate_wallbreaker",
+  mana_cost: "{3}{R}{R}",
+  types: ["Artifact", "Equipment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WhenSelfEntersBattlefield,
+      program: Some((body: (steps: [
+        (id: "create_tokens", bind: ["created_tokens"],
+          kind: Perform(CreateTokens(token: "rebel_r_2_2", count: 1))),
+        (id: "attach_created_tokens", input: Some("created_tokens"),
+          kind: Perform(AttachEquipment(equipment: Source, creature: PreviousEffectObjects))),
+      ]))),
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([3]),
+      trigger: WheneverAttachedObjectAttacks,
+      effect: [
+        UntapAll(players: All, filter: (kind: Creature, combat_role: Some(Attacking))),
+        AdditionalCombatPhase(),
+      ],
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 2),
+    ),
+  ],
+  activated_abilities: [
+    (
+      ability_id: "activated_01",
+      presentation: OracleLines([4]),
+      costs: [Mana("{3}{R}")],
+      effect: [Equip()],
+    ),
+  ],
+)

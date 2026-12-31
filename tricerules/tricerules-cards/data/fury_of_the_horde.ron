@@ -1,0 +1,17 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID c90e2db7-6973-4243-9645-265fd3bc8546.
+// CR 118.9 (the exiled cards replace the mana cost), 500.8 and 505.1a.
+(
+  id: "fury_of_the_horde",
+  name: "Fury of the Horde",
+  face_id: "fury_of_the_horde",
+  mana_cost: "{5}{R}{R}",
+  types: ["Sorcery"],
+  alternative_cost: Some((costs: [
+    ExileHandCard(filter: (is_color: Some(Red))),
+    ExileHandCard(filter: (is_color: Some(Red))),
+  ])),
+  spell_effect: [
+    UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true))),
+    AdditionalCombatPhase(after: ThisMainPhase, followed_by_main_phase: true),
+  ],
+)

@@ -1,0 +1,19 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 3c2f87eb-b0f4-4578-b143-6fba313a82ec.
+// CR 500.8 (no main phase between the two combats), 603.7b (every later combat this turn, added or
+// not) and 508.1a.
+(
+  id: "full_throttle",
+  name: "Full Throttle",
+  face_id: "full_throttle",
+  mana_cost: "{4}{R}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    AdditionalCombatPhase(after: ThisMainPhase, count: 2),
+    CreateRepeatingDelayedTrigger(ability: (
+      ability_id: "delayed_01",
+      presentation: OracleLines([2]),
+      trigger: AtBeginningOfCombat(player: AnyPlayer),
+      effect: [UntapAll(players: All, filter: (kind: Creature, attacked_this_turn: Some(true)))],
+    )),
+  ],
+)

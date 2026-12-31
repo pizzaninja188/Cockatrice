@@ -1,0 +1,16 @@
+// Zariel, Archduke of Avernus's red Devil. CR 111.4, 603.6c (leaves-the-battlefield trigger).
+(
+  id: "devil_r_1_1_dies_damage",
+  name: "Devil",
+  face_id: "devil",
+  types: ["Creature", "Devil"],
+  colors: [Red],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: Fallback,
+    trigger: WhenSelfDies,
+    effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+  )],
+)

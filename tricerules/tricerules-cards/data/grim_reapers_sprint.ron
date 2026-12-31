@@ -1,0 +1,36 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 99a6d7fe-40a1-4f2f-a3f6-6777884d5d1a.
+// CR 601.2f (morbid reduction), 303.4 (Aura), 608.2c (only the added combat asks for your main phase) and
+// 500.8.
+(
+  id: "grim_reapers_sprint",
+  name: "Grim Reaper's Sprint",
+  face_id: "grim_reaper_s_sprint",
+  mana_cost: "{4}{R}",
+  types: ["Enchantment", "Aura"],
+  cost_modifiers: [ConditionalGenericReduction(
+    amount: 3,
+    condition: Quantity(count: CreatureDeathsThisTurn, min: Some(1)),
+  )],
+  spell_effect: [AuraAttach()],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([3]),
+      trigger: WhenSelfEntersBattlefield,
+      effect: [
+        UntapAll(players: Controller),
+        Conditional(
+          condition: AllOf([ActivePlayer(players: Controller), CurrentPhase(phase: MainPhase)]),
+          effect: AdditionalCombatPhase(),
+        ),
+      ],
+    ),
+  ],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([4]),
+      definition: AttachedModifier(delta_power: 2, delta_toughness: 2, keywords: [Haste]),
+    ),
+  ],
+)

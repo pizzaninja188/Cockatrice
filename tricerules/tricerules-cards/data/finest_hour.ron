@@ -1,0 +1,29 @@
+// Oracle and rulings checked 2026-12-31 against the pinned Scryfall snapshot; Oracle ID 05678253-a40f-4c11-8ac4-335b3a02532e.
+// CR 702.83 (exalted), 506.5 (attacks alone), 603.4 and 500.8.
+(
+  id: "finest_hour",
+  name: "Finest Hour",
+  face_id: "finest_hour",
+  mana_cost: "{2}{G}{W}{U}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+      effect: [
+        PumpTarget(power: 1, toughness: 1, subject: TriggerObject),
+      ],
+    ),
+    (
+      ability_id: "triggered_02",
+      presentation: OracleLines([2]),
+      trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+      effect: [
+        Untap(subject: TriggerObject),
+        AdditionalCombatPhase(),
+      ],
+      intervening_if: Some(CurrentPhase(phase: FirstCombatPhaseOfTurn)),
+    ),
+  ],
+)
