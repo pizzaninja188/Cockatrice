@@ -1,0 +1,40 @@
+// #474: a modal spell whose modes target different kinds of thing. Only the chosen mode's own
+// target is accepted (CR 601.2c, 700.2), and that target is what the mode affects.
+// The public hand reveal is in scenario/q118_batch_a.rs.
+[
+  (
+    name: "auntie's sentence shrinks the creature its second mode targets until end of turn",
+    setup: [
+      Hand(card: "aunties_sentence"), Battlefield(card: "hill_giant", player: 1),
+      Battlefield(card: "hill_giant", name: "other giant", player: 1), Battlefield(card: "ornithopter", player: 1),
+      Battlefield(card: "forest", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "aunties_sentence", modes: [(1, [])])),
+      Rejected(Cast(card: "aunties_sentence", modes: [(1, [Player(1)])])),
+      Rejected(Cast(card: "aunties_sentence", modes: [(1, [Object("forest")])])),
+      Rejected(Cast(card: "aunties_sentence", modes: [(1, [Object("hill_giant"), Object("ornithopter")])])),
+      Cast(card: "aunties_sentence", modes: [(1, [Object("hill_giant")])]),
+      ResolveAll,
+      Expect([PowerToughness("hill_giant", 1, 1), PowerToughness("other giant", 3, 3)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("hill_giant", 3, 3)]),
+    ],
+  ),
+  (
+    name: "auntie's sentence accepts only an opponent for its discard mode",
+    setup: [
+      Hand(card: "aunties_sentence"), Battlefield(card: "hill_giant", player: 1),
+      Hand(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "aunties_sentence", modes: [(0, [Object("hill_giant")])])),
+      Rejected(Cast(card: "aunties_sentence", modes: [(0, [Player(0)])])),
+      Rejected(Cast(card: "aunties_sentence", modes: [(0, [])])),
+      Cast(card: "aunties_sentence", modes: [(0, [Player(1)])]),
+      Pass,
+      Choose(["grizzly_bears"]),
+      Expect([InZone("grizzly_bears", "Graveyard"), PowerToughness("hill_giant", 3, 3)]),
+    ],
+  ),
+]
