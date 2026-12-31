@@ -138,6 +138,9 @@ struct Activate {
     /// The modes of a modal ability, each with its targets.
     #[serde(default)]
     modes: Vec<(u32, Vec<Target>)>,
+    /// Which of a mana ability's offered outputs to take, in printed order (WUBRG for any color).
+    #[serde(default)]
+    mana_option: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -549,6 +552,7 @@ impl Run {
                         _ => AbilitySourceZone::Battlefield,
                     } as i32;
                     ability.x_value = activate.x;
+                    ability.mana_option_index = activate.mana_option;
                     ability.selected_modes = self.selected_modes(&activate.modes);
                     let costs = activate.costs.iter();
                     ability.cost_selections = costs
