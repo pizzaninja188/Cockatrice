@@ -393,14 +393,16 @@ impl GameEngine {
         if *each_attacked_player != attacked.is_some() {
             return false;
         }
-        // "Attack with one or more Rats" counts only the matching attackers, read as they were
-        // declared (CR 508.1m).
-        let count = attacks
-            .iter()
-            .filter(|attack| {
+        let counted = || {
+            attacks.iter().filter(|attack| {
                 attacked
                     .is_none_or(|player| attack.defender == CombatDefenderTarget::Player(player))
             })
+        };
+        // "Attack with one or more Rats" counts only the matching attackers, read as they were
+        // declared (CR 508.1m). The maximum counts every attacker: a Samurai that "attacks alone"
+        // is the only declared attacker (CR 506.5), not the only Samurai.
+        let matching = counted()
             .filter(|attack| {
                 attacker_filter.as_ref().is_none_or(|filter| {
                     self.event_object_fact(attack.attacker.object_id)
@@ -408,9 +410,8 @@ impl GameEngine {
                 })
             })
             .count();
-        let count = u32::try_from(count).unwrap_or(u32::MAX);
-        min_attackers.is_none_or(|minimum| count >= minimum)
-            && max_attackers.is_none_or(|maximum| count <= maximum)
+        min_attackers.is_none_or(|minimum| matching >= minimum as usize)
+            && max_attackers.is_none_or(|maximum| counted().count() <= maximum as usize)
     }
 
     pub(super) fn event_filter_matches(
@@ -614,6 +615,43 @@ impl GameEngine {
             .collect()
     }
 
+    /// The delayed "when you next attack this turn" abilities a declaration triggers.
+    fn dispatch_attack_observers(
+        &mut self,
+        event: &GameEvent,
+    ) -> Vec<(
+        Option<TriggerObjectRef>,
+        crate::state::DelayedTriggerPayload,
+    )> {
+        match event {
+            GameEvent::AttackersDeclared {
+                attacking_player,
+                attacks,
+            } if !attacks.is_empty() => {
+                self.state
+                    .dispatch_event_observers(ObservedGameEvent::AttackersDeclared {
+                        attacking_player: *attacking_player,
+                    })
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Every trigger of an attack declaration committed after its costs were paid (CR 508.1i-m),
+    /// from permanents and from delayed abilities. A declaration without a cost reaches the same
+    /// two collectors through [`Self::fire_triggers`].
+    pub(super) fn collect_attack_declaration_triggers(
+        &mut self,
+        event: &GameEvent,
+    ) -> Vec<CollectedTrigger> {
+        let delayed = self.dispatch_attack_observers(event);
+        let mut collected = self.collect_event_triggers(std::slice::from_ref(event));
+        for (watched, payload) in delayed {
+            collected.push(self.collected_delayed_trigger(watched, payload));
+        }
+        collected
+    }
+
     fn fire_triggers_internal(
         &mut self,
         events: &[GameEvent],
@@ -705,6 +743,17 @@ impl GameEngine {
                     self.state
                         .dispatch_event_observers(ObservedGameEvent::BeginningOfEndOfCombat),
                 ),
+                GameEvent::PhaseBegan {
+                    phase: rv1::PhaseId::BeginCombat,
+                    ..
+                } => delayed.extend(self.state.dispatch_event_observers(
+                    ObservedGameEvent::BeginningOfCombat {
+                        added: self.state.phase_schedule.current_added_combat(),
+                    },
+                )),
+                GameEvent::AttackersDeclared { .. } => {
+                    delayed.extend(self.dispatch_attack_observers(event));
+                }
                 GameEvent::PhaseBegan {
                     phase: rv1::PhaseId::Upkeep,
                     active_player,
@@ -1079,6 +1128,26 @@ impl GameEngine {
                 }
                 continue;
             }
+            if observer.matcher == EventObserverMatcher::EachCombatBeginsThisTurn {
+                if let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload {
+                    let combats = events
+                        .iter()
+                        .filter(|event| {
+                            matches!(
+                                event,
+                                GameEvent::PhaseBegan {
+                                    phase: rv1::PhaseId::BeginCombat,
+                                    ..
+                                }
+                            )
+                        })
+                        .count();
+                    delayed.extend(
+                        std::iter::repeat_with(|| (None, payload.as_ref().clone())).take(combats),
+                    );
+                }
+                continue;
+            }
             if let EventObserverMatcher::EachFirstMainPhase { controller } = &observer.matcher {
                 if let EventObserverPayload::StageDelayedTrigger(payload) = &observer.payload {
                     delayed.extend(
@@ -1335,6 +1404,23 @@ impl GameEngine {
                             == TriggerCondition::AtBeginningOfUpkeep {
                                 player: CastTriggerPlayer::Controller,
                             })
+                    .then(|| self.captured_emblem_trigger(emblem, TriggerContext::default()))
+                    .flatten()
+                }));
+            }
+            if let GameEvent::PhaseBegan {
+                phase: rv1::PhaseId::EndCombat,
+                ..
+            } = event
+            {
+                event_triggers.extend(self.state.static_emblems.iter().filter_map(|emblem| {
+                    let ability = &emblem.triggered_ability.as_ref()?.ability;
+                    (ability.trigger == TriggerCondition::AtEachEndOfCombat
+                        && self.trigger_while_condition_holds(
+                            emblem.object_id,
+                            emblem.controller,
+                            ability,
+                        ))
                     .then(|| self.captured_emblem_trigger(emblem, TriggerContext::default()))
                     .flatten()
                 }));

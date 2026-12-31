@@ -174,7 +174,10 @@ bool supportedSchema()
         // valid_graveyard_ids: numbers only.
         // Collect evidence adds the per-player ResolutionChoiceRequired.aggregate_minimum, a minimum and
         // an enum, and candidate_contributions, mana values parallel to the candidates.
-        const QByteArray expected("82e39bf3af6119155da92d3062a957c6cc46096c214b1255be2a6817dbd32d84");
+        // Retrace (CR 702.81) and printed alternative costs (CR 118.9) add CAST_METHOD_RETRACE and
+        // CAST_METHOD_ALTERNATIVE_COST, enum values only. Their hand-card costs reuse the private hand
+        // slots of LegalCostChoices, so they add no object or player identity.
+        const QByteArray expected("9d1210c1fe313441eeb702720bf50ba0479cd56ac0ccc92b2e646dd6176247b2");
         if (digest != expected)
             qCritical() << "ruled presentation schema needs an identity audit:" << digest;
         return digest == expected;

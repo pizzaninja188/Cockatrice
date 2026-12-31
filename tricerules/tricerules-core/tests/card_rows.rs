@@ -167,7 +167,7 @@ enum Step {
     TriggerTargets(Vec<Target>),
     /// The modes chosen for a waiting triggered ability, each with its targets.
     TriggerModes(Vec<(u32, Vec<Target>)>),
-    /// From the active player's main phase, declares these attackers.
+    /// From the active player's main phase or beginning of combat, declares these attackers.
     Attack(Vec<String>),
     /// Declares `(attacker, blocker)` pairs; an empty list declares no blocks.
     Block(Vec<(String, String)>),
@@ -678,8 +678,11 @@ impl Run {
 
     /// A rejected attack leaves the declaration open for the next step.
     fn reach_attacks(&mut self) {
-        if self.engine.state.turn_step != TurnStep::DeclareAttackers {
-            advance_main1_to_declare_attackers(&mut self.engine);
+        match self.engine.state.turn_step {
+            TurnStep::DeclareAttackers => {}
+            // An added combat phase may follow another combat phase, with no main phase between.
+            TurnStep::BeginCombat => pass_priority_round(&mut self.engine),
+            _ => advance_main1_to_declare_attackers(&mut self.engine),
         }
     }
 

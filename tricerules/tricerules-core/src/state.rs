@@ -9,7 +9,9 @@ pub use mana_pool::{ManaBucket, ManaCounts, ManaPool, ManaProvenance, Restricted
 mod mana_restrictions;
 pub use mana_restrictions::{ManaRestrictionGroup, ManaRestrictionGroups};
 mod phase_schedule;
-pub(crate) use phase_schedule::{AdditionalPhase, PhaseSchedule, PhaseSuccessor, TurnPhase};
+pub(crate) use phase_schedule::{
+    AddedCombatId, AdditionalPhase, CompelledAttackers, PhaseSchedule, PhaseSuccessor, TurnPhase,
+};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 pub use tricerules_card_model::primitives::DamageClass;
@@ -4710,6 +4712,8 @@ pub enum SpellCastMethod {
     Harmonize,
     /// CR 702.187: cast from the graveyard the turn its owner discarded it.
     Mayhem,
+    /// CR 702.81: cast from the graveyard by also discarding a land card.
+    Retrace,
     SiegeDefeat,
     Warp,
     Permission,
@@ -4727,9 +4731,12 @@ impl SpellCastMethod {
     }
 
     /// The keywords that let a card's owner cast it from their graveyard for the keyword's cost
-    /// (CR 702.34a, 702.180a, 702.187b).
+    /// (CR 702.34a, 702.180a, 702.187b), or for its mana cost and a land card (CR 702.81a).
     pub fn is_graveyard_keyword(self) -> bool {
-        matches!(self, Self::Flashback | Self::Harmonize | Self::Mayhem)
+        matches!(
+            self,
+            Self::Flashback | Self::Harmonize | Self::Mayhem | Self::Retrace
+        )
     }
 
     pub fn label(self) -> Option<&'static str> {
@@ -4739,6 +4746,7 @@ impl SpellCastMethod {
             Self::Flashback => Some("Flashback"),
             Self::Harmonize => Some("Harmonize"),
             Self::Mayhem => Some("Mayhem"),
+            Self::Retrace => Some("Retrace"),
             Self::SiegeDefeat => Some("Siege defeat"),
             Self::Warp => Some("Warp"),
             Self::Permission => Some("Alternative cost"),
@@ -5352,6 +5360,16 @@ pub enum EventObserverMatcher {
         duration: EffectDuration,
         once: bool,
     },
+    /// "When you next attack this turn" (All-Out Assault).
+    ControllerNextAttacksThisTurn {
+        controller: PlayerId,
+    },
+    /// "At the beginning of each combat this turn" (Full Throttle).
+    EachCombatBeginsThisTurn,
+    /// "At the beginning of that combat": one phase an effect added this turn (Moraug).
+    AddedCombatBegins {
+        combat: AddedCombatId,
+    },
     WatchedObjectCombatDamageUntilControllerNextTurn {
         controller: PlayerId,
         created_turn_instance: u64,
@@ -5398,6 +5416,13 @@ pub(crate) enum ObservedGameEvent {
         turn_instance: u64,
     },
     BeginningOfEndOfCombat,
+    /// `added` identifies a combat phase an effect added.
+    BeginningOfCombat {
+        added: Option<AddedCombatId>,
+    },
+    AttackersDeclared {
+        attacking_player: PlayerId,
+    },
     TurnEnded {
         active_player: PlayerId,
         turn_instance: u64,
@@ -5594,6 +5619,8 @@ pub struct PlayerTurnRecord {
     /// This player activated an equip ability this turn, at any cost (Kíli the Resourceful's "the
     /// first equip ability you activate each turn").
     pub activated_equip: bool,
+    /// CR 702.173a: an Assassin or commander this player controlled dealt combat damage to a player.
+    pub freerunning: bool,
     /// Creatures this player controlled as they died.
     pub creatures_died: u32,
     /// The bending actions this player has completed, indexed by [`BendKind`].
@@ -5640,6 +5667,16 @@ pub struct TurnObjectFact {
     pub designations: Vec<tricerules_card_model::PermanentDesignation>,
 }
 
+/// One player attacked by one or more creatures of one attack declaration. Attacks on
+/// planeswalkers and battles are not attacks on a player.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttackedPlayerFact {
+    pub attacking_player: PlayerId,
+    pub attacked_player: PlayerId,
+    /// The 1-based ordinal of the combat phase within the turn.
+    pub combat_phase: u32,
+}
+
 impl TurnObjectFact {
     pub fn has_counter(&self, kind: CounterKind) -> bool {
         self.counters.get(&kind).is_some_and(|count| *count > 0)
@@ -5666,6 +5703,9 @@ pub struct TurnRecord {
     pub permanents_sacrificed: Vec<ObjectHistoryFact>,
     pub by_player: BTreeMap<PlayerId, PlayerTurnRecord>,
     pub declared_attackers: Vec<TurnObjectFact>,
+    /// Each player attacked in each declared attack this turn (CR 508.6), kept after either
+    /// player leaves the game.
+    pub attacked_players: Vec<AttackedPlayerFact>,
     pub permanents_entered: Vec<TurnObjectFact>,
     /// Every permanent that left the battlefield this turn, to any zone or with its owner, as it
     /// last existed there (CR 603.10a). An incarnation leaves once, so none is listed twice.
@@ -6484,6 +6524,22 @@ impl GameState {
                     EventObserverMatcher::AtEndOfCombat,
                     ObservedGameEvent::BeginningOfEndOfCombat,
                 ) => true,
+                (
+                    EventObserverMatcher::AddedCombatBegins { combat },
+                    ObservedGameEvent::BeginningOfCombat { added },
+                ) => added == Some(*combat),
+                // An added phase that never began is forgotten with its turn's schedule.
+                (
+                    EventObserverMatcher::AddedCombatBegins { .. },
+                    ObservedGameEvent::TurnEnded { .. },
+                ) => {
+                    expired = true;
+                    false
+                }
+                (
+                    EventObserverMatcher::ControllerNextAttacksThisTurn { controller },
+                    ObservedGameEvent::AttackersDeclared { attacking_player },
+                ) => attacking_player == *controller,
                 (
                     EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {
                         controller,

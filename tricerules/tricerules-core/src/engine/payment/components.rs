@@ -116,6 +116,11 @@ pub(in crate::engine) enum ObjectPaymentComponent {
     PutHandCardOnLibraryBottom {
         destination: Zone,
     },
+    /// Exile one matching card from hand. The spell being cast is never one.
+    ExileHandCard {
+        filter: ZoneCardFilter,
+        excluded: ObjectId,
+    },
     Sacrifice {
         count: u32,
         filter: PermanentPaymentFilter,
@@ -151,6 +156,25 @@ impl ObjectPaymentComponent {
             filter: None,
             excluded,
         }
+    }
+
+    /// The hand card an announced spell cost discards or exiles, for the spell `source`.
+    pub(in crate::engine) fn announced_hand_card(
+        cost: &AdditionalCost,
+        source: ObjectId,
+    ) -> Option<Self> {
+        Some(match cost {
+            AdditionalCost::DiscardCard => Self::discard(Some(source)),
+            AdditionalCost::DiscardMatchingCard { card_type } => Self::Discard {
+                filter: Some(*card_type),
+                excluded: Some(source),
+            },
+            AdditionalCost::ExileHandCard { filter } => Self::ExileHandCard {
+                filter: filter.clone(),
+                excluded: source,
+            },
+            _ => return None,
+        })
     }
 
     /// Discard cost restricted to one printed card type (Lluwen, Imperfect Naturalist's
@@ -233,6 +257,7 @@ impl ObjectPaymentComponent {
             Self::Discard { .. }
             | Self::MovePermanent { .. }
             | Self::PutHandCardOnLibraryBottom { .. }
+            | Self::ExileHandCard { .. }
             | Self::Blight { .. } => ObjectPaymentConstraint::ExactCount(1).into(),
         }
     }
@@ -367,6 +392,17 @@ impl ObjectPaymentComponent {
                         .player_idx(player)
                         .is_some_and(|index| engine.state.players[index].hand.contains(&oid))
             }
+            Self::ExileHandCard { filter, excluded } => {
+                object.zone == Zone::Hand
+                    && object.owner == player
+                    && *excluded != oid
+                    && super::super::card_predicates::zone_card_matches_filter(
+                        &engine.state,
+                        engine.registry,
+                        oid,
+                        Some(filter),
+                    )
+            }
             Self::ExileGraveyardCards {
                 filter,
                 source,
@@ -442,7 +478,9 @@ impl ObjectPaymentComponent {
         }
         if matches!(
             self,
-            Self::Discard { .. } | Self::PutHandCardOnLibraryBottom { .. }
+            Self::Discard { .. }
+                | Self::PutHandCardOnLibraryBottom { .. }
+                | Self::ExileHandCard { .. }
         ) {
             engine.state.players[index]
                 .hand
@@ -779,6 +817,11 @@ impl GameEngine {
         let objects = payment.objects;
         Ok(match payment.component {
             ObjectPaymentComponent::Discard { .. } => CostDebit::Discard {
+                object_id: objects[0].object_id,
+                generation: objects[0].zone_change_generation,
+                owner: self.state.objects[&objects[0].object_id].owner,
+            },
+            ObjectPaymentComponent::ExileHandCard { .. } => CostDebit::ExileHandCard {
                 object_id: objects[0].object_id,
                 generation: objects[0].zone_change_generation,
                 owner: self.state.objects[&objects[0].object_id].owner,

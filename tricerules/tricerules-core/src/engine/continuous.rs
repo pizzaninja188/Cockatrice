@@ -2176,7 +2176,9 @@ impl GameEngine {
             .retain(|observer| match &observer.matcher {
                 EventObserverMatcher::WhenWatchedObjectDiesThisTurn
                 | EventObserverMatcher::CreatureCombatDamageToPlayerThisTurn { .. }
-                | EventObserverMatcher::CreatureDiesThisTurn { .. } => false,
+                | EventObserverMatcher::CreatureDiesThisTurn { .. }
+                | EventObserverMatcher::ControllerNextAttacksThisTurn { .. }
+                | EventObserverMatcher::EachCombatBeginsThisTurn => false,
                 EventObserverMatcher::PlayerCastsSpell { duration, .. } => {
                     !duration.ends_at_cleanup(active_player, turn_instance)
                 }

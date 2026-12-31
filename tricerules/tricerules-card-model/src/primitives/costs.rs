@@ -387,6 +387,11 @@ pub enum AdditionalCost {
     Blight { count: u32 },
     /// Discard one other card chosen from the caster's hand.
     DiscardCard,
+    /// Discard one other card of this type: retrace's land card (CR 702.81a).
+    DiscardMatchingCard { card_type: super::CardTypeFilter },
+    /// Exile one other matching card from the caster's hand. "Exile two red cards from your hand"
+    /// is two of these, and one card never pays both (Fury of the Horde).
+    ExileHandCard { filter: ZoneCardFilter },
     /// Sacrifice one permanent the caster controls that matches `filter`.
     SacrificePermanent { filter: ObjectFilter },
     /// Tap exactly `count` matching untapped permanents the caster controls.
@@ -404,6 +409,22 @@ pub enum AdditionalCost {
         #[serde(default)]
         exclude_source: bool,
     },
+}
+
+/// CR 118.9: a cost this face's own text lets its caster pay rather than its mana cost, whatever
+/// zone it is cast from. Its additional costs are still paid (CR 118.9d).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrintedAlternativeCost {
+    /// The mana part. Omitted when the cost has none (Fury of the Horde).
+    #[serde(default)]
+    pub mana_cost: ManaCost,
+    /// The rest, announced after the face's own additional costs.
+    #[serde(default)]
+    pub costs: Vec<AdditionalCost>,
+    /// The alternative is available only while this holds (freerunning).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<super::GameCondition>,
 }
 
 /// One announced cast-time cost choice group (CR 601.2b). Kicker and behold share this

@@ -2727,6 +2727,11 @@ pub struct ObjectFilter {
     /// Treacherous Greed / Red Guardian observe this incarnation as a source of actual damage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dealt_damage_this_turn: Option<bool>,
+    /// "Creatures that attacked this turn": this incarnation was declared as an attacker in any
+    /// combat this turn. One put onto the battlefield attacking never was (CR 508.4). Relentless
+    /// Assault, Full Throttle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attacked_this_turn: Option<bool>,
     /// A permanent must currently carry at least one counter of this kind. Floodpits Drowner and
     /// Bounty Hunter targeting use the same physical counter predicate as event filters.
     #[serde(default)]
@@ -2966,6 +2971,7 @@ impl ObjectFilter {
                 || self.max_mana_value.is_some()
                 || self.was_dealt_damage_this_turn.is_some()
                 || self.dealt_damage_this_turn.is_some()
+                || self.attacked_this_turn.is_some()
                 || self.required_counter.is_some()
                 || self.requires_any_counter
                 || !self.required_designations.is_empty()
@@ -3111,6 +3117,7 @@ impl ObjectFilter {
             || self.max_mana_value_count.is_some()
             || self.was_dealt_damage_this_turn.is_some()
             || self.dealt_damage_this_turn.is_some()
+            || self.attacked_this_turn.is_some()
             || self.required_counter.is_some()
             || self.requires_any_counter
             || !self.required_designations.is_empty()
@@ -3247,6 +3254,7 @@ impl ObjectFilter {
             max_mana_value_count,
             was_dealt_damage_this_turn: _,
             dealt_damage_this_turn: _,
+            attacked_this_turn: _,
             required_counter: _,
             requires_any_counter: _,
             required_designations: _,
@@ -3460,6 +3468,7 @@ mod tests {
             "(kind: AnyPlayer, token: Some(true))",
             "(kind: AnyPlayer, was_dealt_damage_this_turn: Some(true))",
             "(kind: AnyPlayer, dealt_damage_this_turn: Some(true))",
+            "(kind: AnyPlayer, attacked_this_turn: Some(true))",
             "(kind: AnyTarget, token: Some(true))",
             "(kind: AnyTarget, max_mana_value: Some(3))",
             "(kind: AnyTarget, dealt_damage_this_turn: Some(true))",

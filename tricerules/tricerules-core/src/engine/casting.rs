@@ -322,6 +322,10 @@ fn cast_method_from_wire(method: i32) -> Option<SpellCastMethod> {
         Wire::Flashback => SpellCastMethod::Flashback,
         Wire::Harmonize => SpellCastMethod::Harmonize,
         Wire::Mayhem => SpellCastMethod::Mayhem,
+        Wire::Retrace => SpellCastMethod::Retrace,
+        // CR 118.9: only the base cost differs from an ordinary cast. Preparation reads the wire
+        // value for that and applies every ordinary permission and timing rule.
+        Wire::AlternativeCost => SpellCastMethod::Normal,
         Wire::Warp => SpellCastMethod::Warp,
         Wire::Permission => SpellCastMethod::Permission,
         Wire::Sneak => SpellCastMethod::Sneak,
@@ -487,6 +491,12 @@ impl GameEngine {
             )
         });
         if by_emblem || by_resolved_rule {
+            return false;
+        }
+        if face.cast_only_if.as_ref().is_some_and(|condition| {
+            // Registry validation limits it to conditions that read no source or cast binding.
+            !self.intervening_if_holds(0, caster, Some(condition))
+        }) {
             return false;
         }
         !self.any_applying_battlefield_static(
@@ -1677,8 +1687,26 @@ impl GameEngine {
         }
         let instant_speed = flash_timing_permission
             || self.castable_at_instant_speed(player, oid, &characteristic_face);
-        let alternative_cost =
-            self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?;
+        let pays_printed_alternative =
+            command.cast_method == rv1::CastMethod::AlternativeCost as i32;
+        let alternative_cost = if pays_printed_alternative {
+            if command.alternative_cost_source.is_some() || command.prototyped {
+                return Err(EngineError::Illegal(
+                    "only one alternative cost can be paid for a spell",
+                ));
+            }
+            let printed = self
+                .printed_alternative_cost(player, oid, &characteristic_face)
+                .ok_or(EngineError::Illegal(
+                    "this spell's alternative cost is not available",
+                ))?;
+            Some(super::alternative_costs::PreparedAlternativeCost {
+                mana: printed.mana_cost.clone(),
+                once_each_turn: None,
+            })
+        } else {
+            self.prepare_alternative_cost(player, command, oid, &characteristic_face, cast_method)?
+        };
         // CR 601.3e: the permission reads the spell as it will be, with its chosen X.
         let library_top_cast = if matches!(source, rv1::cast_source::Location::LibraryObjectId(_)) {
             let permission_id = command.casting_permission_id.ok_or(EngineError::Illegal(
@@ -1722,6 +1750,22 @@ impl GameEngine {
                 "a spell with no mana cost requires an alternative cost",
             ));
         }
+        // CR 702: the card must have the keyword even when another cost replaces its mana cost.
+        let graveyard_keyword_mana = if cast_method.is_graveyard_keyword() {
+            let offer = self
+                .graveyard_cast_offers(oid, def, face_index)
+                .into_iter()
+                .find(|offer| {
+                    offer.method == cast_method
+                        && offer.permission_id == command.casting_permission_id
+                })
+                .ok_or(EngineError::Illegal(
+                    "card has no such graveyard keyword cost",
+                ))?;
+            Some(offer.cost)
+        } else {
+            None
+        };
         let face_mana = if let Some(alternative) = alternative_cost {
             alternative.mana
         } else {
@@ -1742,17 +1786,10 @@ impl GameEngine {
                     .ok_or(EngineError::Illegal("card has no Sneak cost"))?,
                 SpellCastMethod::Flashback
                 | SpellCastMethod::Harmonize
-                | SpellCastMethod::Mayhem => self
-                    .graveyard_cast_offers(oid, def, face_index)
-                    .into_iter()
-                    .find(|offer| {
-                        offer.method == cast_method
-                            && offer.permission_id == command.casting_permission_id
-                    })
-                    .map(|offer| offer.cost)
-                    .ok_or(EngineError::Illegal(
-                        "card has no such graveyard keyword cost",
-                    ))?,
+                | SpellCastMethod::Mayhem
+                | SpellCastMethod::Retrace => {
+                    graveyard_keyword_mana.expect("found for every graveyard keyword")
+                }
                 SpellCastMethod::Permission => match exile_permission_scope.as_ref() {
                     Some((_, crate::state::ExilePermissionCastCost::AlternativeManaCost(cost))) => {
                         cost.clone()
@@ -1782,7 +1819,8 @@ impl GameEngine {
         let face_effects: Vec<SpellEffectKind> = face.spell_effect.to_vec();
         let face_targeting = face.targeting.clone();
         let modal_spell = face.modal_spell.clone();
-        let additional_costs = face.additional_costs.clone();
+        let additional_costs =
+            super::alternative_costs::announced_costs(face, cast_method, pays_printed_alternative);
         let mut cast_cost_groups = face.cast_cost_groups.clone();
         self.bind_target_evidence(&mut cast_cost_groups, targets);
         let chosen_costs = |condition: &CastCostReceiptCondition| {

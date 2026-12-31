@@ -1226,8 +1226,12 @@ fn additional_cost_result_actions(costs: &[AdditionalCost]) -> Vec<CardResultAct
     costs
         .iter()
         .filter_map(|cost| match cost {
-            AdditionalCost::DiscardCard => Some(CardResultAction::Discard),
-            AdditionalCost::ExileGraveyardCards { .. } => Some(CardResultAction::Exile),
+            AdditionalCost::DiscardCard | AdditionalCost::DiscardMatchingCard { .. } => {
+                Some(CardResultAction::Discard)
+            }
+            AdditionalCost::ExileGraveyardCards { .. } | AdditionalCost::ExileHandCard { .. } => {
+                Some(CardResultAction::Exile)
+            }
             AdditionalCost::SacrificePermanent { .. } => Some(CardResultAction::Sacrifice),
             AdditionalCost::TapPermanents { .. } => Some(CardResultAction::Tap),
             AdditionalCost::Blight { .. } => None,
@@ -2015,9 +2019,7 @@ fn validate_static_abilities(card: &CardDefinition, face: &CardFace) -> Result<(
         {
             if let Some(count) = count {
                 count
-                    .validate_static_count(
-                        crate::primitives::StaticReadConsumer::BattlefieldPtModifier,
-                    )
+                    .validate_anthem_count()
                     .map_err(|reason| RegistryError::InvalidCard {
                         id: card.id.clone(),
                         reason,
@@ -4851,6 +4853,35 @@ impl CardRegistry {
                         reason: "Mayhem with a cost requires a nonland face".into(),
                     });
                 }
+                if face.is_land && (face.alternative_cost.is_some() || face.retrace) {
+                    return Err(RegistryError::InvalidCard {
+                        id: card.id.clone(),
+                        reason: "an alternative cost or retrace requires a nonland face".into(),
+                    });
+                }
+                if let Some(alternative) = &face.alternative_cost {
+                    let reason = if alternative.mana_cost.has_x() {
+                        Some("a printed alternative cost cannot contain {X}".to_owned())
+                    } else if alternative.mana_cost.is_empty() && alternative.costs.is_empty() {
+                        Some("a printed alternative cost must cost something".to_owned())
+                    } else if face.instant_speed_cast_cost.is_some() {
+                        Some(
+                            "a printed alternative cost cannot combine with an instant-speed cast cost"
+                                .to_owned(),
+                        )
+                    } else {
+                        alternative
+                            .condition
+                            .as_ref()
+                            .and_then(|condition| condition.validate_unbound().err())
+                    };
+                    if let Some(reason) = reason {
+                        return Err(RegistryError::InvalidCard {
+                            id: card.id.clone(),
+                            reason,
+                        });
+                    }
+                }
                 // CR 702.170a / 702.170d: Plot exiles the card to be cast later, and lands are
                 // never cast, so a land face cannot carry a plot cost.
                 if face.plot_cost.is_some() && face.is_land {
@@ -4896,6 +4927,14 @@ impl CardRegistry {
                             reason,
                         });
                     }
+                }
+                if let Some(condition) = &face.cast_only_if {
+                    condition.validate_cast_window().map_err(|reason| {
+                        RegistryError::InvalidCard {
+                            id: card.id.clone(),
+                            reason: format!("cast_only_if: {reason}"),
+                        }
+                    })?;
                 }
                 for condition in &face.cast_conditions {
                     condition.validate_cast_condition().map_err(|reason| {
@@ -5003,6 +5042,8 @@ impl CardRegistry {
                         && face.mayhem_cost.is_none()
                         && face.warp_cost.is_none()
                         && face.sneak_cost.is_none()
+                        && face.alternative_cost.is_none()
+                        && !face.retrace
                         && face.disguise_cost.is_none()
                         && face.instant_speed_cast_cost.is_none()
                         && face.cost_modifiers.is_empty()
@@ -5408,7 +5449,11 @@ impl CardRegistry {
                         })?;
                     }
                 }
-                for cost in &face.additional_costs {
+                let alternative_costs = face
+                    .alternative_cost
+                    .iter()
+                    .flat_map(|alternative| &alternative.costs);
+                for cost in face.additional_costs.iter().chain(alternative_costs) {
                     if matches!(cost, AdditionalCost::Blight { count: 0 }) {
                         return Err(RegistryError::InvalidCard {
                             id: card.id.clone(),
@@ -5428,6 +5473,14 @@ impl CardRegistry {
                             })?;
                         filter
                             .validate_characteristic_constraints()
+                            .map_err(|reason| RegistryError::InvalidCard {
+                                id: card.id.clone(),
+                                reason,
+                            })?;
+                    }
+                    if let AdditionalCost::ExileHandCard { filter } = cost {
+                        filter
+                            .validate()
                             .map_err(|reason| RegistryError::InvalidCard {
                                 id: card.id.clone(),
                                 reason,

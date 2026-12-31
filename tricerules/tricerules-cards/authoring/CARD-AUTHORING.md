@@ -198,8 +198,26 @@ actual second main phase (CR 505.1b). "If it's the first combat phase of the tur
 `CurrentPhase(phase: FirstCombatPhaseOfTurn)` (Genji Glove, Raph & Leo, Sibling Rivals); "if it's
 a main phase" and "if it's your combat phase" are `CurrentPhase(phase: MainPhase | CombatPhase)`,
 inside `AllOf` with `ActivePlayer(players: Controller)` for "your"; the same condition may wrap the
-effect itself in a `Conditional` when the rest of the text applies anyway (Great Train Heist). Phases anchored to another
-phase ("after the second main phase this turn") and several added combats are not yet supported (#550).
+effect itself in a `Conditional` when the rest of the text applies anyway (Great Train Heist).
+"After the second main phase this turn" is `after: SecondMainPhase` with a following main phase
+(World at War); "there are two additional combat phases" is `count: 2` (Full Throttle).
+
+"At the beginning of that combat, ..." is a subjectless `CreateDelayedTrigger` with the trigger
+`AtBeginningOfThatCombat`, right after the one `AdditionalCombatPhase` it names (Moraug, World at
+War). "At the beginning of each combat this turn, untap ..." is a `CreateRepeatingDelayedTrigger`
+with `AtBeginningOfCombat(player: AnyPlayer)`; "when you next attack this turn" is a subjectless
+`CreateDelayedTrigger` with an unfiltered `WheneverControllerAttacks` (All-Out Assault).
+
+"Remove all attacking creatures from combat" is `RemoveAllFromCombat(filter: ...)`. Right after it,
+`AdditionalCombatPhase(compels_removed_attackers: true)` makes exactly those creatures attack in the
+added combat if able, but not you or your planeswalkers (Illusionist's Gambit).
+
+"Creatures that attacked this turn" is the filter field `attacked_this_turn: Some(true)`.
+`OpponentsAttacked(window: ThisTurn | ThisCombat)` counts the opponents you attacked (battlefront,
+melee), and `AffectedCreatureAttacksThisTurn` is an `AnthemPt` count of each creature's own attacks
+(Moraug). "A [filter] you control attacks alone" is `WheneverControllerAttacks(min_attackers:
+Some(1), max_attackers: Some(1), attacker_filter: ...)`: the maximum counts every attacker, whether
+it matches or not (Raiyuu).
 
 "Only land creatures can attack during that combat phase" is `only_attackers: Some((kind: Creature,
 permanent_types: [Land]))` on `AdditionalCombatPhase` (Bumi, Unleashed). It restricts declaring
@@ -2582,6 +2600,21 @@ a condition, permission or exile rider. For "each nonland card in your graveyard
 the [graveyard keyword grant](#granting-flashback-harmonize-embalm-or-mayhem-to-graveyard-cards).
 Mayhem without a cost (CR 702.187c, on lands) and "if its mayhem cost was paid" are not modeled; a
 land face with a `mayhem_cost` is rejected.
+
+### Printed alternative costs, freerunning, retrace and casting windows
+
+"You may [pay this] rather than pay this spell's mana cost" on the card itself is the face's
+`alternative_cost: Some((mana_cost: "...", costs: [...], condition: Some(...)))` (CR 118.9). Omit
+`mana_cost` when the cost has no mana part. Fury of the Horde's "exile two red cards from your hand"
+is two `ExileHandCard(filter: (is_color: Some(Red)))` costs; one card never pays both. "Freerunning
+{2}{R}" is that cost with `condition: Some(Freerunning)` (CR 702.173; Overpowering Attack). The cost
+works wherever the ordinary cast is allowed, and additional costs still apply. It can't contain {X}.
+
+Author the keyword "Retrace" as `retrace: true` (CR 702.81; Waves of Aggression). The engine adds
+the land discard and offers the graveyard cast; don't add a permission or an additional cost.
+
+"Cast this spell only [during a step or turn]" is `cast_only_if`, which can read only whose turn and
+which phase it is: `ActivePlayer`, `CurrentPhase`, `AllOf` and `AnyOf` (Illusionist's Gambit).
 
 ### Having the activated abilities of graveyard cards
 

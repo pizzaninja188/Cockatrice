@@ -510,7 +510,9 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
         if (choice.zone == RuledCostChoiceZone::Hand) {
             if (card->getZone()->getName() != ZoneNames::HAND ||
                 ownerPlayerId != actions->player->getPlayerInfo()->getId()) {
-                handler->emitLocalLog(RuledPlayerActions::tr("Choose a card from your hand to discard."));
+                handler->emitLocalLog(choice.kind == RuledCostChoiceKind::Exile
+                                          ? RuledPlayerActions::tr("Choose a card from your hand to exile.")
+                                          : RuledPlayerActions::tr("Choose a card from your hand to discard."));
                 return true;
             }
             const int handSlot = handler->engineHandSlotForServerCard(ownerPlayerId, card->getId());
@@ -613,7 +615,9 @@ bool RuledPaymentUi::tryHandleAdditionalCostClick(CardItem *card)
                 if (choice.zone == RuledCostChoiceZone::Hand) {
                     if (card->getZone()->getName() != ZoneNames::HAND ||
                         ownerPlayerId != actions->player->getPlayerInfo()->getId()) {
-                        handler->emitLocalLog(RuledPlayerActions::tr("Choose a card from your hand to discard."));
+                        handler->emitLocalLog(choice.kind == RuledCostChoiceKind::Exile
+                                                  ? RuledPlayerActions::tr("Choose a card from your hand to exile.")
+                                                  : RuledPlayerActions::tr("Choose a card from your hand to discard."));
                         return;
                     }
                     const int handSlot = handler->engineHandSlotForServerCard(ownerPlayerId, card->getId());

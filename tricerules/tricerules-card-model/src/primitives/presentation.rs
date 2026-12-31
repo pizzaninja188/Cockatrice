@@ -279,11 +279,16 @@ pub(super) fn simple_effects(effects: &[SpellEffectKind]) -> Option<String> {
                     after,
                     followed_by_main_phase,
                     only_attackers: None,
+                    count: 1,
+                    compels_removed_attackers: false,
                 } => format!(
-                    "After this {}phase, there is an additional combat phase{}.",
+                    "After {}, there is an additional combat phase{}.",
                     match after {
-                        super::AdditionalPhaseAnchor::ThisPhase => "",
-                        super::AdditionalPhaseAnchor::ThisMainPhase => "main ",
+                        super::AdditionalPhaseAnchor::ThisPhase => "this phase",
+                        super::AdditionalPhaseAnchor::ThisMainPhase => "this main phase",
+                        super::AdditionalPhaseAnchor::SecondMainPhase => {
+                            "the second main phase this turn"
+                        }
                     },
                     if *followed_by_main_phase {
                         " followed by an additional main phase"

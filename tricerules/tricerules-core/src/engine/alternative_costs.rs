@@ -17,7 +17,39 @@ struct AlternativeCost {
     prepared: PreparedAlternativeCost,
 }
 
+/// The nonmana costs a cast by `method` announces, in order: the face's own, then those of its
+/// printed alternative cost if `alternative` is paid, or retrace's land card. The offer and the
+/// announcement both number their selections by this list.
+pub(super) fn announced_costs(
+    face: &CardFace,
+    method: SpellCastMethod,
+    alternative: bool,
+) -> Vec<AdditionalCost> {
+    let mut costs = face.additional_costs.clone();
+    if let Some(printed) = face.alternative_cost.as_ref().filter(|_| alternative) {
+        costs.extend(printed.costs.iter().cloned());
+    }
+    if method == SpellCastMethod::Retrace {
+        costs.push(AdditionalCost::DiscardMatchingCard {
+            card_type: CardTypeFilter::Land,
+        });
+    }
+    costs
+}
+
 impl GameEngine {
+    /// CR 118.9: the alternative cost printed on the spell's own face, if `player` may pay it now.
+    pub(super) fn printed_alternative_cost<'a>(
+        &self,
+        player: PlayerId,
+        spell: ObjectId,
+        face: &'a CardFace,
+    ) -> Option<&'a tricerules_card_model::primitives::PrintedAlternativeCost> {
+        face.alternative_cost.as_ref().filter(|alternative| {
+            self.intervening_if_holds(spell, player, alternative.condition.as_ref())
+        })
+    }
+
     /// Every alternative base cost `player` may pay for this proposed spell, in source order.
     fn alternative_costs(
         &self,
@@ -179,7 +211,10 @@ impl GameEngine {
             return Ok(None);
         };
         // CR 118.9a: one alternative cost per spell. CR 107.3b: none of these costs has an X.
-        if method != SpellCastMethod::Normal || command.x_value != 0 {
+        if !matches!(method, SpellCastMethod::Normal | SpellCastMethod::Retrace)
+            || command.cast_method == rv1::CastMethod::AlternativeCost as i32
+            || command.x_value != 0
+        {
             return Err(EngineError::Illegal(
                 "an alternative cost cannot combine with another alternative cost or nonzero X",
             ));

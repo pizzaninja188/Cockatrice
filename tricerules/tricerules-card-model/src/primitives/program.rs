@@ -4715,6 +4715,9 @@ fn compile_operation(
     if effect.schedules_damage_prevented_reader() {
         return Err("DamagePreventedThisWay is not supported in a Program".into());
     }
+    if effect.watches_added_combat() || effect.compels_removed_attackers() {
+        return Err("effects on an added combat phase are not supported in a Program".into());
+    }
     let context = compiler.context;
     let result_bind_count = instruction.bind.len();
     let mut required_inputs = std::collections::BTreeSet::new();
@@ -7240,6 +7243,12 @@ fn compile_operation(
                     )
                 })?;
 
+                effect.validate(context)?;
+                Ok(Vec::new())
+            }
+            // "You may pay {1}{R}{G}. If you do, after this phase, there is an additional combat
+            // phase" (Balthier and Fran).
+            SpellEffectKind::AdditionalCombatPhase { .. } if context == EffectContext::Ability => {
                 effect.validate(context)?;
                 Ok(Vec::new())
             }

@@ -909,6 +909,9 @@ pub(super) fn create_repeating_delayed_trigger(
                 created_turn_instance,
             }
         }
+        TriggerCondition::AtBeginningOfCombat { .. } => {
+            EventObserverMatcher::EachCombatBeginsThisTurn
+        }
         TriggerCondition::WheneverPlayerCastsSpell { .. } => {
             EventObserverMatcher::PlayerCastsSpell {
                 duration: match duration {
@@ -1168,7 +1171,9 @@ fn create_delayed_trigger_inner(
             ability.trigger,
             TriggerCondition::AtBeginningOfNextTurnUpkeep
                 | TriggerCondition::AtEndOfCombat
+                | TriggerCondition::AtBeginningOfThatCombat
                 | TriggerCondition::WheneverPlayerCastsSpell { .. }
+                | TriggerCondition::WheneverControllerAttacks { .. }
         )
     {
         None
@@ -1233,6 +1238,19 @@ fn create_delayed_trigger_inner(
                 EventObserverMatcher::AtBeginningOfNextEndStep
             }
             TriggerCondition::AtEndOfCombat => EventObserverMatcher::AtEndOfCombat,
+            TriggerCondition::AtBeginningOfThatCombat => {
+                match cx.previous_effect_result.added_combat() {
+                    Some(combat) => EventObserverMatcher::AddedCombatBegins { combat },
+                    // "That combat" does not exist: the phase was not added.
+                    None => return Ok(EffectOutcome::Continue),
+                }
+            }
+            // "When you next attack this turn" (CR 603.7b).
+            TriggerCondition::WheneverControllerAttacks { .. } => {
+                EventObserverMatcher::ControllerNextAttacksThisTurn {
+                    controller: cx.controller,
+                }
+            }
             TriggerCondition::AtBeginningOfControllerNextTurnEndStep => {
                 EventObserverMatcher::AtBeginningOfControllerNextTurnEndStep {
                     controller: cx.controller,

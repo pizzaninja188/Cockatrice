@@ -330,6 +330,18 @@ pub enum AdditionalPhaseAnchor {
     /// other phase adds nothing; the rest of the stack item still happens (Seize the Day and
     /// Relentless Assault rulings).
     ThisMainPhase,
+    /// "After the second main phase this turn" (World at War): the phases wait for that main phase
+    /// if it has not begun, and follow it if it is current. Nothing is added once it has ended.
+    /// Specialized: no other card this engine can hold names a later phase.
+    SecondMainPhase,
+}
+
+fn one_combat() -> u32 {
+    1
+}
+
+fn is_one_combat(count: &u32) -> bool {
+    *count == 1
 }
 
 impl AdditionalPhaseAnchor {
@@ -1998,6 +2010,21 @@ pub enum SpellEffectKind {
         /// battlefield attacking ignore it (CR 508.4c).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         only_attackers: Option<Box<ObjectFilter>>,
+        /// "There are two additional combat phases" (Full Throttle).
+        #[serde(default = "one_combat", skip_serializing_if = "is_one_combat")]
+        count: u32,
+        /// "Each of those creatures attacks that combat if able. They can't attack you or
+        /// planeswalkers you control that combat" (Illusionist's Gambit): the creatures the
+        /// immediately preceding [`Self::RemoveAllFromCombat`] removed (CR 508.1c-d).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        compels_removed_attackers: bool,
+    },
+    /// CR 506.4: remove every matching creature from combat, whoever controls it. The removed
+    /// creatures are published for the next instruction. Illusionist's Gambit removes all
+    /// attacking creatures; Save Point removes each creature.
+    RemoveAllFromCombat {
+        #[serde(default = "ObjectFilter::default_creature")]
+        filter: ObjectFilter,
     },
     /// Memory Jar's simultaneous hidden hand exile, retained for its delayed ability.
     MemoryJarExileHands,
@@ -2682,8 +2709,12 @@ pub enum SpellEffectKind {
     ReturnCraftedSource,
     /// CR 603.7: create a one-shot delayed triggered ability that observes `subject`. The
     /// definition must use a delayed-only trigger condition, or `WheneverPlayerCastsSpell` for
-    /// "when you next cast a [filter] spell this turn" (Doublecast; Jeong Jeong, the Deserter).
-    /// `subject: None` is reserved for a temporal observer or that next cast. `affected_player` captures the exact player context needed
+    /// "when you next cast a [filter] spell this turn" (Doublecast; Jeong Jeong, the Deserter), or
+    /// an unfiltered `WheneverControllerAttacks` for "when you next attack this turn" (All-Out
+    /// Assault). `AtBeginningOfThatCombat` watches the combat phase that the `AdditionalCombatPhase`
+    /// right before this instruction added (Moraug, Fury of Akoum; World at War), and does nothing
+    /// if none was added.
+    /// `subject: None` is reserved for a temporal observer or that next event. `affected_player` captures the exact player context needed
     /// by the delayed ability through an explicit typed Program input.
     CreateDelayedTrigger {
         #[serde(default = "default_delayed_trigger_subject")]
@@ -2695,7 +2726,8 @@ pub enum SpellEffectKind {
     /// CR 603.7b: create a delayed trigger that fires on every matching event until `duration`
     /// ends. The shapes are "this turn" for creature combat damage and creature deaths (Jace,
     /// Cunning Castaway; Mistway Spy), and "until end of your next turn, whenever you cast a
-    /// spell" with any effects and targets of its own (Season of the Bold). `damaged_player` narrows a combat-damage watch to the player this
+    /// spell" with any effects and targets of its own (Season of the Bold), and "at the beginning of
+    /// each combat this turn, untap ..." (Full Throttle). `damaged_player` narrows a combat-damage watch to the player this
     /// instruction targets ("whenever a creature you control deals combat damage to that player
     /// this turn": Great Train Heist).
     CreateRepeatingDelayedTrigger {
@@ -6109,6 +6141,7 @@ impl SpellEffectKind {
                 ability.trigger,
                 TriggerCondition::WheneverCreatureDies { .. }
                     | TriggerCondition::WheneverPlayerCastsSpell { .. }
+                    | TriggerCondition::AtBeginningOfCombat { .. }
                     | TriggerCondition::WheneverCreatureDealsCombatDamageToPlayer {
                         cardinality: CombatDamageTriggerCardinality::EachCreature,
                         ..
@@ -6552,6 +6585,7 @@ impl SpellEffectKind {
             | SpellEffectKind::CloakChosenPermanents
             | SpellEffectKind::LookAtFaceDownCreaturesThisTurn
             | SpellEffectKind::UntapAll { .. }
+            | SpellEffectKind::RemoveAllFromCombat { .. }
             | SpellEffectKind::ClearSuspectedAll { .. }
             | SpellEffectKind::UntapChosenPermanents
             | SpellEffectKind::PumpAll { .. }
@@ -7187,6 +7221,31 @@ impl SpellEffectKind {
         }) {
             return Err("DamagePreventedThisWay requires PreventNextDamage right before its delayed trigger".into());
         }
+        // "At the beginning of that combat" names the phase the instruction right before it added,
+        // and "each of those creatures" the ones the instruction before removed from combat.
+        for (index, effect) in effects.iter().enumerate() {
+            let previous = index.checked_sub(1).map(|previous| &effects[previous]);
+            if effect.contains_legacy_flat_signature(Self::watches_added_combat)
+                && !(effect.watches_added_combat()
+                    && matches!(
+                        previous,
+                        Some(SpellEffectKind::AdditionalCombatPhase { count: 1, .. })
+                    ))
+            {
+                return Err(
+                    "AtBeginningOfThatCombat requires one AdditionalCombatPhase right before it"
+                        .into(),
+                );
+            }
+            if effect.contains_legacy_flat_signature(Self::compels_removed_attackers)
+                && !(effect.compels_removed_attackers()
+                    && matches!(previous, Some(SpellEffectKind::RemoveAllFromCombat { .. })))
+            {
+                return Err(
+                    "compels_removed_attackers requires RemoveAllFromCombat right before it".into(),
+                );
+            }
+        }
         // "For each one they gained control of this way" reads the instruction right before it.
         if effects.iter().enumerate().any(|(index, effect)| {
             effect.amounts().any(|amount| {
@@ -7628,6 +7687,35 @@ impl SpellEffectKind {
                 "AddOneCounterOfChosenKindToTarget and PutUpToCountersOnSource must be a direct legacy effect-list instruction"
                     .into(),
             );
+        }
+        if let Self::AdditionalCombatPhase {
+            after,
+            followed_by_main_phase,
+            only_attackers,
+            count,
+            compels_removed_attackers,
+        } = self
+        {
+            // Only printed shapes exist.
+            if *count == 0 || (*count > 1 && *followed_by_main_phase) {
+                return Err(
+                    "AdditionalCombatPhase count must be nonzero, and one when a main phase follows"
+                        .into(),
+                );
+            }
+            if *after == AdditionalPhaseAnchor::SecondMainPhase && !*followed_by_main_phase {
+                return Err(
+                    "phases after the second main phase are a combat followed by a main phase"
+                        .into(),
+                );
+            }
+            if *compels_removed_attackers
+                && (only_attackers.is_some() || *count != 1 || *followed_by_main_phase)
+            {
+                return Err(
+                    "a combat that compels attackers is one plain added combat phase".into(),
+                );
+            }
         }
         if let Self::AdditionalCombatPhase {
             only_attackers: Some(filter),
@@ -8091,7 +8179,20 @@ impl SpellEffectKind {
             let fixed_poison_emblem = creature_or_planeswalker
                 && matches!(ability.effect.as_slice(), [SpellEffectKind::PutPoisonCountersOnTargetPlayer {count: 2,target}]
                     if target == &ObjectFilter {kind: super::TargetKind::OpponentPlayer,..Default::default()});
+            // "At the end of the first combat phase on your turn, untap target creature you
+            // control. After this phase, there is an additional combat phase."
+            let combat_end_emblem = ability.trigger == TriggerCondition::AtEachEndOfCombat
+                && matches!(
+                    ability.effect.as_slice(),
+                    [
+                        SpellEffectKind::Untap {
+                            subject: EffectSubject::Chosen(_)
+                        },
+                        SpellEffectKind::AdditionalCombatPhase { .. },
+                    ]
+                );
             let supported_profile = fixed_poison_emblem
+                || combat_end_emblem
                 || kaya_upkeep
                 || (ability.trigger == expected_trigger && child_is_valid)
                 || (ability.trigger == first_opponent_spell
@@ -8100,10 +8201,10 @@ impl SpellEffectKind {
                 || ability.targeting.is_some()
                 || ability.may
                 || ability.intervening_if.is_some()
-                || ability.while_condition.is_some()
+                || (ability.while_condition.is_some() && !combat_end_emblem)
                 || ability.has_trigger_limit()
             {
-                return Err("triggered emblem supports only the artifact-return, first-opponent-spell counter, Kaya upkeep and fixed targeted poison cast profiles".into());
+                return Err("triggered emblem supports only the artifact-return, first-opponent-spell counter, Kaya upkeep, end-of-combat extra phase and fixed targeted poison cast profiles".into());
             }
             for effect in &ability.effect {
                 effect.validate(EffectContext::Ability)?;
@@ -9818,6 +9919,7 @@ impl SpellEffectKind {
             | SpellEffectKind::DamageAll { kind, .. }
             | SpellEffectKind::TapAll { filter: kind, .. }
             | SpellEffectKind::UntapAll { filter: kind, .. }
+            | SpellEffectKind::RemoveAllFromCombat { filter: kind }
             | SpellEffectKind::ClearSuspectedAll { filter: kind, .. } => {
                 kind.validate_characteristic_constraints()?;
                 if !kind.all_terminal_filters_match(|leaf| {
@@ -10008,7 +10110,16 @@ impl SpellEffectKind {
                                 .into(),
                         );
                     }
-                    return ability.validate_delayed_cast_trigger();
+                    return ability.validate_delayed_event_trigger();
+                }
+                if matches!(ability.trigger, TriggerCondition::WheneverControllerAttacks { .. }) {
+                    if subject.is_some()
+                        || affected_player.is_some()
+                        || ability.trigger != TriggerCondition::ANY_CONTROLLER_ATTACK
+                    {
+                        return Err("a next-attack CreateDelayedTrigger is unfiltered and has no subject or affected player".into());
+                    }
+                    return ability.validate_delayed_event_trigger();
                 }
                 if let Some(EffectSubject::Chosen(target)) = subject {
                     if !target.all_terminal_filters_match(|leaf| {
@@ -10025,11 +10136,12 @@ impl SpellEffectKind {
                         ability.trigger,
                         TriggerCondition::AtBeginningOfNextTurnUpkeep
                             | TriggerCondition::AtEndOfCombat
+                            | TriggerCondition::AtBeginningOfThatCombat
                     )
                     && !Self::is_memory_jar_delayed(ability)
                 {
                     return Err(
-                        "subjectless CreateDelayedTrigger requires a next-turn upkeep or end of combat condition"
+                        "subjectless CreateDelayedTrigger requires a next-turn upkeep, that-combat or end of combat condition"
                             .into(),
                     );
                 }
@@ -10051,6 +10163,10 @@ impl SpellEffectKind {
                     return Err(
                         "CreateDelayedTrigger affected_player requires an explicit ProgramInputPlayer".into(),
                     );
+                }
+                if subject.is_some() && ability.trigger == TriggerCondition::AtBeginningOfThatCombat
+                {
+                    return Err("AtBeginningOfThatCombat observes a phase, not a subject".into());
                 }
                 if !ability.trigger.is_delayed_only() {
                     return Err("CreateDelayedTrigger requires a delayed trigger condition".into());
@@ -10133,7 +10249,26 @@ impl SpellEffectKind {
                 TriggerCondition::WheneverPlayerCastsSpell { .. }
             ) =>
             {
-                ability.validate_delayed_cast_trigger()
+                ability.validate_delayed_event_trigger()
+            }
+            // "At the beginning of each combat this turn, untap all creatures that attacked this
+            // turn" (Full Throttle).
+            SpellEffectKind::CreateRepeatingDelayedTrigger {
+                damaged_player: None,
+                duration: RepeatingTriggerDuration::ThisTurn,
+                ability,
+            } if ability.trigger
+                == (TriggerCondition::AtBeginningOfCombat {
+                    player: CastTriggerPlayer::AnyPlayer,
+                }) =>
+            {
+                if !matches!(ability.effect.as_slice(), [SpellEffectKind::UntapAll { .. }]) {
+                    return Err(
+                        "a beginning-of-combat CreateRepeatingDelayedTrigger requires UntapAll"
+                            .into(),
+                    );
+                }
+                ability.validate_delayed_event_trigger()
             }
             SpellEffectKind::CreateRepeatingDelayedTrigger {
                 damaged_player,
@@ -11108,6 +11243,22 @@ impl SpellEffectKind {
             }
             _ => false,
         }
+    }
+
+    /// A delayed trigger for "at the beginning of that combat".
+    pub(crate) fn watches_added_combat(&self) -> bool {
+        matches!(self, Self::CreateDelayedTrigger { ability, .. }
+            if ability.trigger == TriggerCondition::AtBeginningOfThatCombat)
+    }
+
+    pub(crate) fn compels_removed_attackers(&self) -> bool {
+        matches!(
+            self,
+            Self::AdditionalCombatPhase {
+                compels_removed_attackers: true,
+                ..
+            }
+        )
     }
 
     /// A delayed trigger whose effects read the damage prevented by the shield created right

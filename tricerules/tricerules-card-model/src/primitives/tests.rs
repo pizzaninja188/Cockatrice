@@ -27793,6 +27793,78 @@ fn earthbend_cohort_vocabulary_rejects_what_the_engine_cannot_run() {
     spell("").validate_trigger_condition().unwrap_err();
 }
 
+/// Issue #550: only the printed forms of added combats, their watchers and casting costs load.
+#[test]
+fn added_combats_and_printed_casting_costs_reject_what_the_engine_cannot_run() {
+    let admitted = |face: &str| {
+        crate::CardRegistry::from_chunks_and_tokens(
+            &[&format!(
+                r#"(id: "f", name: "F", face_id: "f", mana_cost: "{{R}}", types: ["Sorcery"], {face})"#
+            )],
+            &[],
+        )
+        .is_ok()
+    };
+    let effects = |effects: &str| admitted(&format!("spell_effect: [{effects}]"));
+    let combat = |fields: &str| effects(&format!("AdditionalCombatPhase({fields})"));
+    let that_combat = "CreateDelayedTrigger(subject: None, ability: (ability_id: \"delayed\", \
+        presentation: Fallback, trigger: AtBeginningOfThatCombat, \
+        effect: [UntapAll(players: All, filter: (kind: Creature))]))";
+    let removal = "RemoveAllFromCombat(filter: (kind: Creature))";
+    let compelled = "AdditionalCombatPhase(compels_removed_attackers: true)";
+    for (accepted, why) in [
+        (combat("count: 2"), "two plain combats"),
+        (
+            combat("after: SecondMainPhase, followed_by_main_phase: true"),
+            "World at War's anchor",
+        ),
+        (
+            effects(&format!("AdditionalCombatPhase(), {that_combat}")),
+            "a watcher right after its combat",
+        ),
+        (
+            effects(&format!("{removal}, {compelled}")),
+            "the removed attackers",
+        ),
+        (admitted("retrace: true"), "retrace"),
+        (
+            admitted("alternative_cost: Some((mana_cost: \"{B}\", condition: Some(Freerunning)))"),
+            "freerunning",
+        ),
+        (
+            admitted("cast_only_if: Some(CurrentPhase(phase: DeclareBlockersStep))"),
+            "a casting window",
+        ),
+    ] {
+        assert!(accepted, "{why}");
+    }
+    for (accepted, why) in [
+        (combat("count: 0"), "no combat"),
+        (
+            combat("count: 2, followed_by_main_phase: true"),
+            "two combats and a main phase",
+        ),
+        (combat("after: SecondMainPhase"), "no printed form"),
+        (effects(that_combat), "a watcher with no added combat"),
+        (
+            effects(&format!("AdditionalCombatPhase(count: 2), {that_combat}")),
+            "an ambiguous combat",
+        ),
+        (effects(compelled), "no removed attackers"),
+        (admitted("alternative_cost: Some(())"), "a free alternative"),
+        (
+            admitted("alternative_cost: Some((mana_cost: \"{X}\"))"),
+            "an alternative cost with X",
+        ),
+        (
+            admitted("cast_only_if: Some(ObjectAttackedOrBlockedThisCombat(object: Source))"),
+            "a window that reads a source",
+        ),
+    ] {
+        assert!(!accepted, "{why}");
+    }
+}
+
 /// "Choose one that hasn't been chosen" (Demonic Pact), and the last instruction of its last mode.
 #[test]
 fn unchosen_modes_and_losing_the_game_accept_only_the_forms_the_engine_runs() {

@@ -12,7 +12,7 @@
 //! each phase its ordinal: an additional main phase is a postcombat main phase (CR 505.1a), and
 //! "the second main phase" is the one with exactly one main phase before it (CR 505.1b).
 
-use super::{GameState, TurnStep};
+use super::{GameState, ObjectId, PlayerId, TriggerObjectRef, TurnStep};
 use tricerules_card_model::primitives::{CurrentPhaseCondition, ObjectFilter};
 
 /// CR 500.1: the five phases of a turn.
@@ -57,11 +57,37 @@ impl TurnPhase {
 #[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
 pub(crate) enum AdditionalPhase {
     Combat {
+        /// Which of this turn's added combat phases it is, for "at the beginning of that combat".
+        id: AddedCombatId,
         /// CR 508.1c: only creatures matching this can be declared as attackers during this phase
         /// (Bumi, Unleashed). `None` when the effect doesn't restrict attacks.
         only_attackers: Option<Box<ObjectFilter>>,
+        /// The creatures an effect makes attack during this phase (Illusionist's Gambit).
+        compelled: Option<CompelledAttackers>,
     },
     Main,
+}
+
+/// One combat phase an effect added this turn. The schedule, and so the numbering, starts over
+/// each turn.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AddedCombatId(u32);
+
+/// "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers
+/// you control that combat" (Illusionist's Gambit; CR 508.1c-d).
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CompelledAttackers {
+    pub(crate) creatures: Vec<TriggerObjectRef>,
+    pub(crate) protected_player: PlayerId,
+}
+
+impl CompelledAttackers {
+    pub(crate) fn contains(&self, object_id: ObjectId, zone_change_generation: u64) -> bool {
+        self.creatures.iter().any(|creature| {
+            (creature.object_id, creature.zone_change_generation)
+                == (object_id, zone_change_generation)
+        })
+    }
 }
 
 impl AdditionalPhase {
@@ -90,6 +116,11 @@ pub(crate) struct PhaseSchedule {
     current: Option<AdditionalPhase>,
     /// The ordinary sequence's next phase. `Some` exactly while an additional phase is current.
     resume: Option<PhaseSuccessor>,
+    /// Phases to occur directly after the turn's second main phase, which has not begun yet; in
+    /// creation order, like `pending`.
+    after_second_main: Vec<AdditionalPhase>,
+    /// Combat phases added this turn.
+    added_combats: u32,
     /// Main phases that have ended this turn (CR 505.1b).
     ended_main_phases: u32,
     /// Combat phases that have ended this turn.
@@ -104,6 +135,30 @@ impl PhaseSchedule {
         self.pending.extend(phases.iter().rev().cloned());
     }
 
+    /// Add `phases`, in the order they occur, directly after the turn's second main phase, which
+    /// must not have begun yet. An older sequence there occurs after a newer one (CR 500.8).
+    pub(crate) fn add_after_second_main_phase(&mut self, phases: &[AdditionalPhase]) {
+        self.after_second_main.extend(phases.iter().rev().cloned());
+    }
+
+    pub(crate) fn next_added_combat_id(&mut self) -> AddedCombatId {
+        self.added_combats += 1;
+        AddedCombatId(self.added_combats)
+    }
+
+    /// Whether the turn's second main phase is over (CR 505.1b).
+    pub(crate) fn second_main_phase_ended(&self) -> bool {
+        self.ended_main_phases >= 2
+    }
+
+    /// The effect-added combat phase that is current.
+    pub(crate) fn current_added_combat(&self) -> Option<AddedCombatId> {
+        match &self.current {
+            Some(AdditionalPhase::Combat { id, .. }) => Some(*id),
+            _ => None,
+        }
+    }
+
     /// Consume the successor of `ending`, the phase that is ending now.
     pub(crate) fn take_successor(&mut self, ending: TurnPhase) -> PhaseSuccessor {
         match ending {
@@ -112,21 +167,33 @@ impl PhaseSchedule {
             TurnPhase::Beginning | TurnPhase::Ending => {}
         }
         self.current = self.pending.pop();
-        if let Some(additional) = &self.current {
-            // Only the first additional phase after an ordinary phase records the resume point;
-            // later ones nest inside the same interruption of the ordinary sequence.
-            self.resume.get_or_insert(ending.normal_successor());
-            return PhaseSuccessor::Phase(additional.phase());
+        let successor = match &self.current {
+            Some(additional) => {
+                // Only the first additional phase after an ordinary phase records the resume
+                // point; later ones nest inside the same interruption of the ordinary sequence.
+                self.resume.get_or_insert(ending.normal_successor());
+                PhaseSuccessor::Phase(additional.phase())
+            }
+            None => self
+                .resume
+                .take()
+                .unwrap_or_else(|| ending.normal_successor()),
+        };
+        // Phases waiting for the second main phase follow it directly, ahead of everything still
+        // to occur and behind any phase created during it (CR 500.8).
+        if self.ended_main_phases == 1
+            && successor == PhaseSuccessor::Phase(TurnPhase::PostcombatMain)
+        {
+            self.pending.append(&mut self.after_second_main);
         }
-        self.resume
-            .take()
-            .unwrap_or_else(|| ending.normal_successor())
+        successor
     }
 
     /// CR 725.1d: the turn is ending, so no added phase still to occur happens and the
     /// ordinary sequence does not resume. The cleanup step that follows then ends the turn.
     pub(crate) fn skip_remaining_phases(&mut self) {
         self.pending.clear();
+        self.after_second_main.clear();
         self.current = None;
         self.resume = None;
     }
@@ -135,14 +202,23 @@ impl PhaseSchedule {
     /// added this phase restricts it.
     pub(crate) fn attacker_restriction(&self) -> Option<&ObjectFilter> {
         match &self.current {
-            Some(AdditionalPhase::Combat { only_attackers }) => only_attackers.as_deref(),
+            Some(AdditionalPhase::Combat { only_attackers, .. }) => only_attackers.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// CR 508.1c-d: the creatures that must attack during the current phase if able, and the
+    /// player they can't attack.
+    pub(crate) fn compelled_attackers(&self) -> Option<&CompelledAttackers> {
+        match &self.current {
+            Some(AdditionalPhase::Combat { compelled, .. }) => compelled.as_ref(),
             _ => None,
         }
     }
 
     /// Whether no additional phase is current or still to occur this turn.
     pub(crate) fn is_empty(&self) -> bool {
-        self.pending.is_empty() && self.resume.is_none()
+        self.pending.is_empty() && self.after_second_main.is_empty() && self.resume.is_none()
     }
 
     /// The 1-based ordinal among this turn's phases of its kind of `current`, the phase that is
@@ -178,6 +254,9 @@ impl GameState {
                 phase == TurnPhase::Combat && ordinal == Some(1)
             }
             CurrentPhaseCondition::UpkeepStep => self.turn_step == TurnStep::Upkeep,
+            CurrentPhaseCondition::DeclareBlockersStep => {
+                self.turn_step == TurnStep::DeclareBlockers
+            }
         }
     }
 
@@ -196,8 +275,73 @@ mod tests {
 
     fn plain_combat() -> AdditionalPhase {
         AdditionalPhase::Combat {
+            id: AddedCombatId(0),
             only_attackers: None,
+            compelled: None,
         }
+    }
+
+    /// The phases from the end of `phase` on, each with its ordinal among phases of its kind.
+    fn rest_of_turn(
+        schedule: &mut PhaseSchedule,
+        mut phase: TurnPhase,
+    ) -> Vec<(TurnPhase, Option<u32>)> {
+        let mut seen = Vec::new();
+        while let PhaseSuccessor::Phase(next) = schedule.take_successor(phase) {
+            phase = next;
+            seen.push((phase, schedule.ordinal_of_current(phase)));
+        }
+        assert!(schedule.is_empty());
+        seen
+    }
+
+    #[test]
+    fn phases_after_the_second_main_phase_wait_for_it_and_the_newest_occur_first() {
+        // World at War ruling: each later sequence goes directly after the second main phase,
+        // ahead of the sequences created earlier.
+        let named = |id| AdditionalPhase::Combat {
+            id: AddedCombatId(id),
+            only_attackers: None,
+            compelled: None,
+        };
+        let mut schedule = PhaseSchedule::default();
+        schedule.take_successor(TurnPhase::Beginning);
+        schedule.add_after_second_main_phase(&[named(1), AdditionalPhase::Main]);
+        schedule.add_after_second_main_phase(&[named(2), AdditionalPhase::Main]);
+        schedule.take_successor(TurnPhase::PrecombatMain);
+        assert_eq!(schedule.current_added_combat(), None, "the ordinary combat");
+        schedule.take_successor(TurnPhase::Combat);
+        // Relentless Assault during the second main phase is newer than both.
+        schedule.add_after_current_phase(&[named(3), AdditionalPhase::Main]);
+        let mut combats = Vec::new();
+        let mut phase = TurnPhase::PostcombatMain;
+        while let PhaseSuccessor::Phase(next) = schedule.take_successor(phase) {
+            phase = next;
+            combats.extend(schedule.current_added_combat().map(|id| id.0));
+        }
+        assert_eq!(combats, [3, 2, 1]);
+        assert!(schedule.is_empty());
+    }
+
+    #[test]
+    fn an_added_main_phase_can_be_the_second_main_phase_others_follow() {
+        // Seize the Day, then World at War, in the precombat main phase: the main phase Seize the
+        // Day adds is the turn's second, so World at War's phases precede the ordinary combat.
+        let mut schedule = PhaseSchedule::default();
+        schedule.add_after_current_phase(&[plain_combat(), AdditionalPhase::Main]);
+        schedule.add_after_second_main_phase(&[plain_combat(), AdditionalPhase::Main]);
+        assert_eq!(
+            rest_of_turn(&mut schedule, TurnPhase::PrecombatMain),
+            [
+                (TurnPhase::Combat, Some(1)),
+                (TurnPhase::PostcombatMain, Some(2)),
+                (TurnPhase::Combat, Some(2)),
+                (TurnPhase::PostcombatMain, Some(3)),
+                (TurnPhase::Combat, Some(3)),
+                (TurnPhase::PostcombatMain, Some(4)),
+                (TurnPhase::Ending, None),
+            ]
+        );
     }
 
     #[test]
@@ -207,7 +351,9 @@ mod tests {
             ..ObjectFilter::default_creature()
         };
         let restricted = || AdditionalPhase::Combat {
+            id: AddedCombatId(0),
             only_attackers: Some(Box::new(lands.clone())),
+            compelled: None,
         };
         let mut schedule = PhaseSchedule::default();
         schedule.add_after_current_phase(&[plain_combat()]);

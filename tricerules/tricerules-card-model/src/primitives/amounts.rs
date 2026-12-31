@@ -193,6 +193,16 @@ pub enum CountExpression {
         #[serde(default)]
         filter: Box<PermanentEventFilter>,
     },
+    /// The opponents this quantity's controller attacked in `window`: declared at least one
+    /// creature attacking the player themself, not only a planeswalker or battle. One who has left
+    /// the game still counts. Battlefront (Own the Day) counts the turn, melee (CR 702.121; Tifa,
+    /// Martial Artist) this combat phase.
+    OpponentsAttacked { window: AttackWindow },
+    /// How many times the creature a continuous modifier affects was declared as an attacker this
+    /// turn: "each creature you control gets +1/+0 for each time it has attacked this turn"
+    /// (Moraug, Fury of Akoum). Admitted only by `AnthemPt.count`, whose scope supplies the
+    /// creature; specialized to that one printed shape.
+    AffectedCreatureAttacksThisTurn,
     /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
     /// using last-known counters if it has departed.
     SourceTotalCounterCount,
@@ -431,6 +441,14 @@ pub enum BasePowerToughnessValue {
     Source(PowerToughnessCharacteristic),
 }
 
+/// The attack declarations [`CountExpression::OpponentsAttacked`] reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttackWindow {
+    ThisTurn,
+    /// The current combat phase.
+    ThisCombat,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuantityTerm {
     pub coefficient: i32,
@@ -498,6 +516,13 @@ impl CountExpression {
     pub(crate) fn validate_attached_static_count(&self) -> Result<(), String> {
         match self {
             Self::AttachedObjectCounterCount => Ok(()),
+            _ => self.validate_static_count(StaticReadConsumer::BattlefieldPtModifier),
+        }
+    }
+
+    pub(crate) fn validate_anthem_count(&self) -> Result<(), String> {
+        match self {
+            Self::AffectedCreatureAttacksThisTurn => Ok(()),
             _ => self.validate_static_count(StaticReadConsumer::BattlefieldPtModifier),
         }
     }
@@ -591,6 +616,7 @@ impl CountExpression {
             | Self::TriggeringSpellManaColorsSpent
             | Self::CardsInHandForRecipient
             | Self::AttachedObjectCounterCount
+            | Self::AffectedCreatureAttacksThisTurn
             | Self::CardsMatchingResult { .. }
             | Self::CardsMatchingResultForAffectedPlayer { .. }
             | Self::MaximumCardsMatchingResult { .. }
@@ -718,6 +744,9 @@ impl CountExpression {
                 "AttachedObjectCounterCount is only valid as an attached static modifier count"
                     .into(),
             ),
+            Self::AffectedCreatureAttacksThisTurn => {
+                Err("AffectedCreatureAttacksThisTurn is only valid as an AnthemPt count".into())
+            }
             Self::ObjectCharacteristic {
                 object: ConditionObjectRef::TargetAlias(_),
                 ..
@@ -764,6 +793,7 @@ impl CountExpression {
             | Self::ControllerSpeed
             | Self::ControllerLifeAboveStartingTotal
             | Self::SourceTotalCounterCount
+            | Self::OpponentsAttacked { .. }
             | Self::Devotion { .. }
             | Self::UnlockedRoomDoorCount { .. }
             | Self::ObjectCharacteristic { .. } => Ok(()),

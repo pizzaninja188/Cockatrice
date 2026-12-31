@@ -1424,6 +1424,10 @@ pub enum TriggerCondition {
     /// Delayed-trigger-only condition (CR 511.2): the next end of combat step. A combat whose end
     /// of combat step is skipped does not use it up (CR 603.7b). Fortune, Loyal Steed.
     AtEndOfCombat,
+    /// Delayed-trigger-only condition: "at the beginning of that combat", the combat phase that the
+    /// instruction right before the delayed trigger added (CR 603.7a). No other combat phase counts.
+    /// Moraug, Fury of Akoum; World at War.
+    AtBeginningOfThatCombat,
     /// Delayed-trigger-only condition: the end step of the creating controller's next actual
     /// turn. Extra turns count; a skipped turn does not. If that turn has no end step, the
     /// delayed trigger expires without waiting for a later turn.
@@ -1470,9 +1474,11 @@ pub enum TriggerCondition {
         min_attackers: Option<u32>,
         #[serde(default)]
         max_attackers: Option<u32>,
-        /// "Whenever you attack with one or more Rats": the attacker bounds count only the
-        /// declared attackers matching this filter (Persistent Marshstalker; Rat and Ninja
-        /// "attack with one or more" templates). Omitted when every attacker counts.
+        /// "Whenever you attack with one or more Rats": the minimum counts only the declared
+        /// attackers matching this filter (Persistent Marshstalker; Rat and Ninja "attack with one
+        /// or more" templates). The maximum always counts every attacker, so a minimum and maximum
+        /// of one is "a Samurai or Warrior you control attacks alone" (Raiyuu, Storm's Edge; CR
+        /// 506.5). Omitted when every attacker counts.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attacker_filter: Option<super::PermanentEventFilter>,
         /// CR 508.3e: "whenever you attack a player [with ...]". One trigger for each player
@@ -1910,11 +1916,20 @@ impl TriggerCondition {
         )
     }
 
+    /// "Whenever you attack" with any creatures (CR 508.3d).
+    pub const ANY_CONTROLLER_ATTACK: Self = Self::WheneverControllerAttacks {
+        min_attackers: None,
+        max_attackers: None,
+        attacker_filter: None,
+        each_attacked_player: false,
+    };
+
     pub(crate) fn is_delayed_only(&self) -> bool {
         matches!(
             self,
             Self::AtBeginningOfNextEndStep
                 | Self::AtEndOfCombat
+                | Self::AtBeginningOfThatCombat
                 | Self::AtBeginningOfControllerNextTurnEndStep
                 | Self::AtBeginningOfNextTurnUpkeep
                 | Self::WhenControllerLosesControlOf
@@ -2119,7 +2134,7 @@ impl TriggerCondition {
                 | Self::WheneverControllerAttacks {
                     min_attackers: Some(1),
                     max_attackers: Some(1),
-                    attacker_filter: None,
+                    attacker_filter: _,
                     each_attacked_player: false,
                 }
                 | Self::WheneverSelfBecomesTarget { .. }
@@ -2821,11 +2836,11 @@ pub struct TriggeredAbilityDef {
 impl TriggeredAbilityDef {
     /// A delayed ability that watches casts, once or for a stated time. It has no source object, so
     /// its filter cannot read one.
-    pub(crate) fn validate_delayed_cast_trigger(&self) -> Result<(), String> {
-        let TriggerCondition::WheneverPlayerCastsSpell { filter, .. } = &self.trigger else {
-            return Err("a delayed cast trigger requires WheneverPlayerCastsSpell".into());
-        };
-        filter.validate()?;
+    pub(crate) fn validate_delayed_event_trigger(&self) -> Result<(), String> {
+        self.trigger.validate()?;
+        if let TriggerCondition::WheneverPlayerCastsSpell { filter, .. } = &self.trigger {
+            filter.validate()?;
+        }
         if self.program.is_some()
             || self.modal.is_some()
             || self.may
@@ -2834,7 +2849,7 @@ impl TriggeredAbilityDef {
             || self.has_trigger_limit()
         {
             return Err(
-                "a delayed cast trigger cannot have a Program, modes, optionality, conditions or a trigger limit"
+                "a delayed event trigger cannot have a Program, modes, optionality, conditions or a trigger limit"
                     .into(),
             );
         }
@@ -2965,6 +2980,17 @@ impl TriggeredAbilityDef {
                 }
                 TriggerCondition::AtEndOfCombat | TriggerCondition::AtEachEndOfCombat => {
                     Some("At end of combat".into())
+                }
+                TriggerCondition::AtBeginningOfThatCombat => {
+                    Some("At the beginning of that combat".into())
+                }
+                TriggerCondition::AtBeginningOfCombat {
+                    player: CastTriggerPlayer::AnyPlayer,
+                } => Some("At the beginning of each combat".into()),
+                TriggerCondition::WheneverControllerAttacks { .. }
+                    if self.trigger == TriggerCondition::ANY_CONTROLLER_ATTACK =>
+                {
+                    Some("When you attack".into())
                 }
                 _ => None,
             };

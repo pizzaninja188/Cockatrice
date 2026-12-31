@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tricerules_card_model::primitives::AttackLimitAffected;
 
 /// Declaration restrictions, recomputed from active battlefield abilities. These are not
@@ -43,33 +43,55 @@ impl AttackLimits {
         true
     }
 
-    /// Current legal edges form a complete eligible-attacker × defender relation. Each
-    /// flagged creature contributes one unweighted requirement (CR 508.1d). Recipient-specific
-    /// requirements must extend this solver and its edge producer together.
-    pub fn maximum_requirements(
+    /// CR 508.1d: the most requirements one legal declaration can obey. Each entry is one required
+    /// attacker's untaxed defenders. Only players can be capped, so an attacker that may attack
+    /// anything else is always satisfied and the rest compete for the capped players.
+    pub fn maximum_requirements(&self, required: &[Vec<CombatDefenderTarget>]) -> usize {
+        let capped = |defender: &CombatDefenderTarget| match defender {
+            CombatDefenderTarget::Player(player) => {
+                self.players.contains_key(player).then_some(*player)
+            }
+            CombatDefenderTarget::Permanent(_) => None,
+        };
+        let mut assigned = BTreeMap::<PlayerId, Vec<usize>>::new();
+        let choices = required
+            .iter()
+            .map(|defenders| defenders.iter().map(capped).collect::<Option<Vec<_>>>())
+            .collect::<Vec<_>>();
+        let satisfied = (0..choices.len())
+            .filter(|&attacker| {
+                choices[attacker].is_none()
+                    || self.reassign(attacker, &choices, &mut assigned, &mut BTreeSet::new())
+            })
+            .count();
+        satisfied.min(self.global.unwrap_or(satisfied))
+    }
+
+    /// One augmenting step: give `attacker` a capped player, moving earlier ones if that helps.
+    fn reassign(
         &self,
-        pool_size: usize,
-        defenders: &[(CombatDefenderTarget, PlayerId)],
-    ) -> usize {
-        let mut capacity = 0usize;
-        for (defender, _) in defenders {
-            match defender {
-                CombatDefenderTarget::Player(player) => {
-                    let Some(maximum) = self.players.get(player) else {
-                        capacity = pool_size;
-                        break;
-                    };
-                    capacity = capacity.saturating_add(*maximum).min(pool_size);
-                }
-                CombatDefenderTarget::Permanent(_) => {
-                    capacity = pool_size;
-                    break;
+        attacker: usize,
+        choices: &[Option<Vec<PlayerId>>],
+        assigned: &mut BTreeMap<PlayerId, Vec<usize>>,
+        visited: &mut BTreeSet<PlayerId>,
+    ) -> bool {
+        for &player in choices[attacker].iter().flatten() {
+            if !visited.insert(player) {
+                continue;
+            }
+            let occupants = assigned.entry(player).or_default().clone();
+            if occupants.len() < self.players[&player] {
+                assigned.entry(player).or_default().push(attacker);
+                return true;
+            }
+            for (slot, occupant) in occupants.into_iter().enumerate() {
+                if self.reassign(occupant, choices, assigned, visited) {
+                    assigned.entry(player).or_default()[slot] = attacker;
+                    return true;
                 }
             }
         }
-        capacity
-            .min(pool_size)
-            .min(self.global.unwrap_or(pool_size))
+        false
     }
 }
 
@@ -98,17 +120,111 @@ impl GameEngine {
         limits
     }
 
-    pub(in super::super) fn minimum_attack_requirement_count(&self) -> usize {
+    /// Every eligible attacker with each defender it may be declared attacking (CR 508.1b-c), in
+    /// battlefield order. The published assignments, the declaration check and the requirement
+    /// solver all read this one relation, so extend it for a restriction on particular creatures or
+    /// defenders. A creature put onto the battlefield attacking ignores it (CR 508.4c).
+    pub(in super::super) fn attack_edges(
+        &self,
+        player: PlayerId,
+    ) -> Vec<(ObjectId, Vec<(CombatDefenderTarget, PlayerId)>)> {
         let limits = self.attack_limits();
-        let untaxed_defenders = self
+        let defenders: Vec<_> = self
             .attack_defenders()
             .into_iter()
-            .filter(|(defender, _)| {
-                limits.allows_defender(*defender) && self.attack_tax_per_attacker(*defender) == 0
+            .filter(|(defender, _)| limits.allows_defender(*defender))
+            .collect();
+        let Some(player_idx) = self.state.player_idx(player) else {
+            return Vec::new();
+        };
+        if defenders.is_empty() {
+            return Vec::new();
+        }
+        self.state.players[player_idx]
+            .battlefield
+            .iter()
+            .filter(|&&attacker| self.attacker_illegality(attacker, player).is_none())
+            .filter_map(|&attacker| {
+                let protected = self
+                    .compelled_attack(attacker)
+                    .map(|compelled| compelled.protected_player);
+                let allowed: Vec<_> = defenders
+                    .iter()
+                    .copied()
+                    .filter(|(defender, _)| {
+                        protected
+                            .is_none_or(|player| !self.is_player_or_planeswalker(*defender, player))
+                    })
+                    .collect();
+                (!allowed.is_empty()).then_some((attacker, allowed))
             })
-            .collect::<Vec<_>>();
-        self.attack_limits()
-            .maximum_requirements(self.attack_requirement_ids().len(), &untaxed_defenders)
+            .collect()
+    }
+
+    /// "They can't attack you or planeswalkers you control": not a battle that player protects.
+    fn is_player_or_planeswalker(&self, defender: CombatDefenderTarget, player: PlayerId) -> bool {
+        match defender {
+            CombatDefenderTarget::Player(defender) => defender == player,
+            CombatDefenderTarget::Permanent(permanent) => self
+                .characteristics(permanent.object_id)
+                .is_some_and(|c| c.controller == player && c.has_type("Planeswalker")),
+        }
+    }
+
+    /// The current combat phase's own requirement on `attacker`, if it is one of the creatures the
+    /// phase was added for (Illusionist's Gambit).
+    fn compelled_attack(&self, attacker: ObjectId) -> Option<&crate::state::CompelledAttackers> {
+        let generation = self
+            .state
+            .zone_change_generation
+            .get(&attacker)
+            .copied()
+            .unwrap_or(0);
+        self.state
+            .phase_schedule
+            .compelled_attackers()
+            .filter(|compelled| compelled.contains(attacker, generation))
+    }
+
+    /// CR 508.1d: each creature that attacks if able, with the defenders it can attack for free. The
+    /// active player need not pay a cost to obey a requirement, so a creature whose every defender
+    /// is taxed isn't required to attack.
+    fn attack_requirements(&self) -> Vec<(ObjectId, Vec<CombatDefenderTarget>)> {
+        self.attack_edges(self.state.active_player_id())
+            .into_iter()
+            .filter(|(attacker, _)| {
+                self.compelled_attack(*attacker).is_some()
+                    || self.effective_combat_restriction(*attacker).must_attack
+            })
+            .filter_map(|(attacker, defenders)| {
+                let untaxed: Vec<_> = defenders
+                    .into_iter()
+                    .map(|(defender, _)| defender)
+                    .filter(|defender| self.attack_tax_per_attacker(*defender) == 0)
+                    .collect();
+                (!untaxed.is_empty()).then_some((attacker, untaxed))
+            })
+            .collect()
+    }
+
+    /// The creatures that attack this combat if able. Single source of truth shared by
+    /// `set_attackers` enforcement and the client-facing `LegalActions` gate. Limits may keep the
+    /// whole pool from attacking; [`Self::minimum_attack_requirement_count`] gives the achievable
+    /// maximum.
+    pub(in super::super) fn attack_requirement_ids(&self) -> Vec<ObjectId> {
+        self.attack_requirements()
+            .into_iter()
+            .map(|(attacker, _)| attacker)
+            .collect()
+    }
+
+    pub(in super::super) fn minimum_attack_requirement_count(&self) -> usize {
+        let required: Vec<_> = self
+            .attack_requirements()
+            .into_iter()
+            .map(|(_, defenders)| defenders)
+            .collect();
+        self.attack_limits().maximum_requirements(&required)
     }
 }
 
@@ -157,5 +273,30 @@ impl GameEngine {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two creatures that may attack only one capped player share its cap with a creature that has
+    /// another choice, whichever order they are listed in.
+    #[test]
+    fn requirements_are_matched_to_capped_defenders() {
+        let player = CombatDefenderTarget::Player;
+        let limits = |global, players: &[(PlayerId, usize)]| AttackLimits {
+            global,
+            players: players.iter().copied().collect(),
+        };
+        let required = [vec![player(1), player(2)], vec![player(1)], vec![player(1)]];
+        assert_eq!(limits(None, &[]).maximum_requirements(&required), 3);
+        assert_eq!(limits(Some(2), &[]).maximum_requirements(&required), 2);
+        assert_eq!(limits(None, &[(1, 1)]).maximum_requirements(&required), 2);
+        let capped = limits(None, &[(1, 1), (2, 1)]);
+        assert_eq!(capped.maximum_requirements(&required), 2);
+        let capped = limits(None, &[(1, 2), (2, 1)]);
+        assert_eq!(capped.maximum_requirements(&required), 3);
+        assert_eq!(capped.maximum_requirements(&[]), 0);
     }
 }

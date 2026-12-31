@@ -784,6 +784,14 @@ pub struct CardFace {
     /// CR 702.190: hand-only alternative cost during the controller's declare-blockers step.
     #[serde(default)]
     pub sneak_cost: Option<ManaCost>,
+    /// CR 118.9: "you may [pay this] rather than pay this spell's mana cost" printed on the card
+    /// itself: Fury of the Horde, and freerunning (CR 702.173; Overpowering Attack).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alternative_cost: Option<crate::primitives::PrintedAlternativeCost>,
+    /// CR 702.81a: the card may be cast from its owner's graveyard by discarding a land card as an
+    /// additional cost (Waves of Aggression).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retrace: bool,
     /// CR 702.168: the cost to turn this permanent face up while it is face down. The same
     /// keyword lets the card be cast face down for {3} as a 2/2 creature with ward {2}
     /// (CR 702.168a-b). Dog Walker and Branch of Vitu-Ghazi (a land) both carry one.
@@ -813,6 +821,10 @@ pub struct CardFace {
     /// Dragon (Molten Exhale). At sorcery timing the option stays optional.
     #[serde(default)]
     pub instant_speed_cast_cost: Option<CastCostReceiptCondition>,
+    /// CR 601.3: "Cast this spell only [when]". Checked as the player begins to cast it, by every
+    /// kind of cast, on top of its ordinary timing (Illusionist's Gambit).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_only_if: Option<GameCondition>,
     /// Face-authored adjustments used to determine this spell's total cost (CR 601.2f).
     #[serde(default)]
     pub cost_modifiers: Vec<SpellCostModifier>,
@@ -1091,6 +1103,9 @@ impl CardFace {
         {
             push_mana_cost_colors(&mut collected, cost);
         }
+        if let Some(alternative) = &self.alternative_cost {
+            push_mana_cost_colors(&mut collected, &alternative.mana_cost);
+        }
         if let Some(indicator) = &self.color_indicator {
             collected.extend(indicator.iter().copied());
         }
@@ -1313,6 +1328,10 @@ pub struct RawCardDefinition {
     #[serde(default)]
     pub sneak_cost: Option<ManaCost>,
     #[serde(default)]
+    pub alternative_cost: Option<crate::primitives::PrintedAlternativeCost>,
+    #[serde(default)]
+    pub retrace: bool,
+    #[serde(default)]
     pub disguise_cost: Option<ManaCost>,
     #[serde(default)]
     pub disguise_cost_reduction: Option<crate::primitives::Amount>,
@@ -1346,6 +1365,8 @@ pub struct RawCardDefinition {
     pub spell_program: Option<crate::CardProgram>,
     #[serde(default)]
     pub targeting: Option<TargetingDef>,
+    #[serde(default)]
+    pub cast_only_if: Option<GameCondition>,
     #[serde(default)]
     pub modal_spell: Option<ModalDef>,
     #[serde(default)]
@@ -1416,6 +1437,9 @@ impl RawCardDefinition {
                 mayhem_cost: self.mayhem_cost,
                 warp_cost: self.warp_cost,
                 sneak_cost: self.sneak_cost,
+                alternative_cost: self.alternative_cost,
+                retrace: self.retrace,
+                cast_only_if: self.cast_only_if,
                 disguise_cost: self.disguise_cost,
                 disguise_cost_reduction: self.disguise_cost_reduction,
                 plot_cost: self.plot_cost,

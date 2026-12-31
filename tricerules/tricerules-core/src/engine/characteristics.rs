@@ -1131,6 +1131,9 @@ impl CharacteristicsEvaluator<'_> {
                 filter,
                 context,
             ))),
+            CountExpression::OpponentsAttacked { window } => Some(i64::from(
+                super::history::opponents_attacked_count(self.state, *window, controller),
+            )),
             CountExpression::TappedForSourceKeywordThisTurn { keyword, filter } => {
                 Some(i64::from(super::history::tapped_for_source_keyword_count(
                     self.state, *keyword, filter, context,
@@ -1942,6 +1945,13 @@ impl CharacteristicsEvaluator<'_> {
             | GameCondition::ObjectMatches { .. }
             | GameCondition::ObjectControlledBy { .. } => false,
             GameCondition::Void => self.state.turn_history.current.void_holds(),
+            GameCondition::Freerunning => {
+                self.state
+                    .turn_history
+                    .current
+                    .player(controller)
+                    .freerunning
+            }
             GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn => {
                 !self
                     .state
@@ -2824,6 +2834,9 @@ pub(super) fn permanent_matches_filter_characteristics(
                 .contains(&(oid, generation))
                 != required
         })
+        || filter.attacked_this_turn.is_some_and(|required| {
+            (super::history::times_attacked_this_turn(state, oid) > 0) != required
+        })
         || (filter.requires_any_counter && !object.has_any_counter())
         || filter
             .required_counter
@@ -3210,6 +3223,8 @@ impl CharacteristicsEvaluator<'_> {
                 };
                 let count = if matches!(count, CountExpression::AttachedObjectCounterCount) {
                     self.attached_object_counter_count(effect, oid).unwrap_or(0)
+                } else if matches!(count, CountExpression::AffectedCreatureAttacksThisTurn) {
+                    super::history::times_attacked_this_turn(self.state, oid) as i64
                 } else {
                     let source_controller = self.layer_2_controller(source_id, &mut Vec::new());
                     let context = ConditionContext {

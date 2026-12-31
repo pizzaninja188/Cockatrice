@@ -1,5 +1,6 @@
 use super::*;
-use crate::state::TurnRecord;
+use crate::state::{AttackedPlayerFact, TurnPhase, TurnRecord};
+use tricerules_card_model::primitives::AttackWindow;
 
 /// Shared public-cohort matcher. The caller supplies the characteristic layer appropriate to
 /// its consumer, so layer-7 static counts never recursively evaluate layer 7. Only the relations
@@ -960,6 +961,53 @@ fn graveyard_cohort_members<'a>(
         })
 }
 
+/// How many times this battlefield incarnation was declared as an attacker this turn.
+pub(super) fn times_attacked_this_turn(state: &GameState, object_id: ObjectId) -> usize {
+    let generation = state
+        .zone_change_generation
+        .get(&object_id)
+        .copied()
+        .unwrap_or(0);
+    state
+        .turn_history
+        .current
+        .declared_attackers
+        .iter()
+        .filter(|fact| (fact.object_id, fact.zone_change_generation) == (object_id, generation))
+        .count()
+}
+
+/// The distinct players `controller` attacked in `window`, including any who have since left.
+pub(super) fn opponents_attacked_count(
+    state: &GameState,
+    window: AttackWindow,
+    controller: PlayerId,
+) -> u32 {
+    let current_combat = state
+        .phase_schedule
+        .ordinal_of_current(state.current_phase());
+    clamp_public_count(
+        state
+            .turn_history
+            .current
+            .attacked_players
+            .iter()
+            .filter(|fact| {
+                fact.attacking_player == controller
+                    && match window {
+                        AttackWindow::ThisTurn => true,
+                        AttackWindow::ThisCombat => {
+                            state.current_phase() == TurnPhase::Combat
+                                && Some(fact.combat_phase) == current_combat
+                        }
+                    }
+            })
+            .map(|fact| fact.attacked_player)
+            .collect::<HashSet<_>>()
+            .len(),
+    )
+}
+
 /// Creatures declared as attackers this turn by the selected players whose event-time
 /// characteristics matched `filter` (CR 508.1). A creature that attacked in more than one combat
 /// is still one creature that attacked: declarations are counted once per object generation.
@@ -1043,6 +1091,12 @@ pub(super) fn permanent_event_fact_matches(
         && (!filter.exclude_source
             || fact.object_id != context.source_object_id
             || fact.zone_change_generation != context.source_zone_change)
+        && (!filter.crewed_by_source_this_turn
+            || state.turn_history.current.tapped_for_keyword_cost(
+                tricerules_card_model::ActivatedKeyword::Crew,
+                (fact.object_id, fact.zone_change_generation),
+                (context.source_object_id, context.source_zone_change),
+            ))
         && filter.any_of.as_ref().is_none_or(|branches| {
             branches
                 .iter()
@@ -1295,6 +1349,25 @@ impl GameEngine {
                         .current
                         .declared_attackers
                         .extend(facts);
+                    let combat_phase = self
+                        .state
+                        .phase_schedule
+                        .ordinal_of_current(TurnPhase::Combat)
+                        .unwrap_or(1);
+                    for attack in attacks {
+                        let CombatDefenderTarget::Player(attacked_player) = attack.defender else {
+                            continue;
+                        };
+                        let fact = AttackedPlayerFact {
+                            attacking_player: *attacking_player,
+                            attacked_player,
+                            combat_phase,
+                        };
+                        let attacked = &mut self.state.turn_history.current.attacked_players;
+                        if !attacked.contains(&fact) {
+                            attacked.push(fact);
+                        }
+                    }
                 }
                 GameEvent::DamageDealt { event } if event.amount > 0 => {
                     if let Some(generation) = event.source.zone_change_generation {
@@ -1303,6 +1376,16 @@ impl GameEngine {
                         if !dealt.contains(&source_identity) {
                             dealt.push(source_identity);
                         }
+                    }
+                    if event.classification == damage::DamageClassification::Combat
+                        && matches!(event.recipient, damage::DamageRecipient::Player(_))
+                        && self.source_enables_freerunning(&event.source)
+                    {
+                        self.state
+                            .turn_history
+                            .current
+                            .player_mut(event.source.controller)
+                            .freerunning = true;
                     }
                     if let damage::DamageRecipient::Permanent(object_id) = event.recipient {
                         let identity = (
@@ -1322,6 +1405,17 @@ impl GameEngine {
                 _ => {}
             }
         }
+    }
+
+    /// CR 702.173a: an Assassin creature or a commander, as it dealt the damage.
+    fn source_enables_freerunning(&self, source: &damage::DamageSourceSnapshot) -> bool {
+        source.all_creature_types
+            || source.types.iter().any(|kind| kind == "Assassin")
+            || self.state.players.iter().any(|player| {
+                player
+                    .declared_commander_object_ids
+                    .contains(&source.object_id)
+            })
     }
 
     /// Only actual casts enter this path, including a copy that is actually cast (CR 707.12).
@@ -1618,6 +1712,13 @@ impl GameEngine {
                 },
             ),
             GameCondition::Void => self.state.turn_history.current.void_holds(),
+            GameCondition::Freerunning => {
+                self.state
+                    .turn_history
+                    .current
+                    .player(context.controller)
+                    .freerunning
+            }
             GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn => {
                 !self
                     .state
@@ -2494,6 +2595,8 @@ impl GameEngine {
             previous_effect_result: context.previous_effect_result,
         };
         match expression {
+            // Counted for each affected creature by the layer 7 anthem that uses it.
+            CountExpression::AffectedCreatureAttacksThisTurn => 0,
             CountExpression::CastCostPaymentCount { cost } => context
                 .entry_cast_cost_receipts
                 .iter()
@@ -2768,6 +2871,11 @@ impl GameEngine {
                 *controllers,
                 filter,
                 condition_context,
+            )),
+            CountExpression::OpponentsAttacked { window } => i64::from(opponents_attacked_count(
+                &self.state,
+                *window,
+                condition_context.controller,
             )),
             CountExpression::TappedForSourceKeywordThisTurn { keyword, filter } => i64::from(
                 tapped_for_source_keyword_count(&self.state, *keyword, filter, condition_context),

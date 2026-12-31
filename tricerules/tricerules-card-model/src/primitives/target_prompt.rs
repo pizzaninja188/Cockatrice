@@ -170,6 +170,7 @@ fn battlefield(
         max_mana_value_count,
         was_dealt_damage_this_turn,
         dealt_damage_this_turn,
+        attacked_this_turn,
         required_counter,
         requires_any_counter,
         required_designations,
@@ -435,6 +436,13 @@ fn battlefield(
             "that dealt damage this turn"
         } else {
             "that didn't deal damage this turn"
+        });
+    }
+    if let Some(attacked) = attacked_this_turn {
+        phrase.add(if *attacked {
+            "that attacked this turn"
+        } else {
+            "that didn't attack this turn"
         });
     }
     phrase.excludes_source = excluded_objects.contains(&TargetObjectExclusion::Source);

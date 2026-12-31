@@ -500,6 +500,9 @@ enum Profile {
     OpponentCreatureDied,
     /// Base, then player 0's next upkeep, for "Activate only during your upkeep" (Clockwork Beast).
     Upkeep,
+    /// Rich, then the declare blockers step of an opponent's turn, for "Cast this spell only during
+    /// the declare blockers step on an opponent's turn" (Illusionist's Gambit).
+    OpponentCombat,
 }
 /// Stack spells: a green creature and a blue one-mana instant; a black four-mana sorcery and a
 /// red instant; a colorless artifact.
@@ -513,6 +516,7 @@ const PROFILES: &[Profile] = &[
     Profile::Damaged,
     Profile::OpponentCreatureDied,
     Profile::Upkeep,
+    Profile::OpponentCombat,
 ];
 
 fn fixture(case: &Case) -> GameEngine {
@@ -547,6 +551,15 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
     if profile == Profile::Combat {
         combat_board(&mut e);
     }
+    if profile == Profile::OpponentCombat {
+        let opponent = e.state.players[1].id;
+        advance_to_next(&mut e, opponent, tricerules_core::TurnStep::Main1)
+            .expect("the opponent's main phase");
+        combat_board(&mut e);
+        // The attacking player gets priority first.
+        apply(&mut e, opponent, &helpers::pass()).expect("pass to the caster");
+        e.initial_response_batch();
+    }
     if profile == Profile::Damaged {
         damaged_board(&mut e);
     }
@@ -557,13 +570,17 @@ fn fixture_with(case: &Case, profile: Profile) -> GameEngine {
     e
 }
 
-/// Pass priority into `player`'s next upkeep, settling whatever triggers on the way.
-fn advance_to_next_upkeep(e: &mut GameEngine, player: i32) -> Result<(), String> {
+/// Pass priority into `step` of `player`'s next turn, settling whatever triggers on the way.
+fn advance_to_next(
+    e: &mut GameEngine,
+    player: i32,
+    step: tricerules_core::TurnStep,
+) -> Result<(), String> {
     let started = e.state.turn_instance;
     for _ in 0..COMMAND_BUDGET {
         if e.state.turn_instance != started
             && e.state.active_player_id() == player
-            && e.state.turn_step == tricerules_core::TurnStep::Upkeep
+            && e.state.turn_step == step
         {
             top_up_pools(e);
             e.initial_response_batch();
@@ -576,7 +593,7 @@ fn advance_to_next_upkeep(e: &mut GameEngine, player: i32) -> Result<(), String>
             drain(e, batch, COMMAND_BUDGET)?;
         }
     }
-    Err("the fixture never reached the next upkeep".into())
+    Err(format!("the fixture never reached the next {step:?}"))
 }
 
 /// Destroy player 1's Air Elemental with an actual Murder cast.
@@ -748,7 +765,13 @@ fn combat_board(e: &mut GameEngine) {
     )
     .expect("declare fixture attackers");
     helpers::pass_priority_round(e);
-    let defender = e.state.players[1].id;
+    let defender = e
+        .state
+        .players
+        .iter()
+        .map(|player| player.id)
+        .find(|id| *id != actor)
+        .expect("a defending player");
     let pair = e.initial_response_batch().legal_by_player[&defender]
         .legal_block_pairs
         .iter()
@@ -985,7 +1008,7 @@ fn prepare(
             destroy_opponent_creature(e);
         }
         if profile == Profile::Upkeep {
-            advance_to_next_upkeep(e, actor)?;
+            advance_to_next(e, actor, tricerules_core::TurnStep::Upkeep)?;
         }
         offers::activation(e, actor, oid, index as u32)
     } else {

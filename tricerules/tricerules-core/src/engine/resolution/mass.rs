@@ -666,6 +666,46 @@ pub(super) fn untap_all(
     Ok(EffectOutcome::Continue)
 }
 
+/// CR 506.4: the matching creatures leave combat, and the next instruction may name them.
+pub(super) fn remove_all_from_combat(
+    cx: &mut EffectCx<'_>,
+    effect: SpellEffectKind,
+) -> Result<EffectOutcome, EngineError> {
+    let SpellEffectKind::RemoveAllFromCombat { filter } = effect else {
+        return Err(EngineError::Illegal("resolution dispatch mismatch"));
+    };
+    let engine = &mut *cx.engine;
+    let affected = scoped_battlefield_objects_with_affected_player(
+        engine,
+        cx.controller,
+        MassPlayerSet::All,
+        cx.affected_player,
+        &filter,
+        cx.target_receipts,
+    )
+    .into_iter()
+    .filter(|id| super::super::combat::is_attacking_or_blocking(&engine.state, *id))
+    .collect::<Vec<_>>();
+    let removed = affected
+        .iter()
+        .filter_map(|&object_id| {
+            Some(TriggerObjectRef {
+                object_id,
+                zone_change_generation: engine.payment_object_ref(object_id).zone_change_generation,
+                controller_at_event: engine.controller_of(object_id)?,
+            })
+        })
+        .collect::<Vec<_>>();
+    engine.remove_combat_participants(&affected, cx.events);
+    cx.events.push(ev_log(format!(
+        "{} removes {} creature(s) from combat",
+        cx.spell_label,
+        removed.len()
+    )));
+    cx.effect_result.record_removed_from_combat(removed);
+    Ok(EffectOutcome::Continue)
+}
+
 /// CR 701.60a: every matching permanent the selected players control is no longer suspected.
 /// The cohort is the battlefield as the effect resolves; later suspects are unaffected.
 pub(super) fn clear_suspected_all(

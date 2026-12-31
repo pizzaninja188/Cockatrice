@@ -1673,28 +1673,33 @@ impl GameEngine {
                 AdditionalCost::Blight { count } => {
                     debits.push(self.plan_blight_selection(player, *count, selection)?);
                 }
-                AdditionalCost::DiscardCard => {
+                AdditionalCost::DiscardCard
+                | AdditionalCost::DiscardMatchingCard { .. }
+                | AdditionalCost::ExileHandCard { .. } => {
                     let Some(Selection::HandIndex(hand_index)) = selection.selection else {
-                        return Err(EngineError::Illegal("discard cost requires a hand card"));
+                        return Err(EngineError::Illegal("cost requires a hand card"));
                     };
                     let oid = self.state.players[player_idx]
                         .hand
                         .get(hand_index as usize)
                         .copied()
-                        .ok_or(EngineError::Illegal("invalid discard hand slot"))?;
+                        .ok_or(EngineError::Illegal("invalid cost hand slot"))?;
                     if oid == source_oid {
                         return Err(EngineError::Illegal(
-                            "a spell cannot discard itself as a cost",
+                            "a spell cannot pay for itself as a cost",
                         ));
                     }
                     if !consumed.insert(oid) {
                         return Err(EngineError::Illegal("one object cannot pay two costs"));
                     }
-                    debits.push(self.plan_object_payment(
-                        player,
-                        ObjectPaymentComponent::discard(Some(source_oid)),
-                        &[self.payment_object_ref(oid)],
-                    )?);
+                    debits.push(
+                        self.plan_object_payment(
+                            player,
+                            ObjectPaymentComponent::announced_hand_card(cost, source_oid)
+                                .expect("a hand-card cost"),
+                            &[self.payment_object_ref(oid)],
+                        )?,
+                    );
                 }
                 AdditionalCost::SacrificePermanent { filter } => {
                     let Some(Selection::PermanentId(oid)) = selection.selection else {

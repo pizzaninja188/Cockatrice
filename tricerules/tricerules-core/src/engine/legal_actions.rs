@@ -1634,14 +1634,20 @@ fn legal_spell_cost_choices(
             AdditionalCost::Blight { count } => {
                 choices.push(eng.blight_cost_choice(player, cost_index, *count))
             }
-            AdditionalCost::DiscardCard => {
-                let eligible =
-                    ObjectPaymentComponent::discard(Some(source)).candidates(eng, player);
-                let (requirement, choice) = discard_payment_choice(
+            AdditionalCost::DiscardCard
+            | AdditionalCost::DiscardMatchingCard { .. }
+            | AdditionalCost::ExileHandCard { .. } => {
+                let eligible = ObjectPaymentComponent::announced_hand_card(cost, source)
+                    .expect("a hand-card cost")
+                    .candidates(eng, player);
+                let (requirement, mut choice) = discard_payment_choice(
                     cost_index,
                     &eng.state.players[player_idx].hand,
                     eligible,
                 );
+                if matches!(cost, AdditionalCost::ExileHandCard { .. }) {
+                    choice.kind = rv1::CostChoiceKind::Exile as i32;
+                }
                 requirements.push(requirement);
                 choices.push(choice);
             }
@@ -3038,6 +3044,17 @@ fn legal_hand_actions_for_slots(
                     if resolution_cast {
                         continue;
                     }
+                    if let Some((mana, choices)) =
+                        printed_alternative_offer(eng, pid, oid, card_id, face)
+                            .filter(|_| face_cast_permitted)
+                    {
+                        actions.push(rv1::LegalHandAction {
+                            cast_method: rv1::CastMethod::AlternativeCost as i32,
+                            cost: mana.to_string(),
+                            cost_choices: Some(choices),
+                            ..action.clone()
+                        });
+                    }
                     cast_actions.push(action);
                     cast_actions.extend(warp);
                 }
@@ -3069,6 +3086,31 @@ fn legal_hand_actions_for_slots(
     }
     actions.retain(|action| !action.base_cost_unpayable || !action.alternative_costs.is_empty());
     actions
+}
+
+/// The mana and nonmana costs of casting `face` for its own printed alternative cost (CR 118.9), if
+/// `pid` may pay them now.
+fn printed_alternative_offer(
+    eng: &GameEngine,
+    pid: PlayerId,
+    oid: ObjectId,
+    card_id: &str,
+    face: &CardFace,
+) -> Option<(ManaCost, rv1::LegalCostChoices)> {
+    let mana = eng
+        .printed_alternative_cost(pid, oid, face)?
+        .mana_cost
+        .clone();
+    let priced = CardFace {
+        additional_costs: super::alternative_costs::announced_costs(
+            face,
+            SpellCastMethod::Normal,
+            true,
+        ),
+        ..face.clone()
+    };
+    let choices = legal_spell_cost_choices(eng, pid, oid, card_id, &priced, None);
+    choices.non_mana_costs_payable.then_some((mana, choices))
 }
 
 fn alternative_cost_face(
@@ -3167,9 +3209,19 @@ fn legal_zone_cast_actions_for(
                     SpellCastMethod::Flashback => rv1::CastMethod::Flashback,
                     SpellCastMethod::Harmonize => rv1::CastMethod::Harmonize,
                     SpellCastMethod::Mayhem => rv1::CastMethod::Mayhem,
+                    SpellCastMethod::Retrace => rv1::CastMethod::Retrace,
                     _ => unreachable!("a graveyard offer is a graveyard keyword"),
                 };
-                let mut cost_choices = legal_spell_cost_choices(eng, pid, oid, card_id, face, None);
+                let priced = CardFace {
+                    additional_costs: super::alternative_costs::announced_costs(
+                        face,
+                        offer.method,
+                        false,
+                    ),
+                    ..(*face).clone()
+                };
+                let mut cost_choices =
+                    legal_spell_cost_choices(eng, pid, oid, card_id, &priced, None);
                 if cast_method == rv1::CastMethod::Harmonize {
                     cost_choices
                         .cast_cost_groups
@@ -3479,6 +3531,17 @@ fn legal_zone_cast_actions_for(
             }
             if normal_cast_permitted {
                 actions.push(action.clone());
+                if let Some((mana, choices)) =
+                    printed_alternative_offer(eng, pid, object.id, &object.card_id, face)
+                        .filter(|_| cast_method == rv1::CastMethod::Normal)
+                {
+                    actions.push(rv1::LegalZoneCastAction {
+                        cast_method: rv1::CastMethod::AlternativeCost as i32,
+                        cost: mana.to_string(),
+                        cost_choices: Some(choices),
+                        ..action.clone()
+                    });
+                }
             }
             if let Some(prototype) = zone_prototype_variant(
                 eng,
@@ -3569,7 +3632,13 @@ fn add_zone_alternative_costs(
     actions: &mut Vec<rv1::LegalZoneCastAction>,
 ) {
     for action in actions.iter_mut() {
-        if action.cast_method != rv1::CastMethod::Normal as i32 {
+        // Retrace is an additional cost, so another alternative cost can replace its mana cost.
+        if ![
+            rv1::CastMethod::Normal as i32,
+            rv1::CastMethod::Retrace as i32,
+        ]
+        .contains(&action.cast_method)
+        {
             continue;
         }
         if let Some(face) =
@@ -3814,6 +3883,21 @@ fn legal_zone_face_cast_actions(
     let mut actions = Vec::new();
     if face_cast_permitted {
         actions.push(action.clone());
+        if let Some((mana, choices)) =
+            printed_alternative_offer(eng, pid, object_id, card_id, face).filter(|_| !free_cast)
+        {
+            let mana = if zone == Zone::Command {
+                eng.commander_cost(pid, object_id, mana)
+            } else {
+                mana
+            };
+            actions.push(rv1::LegalZoneCastAction {
+                cast_method: rv1::CastMethod::AlternativeCost as i32,
+                cost: mana.to_string(),
+                cost_choices: Some(choices),
+                ..action.clone()
+            });
+        }
     }
     if !free_cast {
         if let Some(prototype) =

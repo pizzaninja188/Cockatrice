@@ -1268,6 +1268,8 @@ static QString ruledCastOptionLabel(const RuledFaceOption &face)
         label = QObject::tr("Cast %1 face down (disguise)").arg(face.faceName);
     } else if (face.castMethod == ruled::v1::CAST_METHOD_WITHOUT_MANA_COST) {
         label = QObject::tr("Cast %1 without paying its mana cost").arg(face.faceName);
+    } else if (face.castMethod == ruled::v1::CAST_METHOD_ALTERNATIVE_COST) {
+        label = QObject::tr("Cast %1 for its alternative cost").arg(face.faceName);
     } else {
         label = QObject::tr("Cast %1").arg(face.faceName);
     }
@@ -1543,7 +1545,8 @@ RuledPendingCast::submissionCommand(const ruled::v1::RuledCommand &command,
     const bool permissionMethod = method == ruled::v1::CAST_METHOD_PERMISSION;
     // Normal: an offer to cast a card for its cost while an ability resolves.
     const bool resolutionOfferMethod = (method == ruled::v1::CAST_METHOD_WITHOUT_MANA_COST ||
-                                        method == ruled::v1::CAST_METHOD_NORMAL) &&
+                                        method == ruled::v1::CAST_METHOD_NORMAL ||
+                                        method == ruled::v1::CAST_METHOD_ALTERNATIVE_COST) &&
                                        pendingSpell && pendingSpell->resolutionPromptId != 0;
     if (!specialMethod && !permissionMethod && !resolutionOfferMethod)
         return command;
@@ -1581,7 +1584,8 @@ bool RuledPendingCast::matchesSpecialCastOffer(const PendingRuledSpellCast &spel
          spell.castMethod == ruled::v1::CAST_METHOD_SIEGE_DEFEAT ||
          spell.castMethod == ruled::v1::CAST_METHOD_PERMISSION);
     if (!legacyMethod && spell.castMethod != ruled::v1::CAST_METHOD_WITHOUT_MANA_COST &&
-        spell.castMethod != ruled::v1::CAST_METHOD_NORMAL)
+        spell.castMethod != ruled::v1::CAST_METHOD_NORMAL &&
+        spell.castMethod != ruled::v1::CAST_METHOD_ALTERNATIVE_COST)
         return false;
     return spell.source == RuledCastSource::Hand
         ? state.isHandCastActionLegal(spell.handIndex, spell.faceIndex, spell.castMethod, spell.prototyped,

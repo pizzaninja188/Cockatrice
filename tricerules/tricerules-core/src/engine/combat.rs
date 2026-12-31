@@ -1443,22 +1443,9 @@ impl GameEngine {
     }
 
     pub(super) fn eligible_attacker_ids(&self, player: PlayerId) -> Vec<ObjectId> {
-        let limits = self.attack_limits();
-        if !self
-            .attack_defenders()
-            .iter()
-            .any(|(defender, _)| limits.allows_defender(*defender))
-        {
-            return Vec::new();
-        }
-        let Some(player_idx) = self.state.player_idx(player) else {
-            return Vec::new();
-        };
-        self.state.players[player_idx]
-            .battlefield
-            .iter()
-            .copied()
-            .filter(|oid| self.attacker_illegality(*oid, player).is_none())
+        self.attack_edges(player)
+            .into_iter()
+            .map(|(attacker, _)| attacker)
             .collect()
     }
 
@@ -1707,20 +1694,14 @@ impl GameEngine {
     /// accepted by declaration, so neither Battle protection nor planeswalker control is inferred
     /// outside the engine.
     pub(super) fn legal_attack_assignments(&self, player: PlayerId) -> Vec<rv1::AttackAssignment> {
-        // Every eligible creature shares these exact defender edges. The requirement solver
-        // relies on this complete relation; extend both authorities for recipient-specific rules.
-        let limits = self.attack_limits();
-        let defenders: Vec<_> = self
-            .attack_defenders()
+        self.attack_edges(player)
             .into_iter()
-            .filter(|(defender, _)| limits.allows_defender(*defender))
-            .collect();
-        self.eligible_attacker_ids(player)
-            .into_iter()
-            .flat_map(|attacker| {
-                defenders.iter().map(move |(defender, defending_player)| {
-                    self.wire_attack_assignment(attacker, *defender, *defending_player)
-                })
+            .flat_map(|(attacker, defenders)| {
+                defenders
+                    .into_iter()
+                    .map(move |(defender, defending_player)| {
+                        self.wire_attack_assignment(attacker, defender, defending_player)
+                    })
             })
             .collect()
     }
@@ -2027,35 +2008,6 @@ impl GameEngine {
         None
     }
 
-    /// CR 508.1d: the active player's eligible must-attack requirement pool this combat —
-    /// legal attackers whose combined [`CombatRestriction`] carries `must_attack`, when a
-    /// defending player exists to attack. Single source of truth shared by `set_attackers`
-    /// enforcement and the client-facing `LegalActions` gate. Restrictions may prevent the whole
-    /// pool from attacking; minimum_attack_requirement_count gives the achievable maximum.
-    pub(super) fn attack_requirement_ids(&self) -> Vec<ObjectId> {
-        // CR 508.1d: the active player need not pay an attack cost merely to comply with an
-        // additional requirement. A costed-only edge therefore cannot make a creature required.
-        let limits = self.attack_limits();
-        let has_untaxed_edge = self.attack_defenders().into_iter().any(|(defender, _)| {
-            limits.allows_defender(defender) && self.attack_tax_per_attacker(defender) == 0
-        });
-        if !has_untaxed_edge {
-            return Vec::new();
-        }
-        let ap = self.state.active_player_id();
-        let mut out = Vec::new();
-        let eligible = self.eligible_attacker_ids(ap);
-        let Some(ap_idx) = self.state.player_idx(ap) else {
-            return out;
-        };
-        for &oid in &self.state.players[ap_idx].battlefield {
-            if eligible.contains(&oid) && self.effective_combat_restriction(oid).must_attack {
-                out.push(oid);
-            }
-        }
-        out
-    }
-
     pub(super) fn set_attackers(
         &mut self,
         assignments: &[rv1::AttackAssignment],
@@ -2246,7 +2198,7 @@ impl GameEngine {
             self.refresh_enduring_story_designations();
             self.record_committed_events(&tap_events);
             self.record_committed_events(std::slice::from_ref(&attack_event));
-            let attack_triggers = self.collect_event_triggers(std::slice::from_ref(&attack_event));
+            let attack_triggers = self.collect_attack_declaration_triggers(&attack_event);
             tap_triggers.extend(self.reserve_trigger_uses(attack_triggers));
             self.stage_reserved_triggers(tap_triggers);
         } else {

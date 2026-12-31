@@ -15918,6 +15918,19 @@ TEST_F(RuledClientTest, KayaMixedZoneSpecialCastKeepsEveryCandidateAndMapsHandId
     ASSERT_TRUE(submission->has_submit_resolution_choice());
     EXPECT_EQ(submission->submit_resolution_choice().resolution_prompt_id(), state->resolutionPromptId);
     EXPECT_EQ(submission->submit_resolution_choice().spell_cast_announcement().source().hand_index(), 2u);
+    // A printed alternative cost offered during resolution is submitted the same way.
+    auto *alternative = (*batch.mutable_legal_by_player())[kLocalPlayer].add_hand_actions();
+    alternative->set_kind(ruled::v1::HAND_ACTION_CAST_SPELL);
+    alternative->set_hand_index(2);
+    alternative->set_cast_method(ruled::v1::CAST_METHOD_ALTERNATIVE_COST);
+    apply(batch);
+    spell.castMethod = ruled::v1::CAST_METHOD_ALTERNATIVE_COST;
+    spell.resolutionPromptId = state->resolutionPromptId;
+    begin.mutable_begin_spell_cast()->mutable_announcement()->set_cast_method(ruled::v1::CAST_METHOD_ALTERNATIVE_COST);
+    const auto alternativeSubmission = RuledPendingCast::submissionCommand(begin, &spell, state);
+    ASSERT_TRUE(alternativeSubmission.has_value());
+    EXPECT_TRUE(alternativeSubmission->has_submit_resolution_choice());
+    spell.castMethod = ruled::v1::CAST_METHOD_WITHOUT_MANA_COST;
     spell.handIndex = 1;
     EXPECT_FALSE(RuledPendingCast::matchesSpecialCastOffer(spell, *state));
     spell.handIndex = 701;
@@ -16575,6 +16588,7 @@ TEST_F(RuledClientTest, GraveyardOffersKeepTheirOwnLabelsAndCosts)
     auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
     for (const auto &[method, cost] : {std::pair{ruled::v1::CAST_METHOD_FLASHBACK, "{2}{R}"},
                                        std::pair{ruled::v1::CAST_METHOD_MAYHEM, "{1}{R}"},
+                                       std::pair{ruled::v1::CAST_METHOD_RETRACE, "{4}{R}"},
                                        std::pair{ruled::v1::CAST_METHOD_NORMAL, "{3}{R}"}}) {
         auto *action = actions.add_zone_cast_actions();
         action->set_source_zone(ruled::v1::CAST_SOURCE_ZONE_GRAVEYARD);
@@ -16588,12 +16602,14 @@ TEST_F(RuledClientTest, GraveyardOffersKeepTheirOwnLabelsAndCosts)
     apply(batch);
 
     const auto faces = state->zoneActionFaceOptions(77, RuledCastSource::Graveyard);
-    ASSERT_EQ(faces.size(), 3);
+    ASSERT_EQ(faces.size(), 4);
     // A card that permits its own ordinary cast (Lightwheel Enhancements) names no method.
     EXPECT_EQ(faces.at(0).faceName, QStringLiteral("Electro's Bolt"));
     EXPECT_EQ(faces.at(1).faceName, QStringLiteral("Electro's Bolt \u2014 Flashback"));
     EXPECT_EQ(faces.at(2).faceName, QStringLiteral("Electro's Bolt \u2014 Mayhem"));
     EXPECT_EQ(faces.at(2).castMethod, ruled::v1::CAST_METHOD_MAYHEM);
+    EXPECT_EQ(faces.at(3).faceName, QStringLiteral("Electro's Bolt \u2014 Retrace"));
+    EXPECT_EQ(faces.at(3).castMethod, ruled::v1::CAST_METHOD_RETRACE);
     EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_FLASHBACK),
               QStringLiteral("{2}{R}"));
     EXPECT_EQ(state->zoneActionCost(77, 0, RuledCastSource::Graveyard, ruled::v1::CAST_METHOD_MAYHEM),
@@ -16649,6 +16665,41 @@ TEST_F(RuledClientTest, NormalWarpAndSneakHandOffersKeepDistinctMethodsAndCostCh
               QSet<quint32>{static_cast<quint32>(ruled::v1::CAST_METHOD_WARP)});
     EXPECT_NE(RuledClientState::handCastActionKey(3, 0, ruled::v1::CAST_METHOD_NORMAL),
               RuledClientState::handCastActionKey(4, 0, ruled::v1::CAST_METHOD_NORMAL));
+}
+
+TEST_F(RuledClientTest, PrintedAlternativeCostIsItsOwnHandOfferWithExiledCards)
+{
+    ruled::v1::RuledEventBatch batch;
+    auto &actions = (*batch.mutable_legal_by_player())[kLocalPlayer];
+    for (const auto method : {ruled::v1::CAST_METHOD_NORMAL, ruled::v1::CAST_METHOD_ALTERNATIVE_COST}) {
+        auto *action = actions.add_hand_actions();
+        action->set_kind(ruled::v1::HAND_ACTION_CAST_SPELL);
+        action->set_hand_index(3);
+        action->set_card_name("Fury of the Horde");
+        action->set_cast_method(method);
+        if (method == ruled::v1::CAST_METHOD_NORMAL) {
+            action->set_cost("{5}{R}{R}");
+            continue;
+        }
+        for (quint32 index = 0; index < 2; ++index) {
+            auto *choice = action->mutable_cost_choices()->add_choices();
+            choice->set_cost_index(index);
+            choice->set_zone(ruled::v1::COST_CHOICE_ZONE_HAND);
+            choice->set_kind(ruled::v1::COST_CHOICE_KIND_EXILE);
+        }
+    }
+    apply(batch);
+    const auto options = state->handActionFaceOptions(ruled::v1::HAND_ACTION_CAST_SPELL, 3);
+    ASSERT_EQ(options.size(), 2);
+    EXPECT_EQ(options[1].castMethod, ruled::v1::CAST_METHOD_ALTERNATIVE_COST);
+    const auto menu = RuledPendingCast::cardActionMenuOptions(options, *state, 0);
+    EXPECT_TRUE(menu[1].label.startsWith(QStringLiteral("Cast Fury of the Horde for its alternative cost")));
+    EXPECT_EQ(menu[1].castMethod, ruled::v1::CAST_METHOD_ALTERNATIVE_COST);
+    const auto costs = state->spellCostData(3, 0, RuledCastSource::Hand, ruled::v1::CAST_METHOD_ALTERNATIVE_COST);
+    ASSERT_EQ(costs.choices.size(), 2);
+    EXPECT_EQ(costs.choices[0].kind, RuledCostChoiceKind::Exile);
+    EXPECT_EQ(costs.choices[1].zone, RuledCostChoiceZone::Hand);
+    EXPECT_TRUE(state->spellCostData(3, 0, RuledCastSource::Hand, ruled::v1::CAST_METHOD_NORMAL).choices.isEmpty());
 }
 
 TEST_F(RuledClientTest, EmblemHandCastKeepsPaidAndWithoutManaCostChoicesDistinct)

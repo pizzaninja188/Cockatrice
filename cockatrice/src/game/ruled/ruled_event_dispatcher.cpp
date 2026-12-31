@@ -831,7 +831,7 @@ QHash<RuledHandActionKind, RuledHandActionSet> copyHandActions(const ruled::v1::
             action.kind() == ruled::v1::HAND_ACTION_CAST_SPELL ? action.cast_method() : ruled::v1::CAST_METHOD_NORMAL;
         if (method != ruled::v1::CAST_METHOD_NORMAL && method != ruled::v1::CAST_METHOD_WARP &&
             method != ruled::v1::CAST_METHOD_SNEAK && method != ruled::v1::CAST_METHOD_WITHOUT_MANA_COST &&
-            method != ruled::v1::CAST_METHOD_DISGUISE)
+            method != ruled::v1::CAST_METHOD_DISGUISE && method != ruled::v1::CAST_METHOD_ALTERNATIVE_COST)
             continue;
         const bool prototyped = action.prototyped();
         const auto castKey = RuledClientState::handCastActionKey(handIndex, faceIndex, method, prototyped);
@@ -3053,6 +3053,8 @@ void RuledEventDispatcher::applyLegalActions(const ruled::v1::LegalActions &acti
             displayName += tr(" — Harmonize");
         } else if (castMethod == ruled::v1::CAST_METHOD_MAYHEM) {
             displayName += tr(" — Mayhem");
+        } else if (castMethod == ruled::v1::CAST_METHOD_RETRACE) {
+            displayName += tr(" — Retrace");
         }
         state->zoneCastActions.indicesByCardName.insert(cardName, objectId);
         // An exile permission names itself through its group; a library permission has no group.

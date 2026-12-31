@@ -509,6 +509,11 @@ enum CastMethod {
   CAST_METHOD_DISGUISE = 10;
   // CR 702.187: cast from the graveyard the turn its owner discarded it.
   CAST_METHOD_MAYHEM = 11;
+  // CR 702.81: cast from the graveyard for its mana cost by also discarding a land card.
+  CAST_METHOD_RETRACE = 12;
+  // CR 118.9: cast for the alternative cost printed on the card itself, such as exiling two red
+  // cards from hand or freerunning. Everything else follows an ordinary cast.
+  CAST_METHOD_ALTERNATIVE_COST = 13;
 }
 
 message CastSpell {

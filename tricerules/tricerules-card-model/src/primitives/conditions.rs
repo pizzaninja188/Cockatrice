@@ -28,6 +28,10 @@ pub enum GameCondition {
     /// Plasma Bolt and Temporal Intervention: a nonland permanent left the battlefield or
     /// a spell was cast for its Warp cost this turn, by any player.
     Void,
+    /// CR 702.173a: a creature that dealt combat damage to a player this turn was, as it did so,
+    /// under this controller's control and an Assassin or a commander. Freerunning's own
+    /// condition; every freerunning card asks exactly this.
+    Freerunning,
     /// The Chain Veil's intervening condition reads the controller's committed activations,
     /// including those whose planeswalker has since left or changed characteristics.
     ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn,
@@ -330,6 +334,23 @@ impl GameCondition {
     /// read as activation begins (CR 602.5), and a CR 603.2 trigger-event "while" qualifier,
     /// checked as the event occurs. No target is chosen and no event player or object is bound, so
     /// the condition may read only its source and public game state.
+    /// "Cast this spell only ...": a question about the turn alone, since there is no spell or source
+    /// to ask about when a player begins to cast it (CR 601.3).
+    pub(crate) fn validate_cast_window(&self) -> Result<(), String> {
+        if self.any_node_matches(|condition| {
+            !matches!(
+                condition,
+                Self::AllOf(_)
+                    | Self::AnyOf(_)
+                    | Self::ActivePlayer { .. }
+                    | Self::CurrentPhase { .. }
+            )
+        }) {
+            return Err("a casting window can read only whose turn and which phase it is".into());
+        }
+        self.validate_unbound()
+    }
+
     pub(crate) fn validate_unbound(&self) -> Result<(), String> {
         if self.requires_affected_player_context() {
             return Err(
@@ -530,6 +551,7 @@ impl GameCondition {
             | GameCondition::CaseSolved { .. }
             | GameCondition::ControllerLibraryEmpty
             | GameCondition::Void
+            | GameCondition::Freerunning
             | GameCondition::ControllerHasNotActivatedPlaneswalkerLoyaltyThisTurn
             | GameCondition::CastSnapshot { .. }
             | GameCondition::CastOrigin { .. }
@@ -661,9 +683,11 @@ pub enum CurrentPhaseCondition {
     /// "If it's the first combat phase of the turn": a combat phase, and no earlier combat phase
     /// has occurred this turn. Combat phases added by CR 500.8 effects are later ones.
     FirstCombatPhaseOfTurn,
-    /// "During [your] upkeep" (CR 503.1): the one step any printed condition asks about by name.
+    /// "During [your] upkeep" (CR 503.1): a step a condition asks about by name.
     /// The Clockwork creatures and Balduvian Hydra say "activate only during your upkeep".
     UpkeepStep,
+    /// "Only during the declare blockers step" (CR 509.1): Illusionist's Gambit, False Orders.
+    DeclareBlockersStep,
 }
 
 /// Event-scoped comparisons shared by fixed-threshold Opus abilities and source-relative
@@ -1006,6 +1030,10 @@ pub struct PermanentEventFilter {
     /// `WheneverPermanentEntersBattlefield` trigger accepts it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_chosen_quality: Option<AbilityLinkId>,
+    /// CR 702.122b: the source, as this incarnation, was tapped this turn to pay the event
+    /// permanent's crew cost: "a Vehicle crewed by Balthier and Fran this turn".
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub crewed_by_source_this_turn: bool,
     /// AND with the outer constraints; OR across branches, matching an object only once.
     #[serde(default)]
     pub any_of: Option<Vec<PermanentEventFilter>>,
@@ -1072,6 +1100,7 @@ impl PermanentEventFilter {
         self.exclude_source
             || self.source_only
             || self.source_chosen_quality.is_some()
+            || self.crewed_by_source_this_turn
             || self
                 .any_of
                 .as_ref()

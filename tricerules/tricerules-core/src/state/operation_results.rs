@@ -97,6 +97,16 @@ pub(crate) trait ResolutionFacts: std::fmt::Debug {
         None
     }
 
+    /// The combat phase the immediately preceding instruction added.
+    fn added_combat(&self) -> Option<AddedCombatId> {
+        None
+    }
+
+    /// The creatures the immediately preceding instruction removed from combat.
+    fn removed_from_combat(&self) -> &[TriggerObjectRef] {
+        &[]
+    }
+
     /// The exact permanents a completed damage instruction dealt damage to, or `None` when no
     /// damage receipt was published.
     fn damaged_permanents(&self) -> Option<&[TriggerObjectRef]> {
@@ -178,6 +188,8 @@ enum OperationValue {
     SacrificedObjects(Vec<TriggerObjectRef>),
     ExiledObjects(Vec<TriggerObjectRef>),
     DamagePreventionShield(u32),
+    AddedCombat(AddedCombatId),
+    RemovedFromCombat(Vec<TriggerObjectRef>),
     Count {
         kind: tricerules_card_model::primitives::CountResultKind,
         value: u32,
@@ -373,6 +385,19 @@ impl OperationResults {
         self.values.push(OperationValue::DamagePreventionShield(id));
     }
 
+    pub(crate) fn record_added_combat(&mut self, id: AddedCombatId) {
+        self.values
+            .retain(|value| !matches!(value, OperationValue::AddedCombat(_)));
+        self.values.push(OperationValue::AddedCombat(id));
+    }
+
+    pub(crate) fn record_removed_from_combat(&mut self, creatures: Vec<TriggerObjectRef>) {
+        self.values
+            .retain(|value| !matches!(value, OperationValue::RemovedFromCombat(_)));
+        self.values
+            .push(OperationValue::RemovedFromCombat(creatures));
+    }
+
     pub(crate) fn from_count(
         kind: tricerules_card_model::primitives::CountResultKind,
         value: u32,
@@ -552,6 +577,10 @@ impl OperationResults {
                 OperationValue::DamagePreventionShield(id) => {
                     self.record_damage_prevention_shield(id)
                 }
+                OperationValue::AddedCombat(id) => self.record_added_combat(id),
+                OperationValue::RemovedFromCombat(creatures) => {
+                    self.record_removed_from_combat(creatures)
+                }
                 OperationValue::Count { kind, value } => self.record_count(kind, value),
             }
         }
@@ -580,6 +609,21 @@ impl ResolutionFacts for OperationResults {
             OperationValue::DamagePreventionShield(id) => Some(*id),
             _ => None,
         })
+    }
+    fn added_combat(&self) -> Option<AddedCombatId> {
+        self.values.iter().find_map(|value| match value {
+            OperationValue::AddedCombat(id) => Some(*id),
+            _ => None,
+        })
+    }
+    fn removed_from_combat(&self) -> &[TriggerObjectRef] {
+        self.values
+            .iter()
+            .find_map(|value| match value {
+                OperationValue::RemovedFromCombat(creatures) => Some(creatures.as_slice()),
+                _ => None,
+            })
+            .unwrap_or(&[])
     }
     /// Legacy effect lists record a sacrifice as its own receipt rather than a card cohort.
     fn performed_in_full(&self) -> bool {

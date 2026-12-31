@@ -194,6 +194,10 @@ impl GameEngine {
             (SpellCastMethod::Flashback, face.flashback_cost.as_ref()),
             (SpellCastMethod::Harmonize, face.harmonize_cost.as_ref()),
             (SpellCastMethod::Mayhem, mayhem_cost),
+            (
+                SpellCastMethod::Retrace,
+                face.retrace.then_some(&face.mana_cost),
+            ),
         ]
         .into_iter()
         .filter_map(|(method, cost)| {

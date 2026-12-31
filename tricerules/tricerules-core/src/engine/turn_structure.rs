@@ -11,33 +11,68 @@
 
 use super::events::{ev_log, ev_phase, ev_priority_changed};
 use super::*;
-use crate::state::{AdditionalPhase, PhaseSuccessor, StackObjectRef, TurnEnding, TurnPhase};
+use crate::state::{
+    AddedCombatId, AdditionalPhase, CompelledAttackers, PhaseSuccessor, StackObjectRef, TurnEnding,
+    TurnPhase,
+};
 use tricerules_card_model::primitives::{AdditionalPhaseAnchor, CurrentPhaseCondition};
+
+/// One "there is an additional combat phase" instruction (CR 500.8).
+#[derive(Default)]
+pub(super) struct AddedCombatPhases {
+    pub(super) after: AdditionalPhaseAnchor,
+    pub(super) count: u32,
+    pub(super) followed_by_main_phase: bool,
+    pub(super) only_attackers: Option<Box<tricerules_card_model::primitives::ObjectFilter>>,
+    pub(super) compelled: Option<CompelledAttackers>,
+}
 
 impl GameEngine {
     /// CR 500.8: "after this [main] phase, there is an additional combat phase [followed by an
     /// additional main phase]". "After this main phase" adds nothing outside a main phase; the
     /// rest of the stack item is unaffected (Seize the Day and Relentless Assault rulings).
-    pub(super) fn add_additional_combat_phase(
+    /// "After the second main phase this turn" adds nothing once that phase has ended (World at War
+    /// ruling). Returns the first combat phase added, if any.
+    pub(super) fn add_additional_combat_phases(
         &mut self,
-        after: AdditionalPhaseAnchor,
-        followed_by_main_phase: bool,
-        only_attackers: Option<Box<tricerules_card_model::primitives::ObjectFilter>>,
-    ) {
-        let anchored = match after {
-            AdditionalPhaseAnchor::ThisPhase => true,
-            AdditionalPhaseAnchor::ThisMainPhase => self
-                .state
-                .current_phase_matches(CurrentPhaseCondition::MainPhase),
+        added: AddedCombatPhases,
+    ) -> Option<AddedCombatId> {
+        let main_phase = self
+            .state
+            .current_phase_matches(CurrentPhaseCondition::MainPhase);
+        let (applies, waits) = match added.after {
+            AdditionalPhaseAnchor::ThisPhase => (true, false),
+            AdditionalPhaseAnchor::ThisMainPhase => (main_phase, false),
+            AdditionalPhaseAnchor::SecondMainPhase => {
+                let current = main_phase && self.state.is_second_main_phase();
+                let waits = !self.state.phase_schedule.second_main_phase_ended() && !current;
+                (current || waits, waits)
+            }
         };
-        if !anchored {
-            return;
+        if !applies {
+            return None;
         }
-        let mut phases = vec![AdditionalPhase::Combat { only_attackers }];
-        if followed_by_main_phase {
+        let schedule = &mut self.state.phase_schedule;
+        let mut first = None;
+        let mut phases = Vec::new();
+        for _ in 0..added.count {
+            let id = schedule.next_added_combat_id();
+            first.get_or_insert(id);
+            phases.push(AdditionalPhase::Combat {
+                id,
+                only_attackers: added.only_attackers.clone(),
+                compelled: added.compelled.clone(),
+            });
+        }
+        if added.followed_by_main_phase {
             phases.push(AdditionalPhase::Main);
         }
-        self.state.phase_schedule.add_after_current_phase(&phases);
+        if waits {
+            schedule.add_after_second_main_phase(&phases);
+        } else {
+            schedule.add_after_current_phase(&phases);
+        }
+        first
     }
 
     /// End the current beginning, main or combat phase, whose last step has just ended with an
@@ -279,12 +314,52 @@ mod tests {
         .expect("two-player engine")
     }
 
+    fn add_combat(
+        engine: &mut GameEngine,
+        after: AdditionalPhaseAnchor,
+        followed_by_main_phase: bool,
+    ) -> Option<AddedCombatId> {
+        engine.add_additional_combat_phases(AddedCombatPhases {
+            after,
+            count: 1,
+            followed_by_main_phase,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn phases_after_the_second_main_phase_are_added_until_it_ends() {
+        // World at War ruling: it has its full effect until the first postcombat main phase ends,
+        // and creates nothing in a later phase, such as the third main phase it creates itself.
+        let mut engine = engine();
+        engine.state.turn_step = TurnStep::Upkeep;
+        let second = AdditionalPhaseAnchor::SecondMainPhase;
+        assert!(add_combat(&mut engine, second, true).is_some());
+        engine.state.phase_schedule = Default::default();
+
+        engine.state.turn_step = TurnStep::Main1;
+        engine.end_phase(&mut Vec::new()).expect("main 1 ends");
+        engine.state.turn_step = TurnStep::EndCombat;
+        engine.end_phase(&mut Vec::new()).expect("combat ends");
+        assert_eq!(engine.state.turn_step, TurnStep::Main2);
+        assert!(add_combat(&mut engine, second, true).is_some());
+        engine.end_phase(&mut Vec::new()).expect("main 2 ends");
+        assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
+        assert_eq!(add_combat(&mut engine, second, true), None);
+        engine.state.turn_step = TurnStep::EndCombat;
+        engine
+            .end_phase(&mut Vec::new())
+            .expect("added combat ends");
+        assert_eq!(engine.state.turn_step, TurnStep::Main2);
+        assert_eq!(add_combat(&mut engine, second, true), None);
+    }
+
     #[test]
     fn a_combat_added_during_the_ending_phase_occurs_before_the_turn_ends() {
         let mut engine = engine();
         engine.state.turn_step = TurnStep::EndStep;
         let (turn_instance, active) = (engine.state.turn_instance, engine.state.active_player_id());
-        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisPhase, false, None);
+        add_combat(&mut engine, AdditionalPhaseAnchor::ThisPhase, false);
 
         engine
             .adv_on_empty_stack(&mut Vec::new())
@@ -328,14 +403,14 @@ mod tests {
             TurnStep::EndStep,
         ] {
             engine.state.turn_step = step;
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, false, None);
+            add_combat(&mut engine, AdditionalPhaseAnchor::ThisMainPhase, true);
+            add_combat(&mut engine, AdditionalPhaseAnchor::ThisMainPhase, false);
             assert!(engine.state.phase_schedule.is_empty(), "{step:?}");
         }
         for step in [TurnStep::Main1, TurnStep::Main2] {
             engine.state.phase_schedule = Default::default();
             engine.state.turn_step = step;
-            engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
+            add_combat(&mut engine, AdditionalPhaseAnchor::ThisMainPhase, true);
             assert!(!engine.state.phase_schedule.is_empty(), "{step:?}");
         }
     }
@@ -355,7 +430,7 @@ mod tests {
         assert!(!engine.state.is_second_main_phase());
 
         // The first combat, from beginning of combat through end of combat.
-        engine.add_additional_combat_phase(AdditionalPhaseAnchor::ThisMainPhase, true, None);
+        add_combat(&mut engine, AdditionalPhaseAnchor::ThisMainPhase, true);
         engine.end_phase(&mut Vec::new()).expect("main 1 ends");
         assert_eq!(engine.state.turn_step, TurnStep::BeginCombat);
         assert_eq!(holds(&engine), [false, true, true, false]);

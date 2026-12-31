@@ -191,10 +191,29 @@ pub(super) fn execute_effect(
             after,
             followed_by_main_phase,
             only_attackers,
+            count,
+            compels_removed_attackers,
         } => {
-            cx.engine
-                .add_additional_combat_phase(after, followed_by_main_phase, only_attackers);
+            let compelled = compels_removed_attackers.then(|| crate::state::CompelledAttackers {
+                creatures: cx.previous_effect_result.removed_from_combat().to_vec(),
+                protected_player: cx.controller,
+            });
+            let added = cx.engine.add_additional_combat_phases(
+                crate::engine::turn_structure::AddedCombatPhases {
+                    after,
+                    count,
+                    followed_by_main_phase,
+                    only_attackers,
+                    compelled,
+                },
+            );
+            if let Some(id) = added {
+                cx.effect_result.record_added_combat(id);
+            }
             EffectOutcome::Continue
+        }
+        effect @ SpellEffectKind::RemoveAllFromCombat { .. } => {
+            mass::remove_all_from_combat(cx, effect)?
         }
         SpellEffectKind::JoinForces => join_forces::begin(cx)?,
         SpellEffectKind::ShuffleGraveyardIntoLibrary => {
