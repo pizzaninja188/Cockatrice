@@ -1,0 +1,20 @@
+// Oracle dbc56f3b-83b3-41c8-a8ae-d3774fe6ee01; source checked 2026-12-30, no card-specific rulings. CR 508.3a:
+// one trigger for each white creature declared as an attacker, itself included, but not for one put
+// onto the battlefield attacking. CR 702.20 (vigilance), 119.3 (life gain).
+(
+  id: "linden,_the_steadfast_queen",
+  name: "Linden, the Steadfast Queen",
+  face_id: "linden_the_steadfast_queen",
+  mana_cost: "{W}{W}{W}",
+  types: ["Creature", "Human", "Noble"],
+  supertypes: ["Legendary"],
+  power: 3,
+  toughness: 3,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "white_creature_attacks",
+    presentation: OracleLines([2]),
+    trigger: WheneverCreatureAttacks(controller: Controller, filter: (is_color: Some(White))),
+    effect: [GainLife(amount: 1)],
+  )],
+)

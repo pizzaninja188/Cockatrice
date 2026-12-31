@@ -2803,7 +2803,8 @@ Interest, Rune-Brand Juggler and Agrus Kos, Spirit of Justice are the reference 
 
 "Whenever a creature you control [with menace] attacks" is
 `WheneverCreatureAttacks(filter: (required_keywords: [Menace]))`, once for each such attacker, which
-is the `TriggerObject` (J. Jonah Jameson). `controller` defaults to you.
+is the `TriggerObject` (J. Jonah Jameson). `controller` defaults to you. "A white creature" is
+`filter: (is_color: Some(White))` (Linden, the Steadfast Queen).
 
 "Whenever one or more other creatures you control enter" is `WheneverPermanentEntersBattlefield`
 with `cardinality: OneOrMore`: one trigger for everything that entered at the same time (CR 603.2c).

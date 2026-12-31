@@ -1,0 +1,98 @@
+// #475: Linden, the Steadfast Queen triggers once for each white creature you declare as an attacker
+// (CR 508.3a), read as it was declared.
+[
+  (
+    name: "linden gains 1 life for each white attacker, itself included, and stays untapped",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"), Battlefield(card: "savannah_lions"),
+      Battlefield(card: "grizzly_bears"), Battlefield(card: "serra_angel", player: 1),
+    ],
+    play: [
+      Rejected(Attack(["linden", "serra_angel"])),
+      Attack(["linden", "savannah_lions", "grizzly_bears"]),
+      Expect([StackSize(2), Life(0, 20), Untapped("linden"), Tapped("savannah_lions")]),
+      Pass,
+      Expect([StackSize(1), Life(0, 21)]),
+      ResolveAll,
+      Expect([Life(0, 22), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "linden sees one white attacker while staying home, and its triggers outlive both creatures",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"), Battlefield(card: "savannah_lions"),
+      Hand(card: "lightning_bolt", name: "a"), Hand(card: "lightning_bolt", name: "b"),
+    ],
+    play: [
+      Attack(["savannah_lions"]),
+      Expect([StackSize(1)]),
+      Cast(card: "a", targets: [Object("savannah_lions")]),
+      Cast(card: "b", targets: [Object("linden")]),
+      Pass, Pass,
+      Expect([InZone("savannah_lions", "Graveyard"), InZone("linden", "Graveyard"), StackSize(1), Life(0, 20)]),
+      ResolveAll,
+      Expect([Life(0, 21)]),
+    ],
+  ),
+  (
+    name: "linden counts a green creature that became white before attacking",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"), Battlefield(card: "grizzly_bears"),
+      Hand(card: "metamorphic_blast"),
+    ],
+    play: [
+      Cast(card: "metamorphic_blast", mana: "{U}{1}", costs: [(0, 0, [])], modes: [(0, [Object("grizzly_bears")])]),
+      ResolveAll,
+      Attack(["grizzly_bears"]),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      Expect([Life(0, 21)]),
+    ],
+  ),
+  (
+    name: "linden ignores a green attacker that becomes white after attacking",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"), Battlefield(card: "grizzly_bears"),
+      Hand(card: "metamorphic_blast"),
+    ],
+    play: [
+      Attack(["grizzly_bears"]),
+      Expect([StackSize(0)]),
+      Cast(card: "metamorphic_blast", mana: "{U}{1}", costs: [(0, 0, [])], modes: [(0, [Object("grizzly_bears")])]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 0, 1), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "linden ignores a white creature put onto the battlefield attacking",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"), Hand(card: "summoners_grimoire"),
+      Battlefield(card: "grizzly_bears"), Hand(card: "fear_of_surveillance"),
+    ],
+    play: [
+      Cast(card: "summoners_grimoire"),
+      ResolveAll,
+      Activate(source: "summoners_grimoire", mana: "{3}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Attack(["grizzly_bears"]),
+      Expect([StackSize(1)]),
+      Pass,
+      Choose(["fear_of_surveillance"]),
+      Expect([Tapped("fear_of_surveillance"), StackSize(0), Life(0, 20)]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(0, 20), Life(1, 16)]),
+    ],
+  ),
+  (
+    name: "linden ignores an opponent's white attacker",
+    setup: [
+      Battlefield(card: "linden,_the_steadfast_queen", name: "linden"),
+      Battlefield(card: "savannah_lions", player: 1),
+    ],
+    play: [
+      AdvanceTo(1, "Main1"),
+      Attack(["savannah_lions"]),
+      Expect([Tapped("savannah_lions"), StackSize(0), Life(0, 20)]),
+    ],
+  ),
+]
