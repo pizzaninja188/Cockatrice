@@ -1,0 +1,40 @@
+// Oracle 089788ce-d06c-4a85-915c-82e2cb5b0103; source/rulings checked 2026-12-31 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri. Rulings 2021-09-24: three creatures have different powers only if
+// each power differs from both others.
+// CR 303.4 (Aura attach), 702.3 (defender), 120.2a-b/510.2 and 615.1a/611.3a (combat damage dealt
+// by the enchanted creature), 602.5 (the coven restriction is checked only on activation) and
+// 608.2h (the sacrificed Aura's last known attachment names the exiled creature).
+(
+  id: "candletrap",
+  name: "Candletrap",
+  face_id: "candletrap",
+  mana_cost: "{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([2]),
+      definition: AttachedModifier(keywords: [Defender]),
+    ),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: PreventDamage(
+      subject: AttachedObject,
+      amount: All,
+      damage: Combat,
+      direction: DealtBy,
+    )),
+  ],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([4]),
+    costs: [Mana("{2}{W}"), SacrificeSelf],
+    conditions: [Quantity(
+      count: Cohort(
+        cohort: Battlefield((controllers: Controller, matching: (kind: Creature))),
+        aggregate: Distinct(Power),
+      ),
+      min: Some(3),
+    )],
+    effect: [Exile(subject: AttachedObject)],
+  )],
+)

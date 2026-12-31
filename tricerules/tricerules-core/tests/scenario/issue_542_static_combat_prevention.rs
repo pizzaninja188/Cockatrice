@@ -470,3 +470,134 @@ fn issue_542_armored_transport_prevents_only_damage_from_its_blockers() {
         "an attacker it blocks is not blocking it"
     );
 }
+
+/// Marble Priest: "All Walls able to block this creature do so. Prevent all combat damage that
+/// would be dealt to this creature by Walls." Battle Rampart is a 1/3 Wall, Avian Changeling is
+/// every creature type (CR 702.73a), so a 2/2 Wall. Grizzly Bears is free (CR 509.1c), and its
+/// damage is not prevented.
+#[test]
+fn issue_542_marble_priest_is_blocked_by_every_wall_and_takes_no_damage_from_them() {
+    let mut e = engine(5_420_900);
+    let priest = cast(&mut e, "marble_priest", mana(0, 0, 0, 5), vec![]);
+    e.state.objects.get_mut(&priest).unwrap().summoning_sick = false;
+    let other = creature(&mut e, 0, "grizzly_bears");
+    let rampart = creature(&mut e, 1, "battle_rampart");
+    let changeling = creature(&mut e, 1, "avian_changeling");
+    let bears = creature(&mut e, 1, "grizzly_bears");
+    assert_eq!(
+        e.effective_combat_restriction(priest).labels(),
+        ["All creatures with subtype Wall able to block this do so"]
+    );
+    to_declare_attackers(&mut e, 0);
+    e.apply_scenario_command(0, &declare_attackers(vec![priest, other]))
+        .expect("both attack");
+    pass_both_players(&mut e);
+
+    let legal = &e.initial_response_batch().legal_by_player[&1];
+    assert_eq!(legal.required_blocker_ids, vec![rampart, changeling]);
+    assert!(legal
+        .legal_block_pairs
+        .iter()
+        .all(|pair| pair.attacker_id == priest || pair.blocker_id == bears));
+    let blocks = |pairs: &[(u32, u32)]| {
+        declare_blockers(
+            pairs
+                .iter()
+                .map(|&(blocker_id, attacker_id)| BlockPair {
+                    attacker_id,
+                    blocker_id,
+                })
+                .collect(),
+        )
+    };
+    for illegal in [
+        blocks(&[]),
+        blocks(&[(rampart, priest)]),
+        blocks(&[(rampart, priest), (changeling, other)]),
+    ] {
+        let before = e.diagnostic_snapshot().unwrap();
+        assert!(e.apply_scenario_command(1, &illegal).is_err());
+        assert_eq!(e.diagnostic_snapshot().unwrap(), before);
+    }
+    e.apply_scenario_command(
+        1,
+        &blocks(&[(rampart, priest), (changeling, priest), (bears, priest)]),
+    )
+    .expect("every Wall blocks the Priest; the Bears may join them");
+    // The Priest's controller divides its 3 damage among three blockers.
+    for player in [0, 1] {
+        e.apply_scenario_command(player, &pass())
+            .expect("pass declare blockers");
+    }
+    e.apply_scenario_command(
+        0,
+        &assign_combat_damage_cmd(priest, vec![(rampart, 3), (changeling, 0), (bears, 0)]),
+    )
+    .expect("assign lethal damage to Battle Rampart");
+    assert_eq!(e.state.objects[&rampart].zone, Zone::Graveyard);
+    assert_eq!(
+        e.state.objects[&priest].damage, 2,
+        "only the Bears' damage is dealt"
+    );
+}
+
+/// Enchanted Being: "Prevent all combat damage that would be dealt to this creature by enchanted
+/// creatures." An Aura, whoever controls it, makes the damage preventable (CR 303.4b); Equipment
+/// does not, and once the Aura is gone the damage is dealt.
+#[test]
+fn issue_542_enchanted_being_prevents_only_damage_from_enchanted_creatures() {
+    // (attachment on the 2/2 blocker, removed again, whether the Being survives)
+    for (index, (attachment, removed, survives)) in [
+        ("flight", false, true),
+        ("flight", true, false),
+        ("bonesplitter", false, false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut e = engine(5_421_000 + index as u64);
+        let being = cast(&mut e, "enchanted_being", mana(2, 0, 0, 1), vec![]);
+        e.state.objects.get_mut(&being).unwrap().summoning_sick = false;
+        let bears = creature(&mut e, 1, "grizzly_bears");
+        let attached = if attachment == "flight" {
+            cast(&mut e, attachment, mana(0, 1, 0, 0), target_object(bears))
+        } else {
+            let equipment = cast(&mut e, attachment, mana(0, 0, 0, 1), vec![]);
+            // Its controller could only equip their own creature, so attach it directly.
+            e.state.objects.get_mut(&equipment).unwrap().attached_to =
+                Some(AttachmentRecipient::Object(bears));
+            equipment
+        };
+        if removed {
+            inject_card_into_hand(&mut e, 0, "naturalize");
+            give_mana(
+                &mut e,
+                0,
+                ManaGift {
+                    g: 1,
+                    c: 1,
+                    ..Default::default()
+                },
+            );
+            let slot = hand_index_for_card(&e, 0, "naturalize");
+            e.apply_scenario_command(0, &cast_spell(slot, target_object(attached)))
+                .expect("Naturalize targets the Aura");
+            resolve_entire_stack_two_player(&mut e);
+        } else {
+            assert_eq!(
+                e.state.objects[&attached].attached_to,
+                Some(AttachmentRecipient::Object(bears))
+            );
+        }
+        fight(&mut e, 0, being, Some(bears));
+        assert_eq!(
+            e.state.objects[&being].zone == Zone::Battlefield,
+            survives,
+            "{attachment}, removed: {removed}"
+        );
+        if survives {
+            assert_eq!(e.state.objects[&being].damage, 0);
+        }
+        assert_eq!(e.state.objects[&bears].zone, Zone::Graveyard);
+    }
+}

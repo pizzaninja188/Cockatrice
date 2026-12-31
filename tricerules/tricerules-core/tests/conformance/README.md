@@ -86,7 +86,8 @@ and a later profile never retries an execution failure.
 2. **Rich.** Base, plus vanilla or near-vanilla registry cards.
    - **Player 0's speed:** 4, so max speed abilities are available.
    - **Player 0's battlefield:** the other basic land types, a Cave, a flier, a Soldier with +1/+1
-     counters, a legendary creature, a Golem, a Vehicle, a tapped Goblin, two untapped red
+     counters, a legendary creature, a Golem, a Vehicle, a Mount with a +1/+1 counter
+     (a third different power, for coven), a tapped Goblin, two untapped red
      creatures, two tapped blue creatures, Food and Treasure tokens.
    - **Opponent's battlefield:** a flier, a tapped black creature with a stun counter, an
      enchantment and a nonbasic land.

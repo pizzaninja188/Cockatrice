@@ -1,0 +1,28 @@
+// Oracle 96bcabee-e84e-409f-8439-80f5308d73e9; source/rulings checked 2026-12-31 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 509.1c (each Wall that can block it is required to), 120.2a-b/510.2 (combat damage only) and
+// 615.1a (a static prevention effect on damage dealt to this creature by Walls).
+(
+  id: "marble_priest",
+  name: "Marble Priest",
+  face_id: "marble_priest",
+  mana_cost: "{5}",
+  types: ["Artifact", "Creature", "Cleric"],
+  power: 3,
+  toughness: 3,
+  static_abilities: [
+    (
+      ability_id: "static_01",
+      presentation: OracleLines([1]),
+      definition: SelfCombatRestriction(restriction: (
+        must_be_blocked_by_all: [(kind: Creature, required_subtypes: ["Wall"])],
+      )),
+    ),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+      dealt_by: Some(Matching((kind: Creature, required_subtypes: ["Wall"]))),
+    )),
+  ],
+)

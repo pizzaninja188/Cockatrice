@@ -1,0 +1,21 @@
+// Oracle c98b725e-ca16-4576-bf53-653d4028d861; source/rulings checked 2026-12-31 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 303.4b (an object an Aura is attached to is enchanted), 120.2a-b/510.2 (combat damage only)
+// and 615.1a (a static prevention effect on damage dealt to this creature by enchanted creatures).
+(
+  id: "enchanted_being",
+  name: "Enchanted Being",
+  face_id: "enchanted_being",
+  mana_cost: "{1}{W}{W}",
+  types: ["Creature", "Human"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Source,
+      amount: All,
+      damage: Combat,
+      dealt_by: Some(Matching((kind: Creature, enchanted: Some(true)))),
+    )),
+  ],
+)

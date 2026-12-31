@@ -1,0 +1,113 @@
+// Issue #542: Candletrap's coven ability and Losheel, Clockwork Scholar. The combat scenarios for
+// the rest of the cohort are in scenario/issue_542_static_combat_prevention.rs.
+[
+  (
+    name: "candletrap stops its creature attacking and prevents the damage it deals",
+    setup: [
+      Hand(card: "candletrap"),
+      Battlefield(card: "craw_wurm", player: 1),
+      Battlefield(card: "hill_giant", player: 1),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "candletrap", targets: [Object("craw_wurm")]),
+      ResolveAll,
+      Expect([Attached("candletrap", "craw_wurm"), Has("craw_wurm", Defender)]),
+      AdvanceTo(1, "Main1"),
+      Rejected(Attack(["craw_wurm"])),
+      AdvanceTo(0, "Main1"),
+      Attack(["grizzly_bears"]),
+      Block([("grizzly_bears", "craw_wurm")]),
+      Pass,
+      Pass,
+      Expect([InZone("grizzly_bears", "Battlefield"), InZone("craw_wurm", "Battlefield"), Life(1, 20)]),
+    ],
+  ),
+  (
+    // Ruling 2021-09-24: a 1/1, a 2/1 and another 2/1 aren't three creatures with different powers.
+    // The opponent's 6/4 has a third power but isn't yours; Giant Growth makes yours 5, 2 and 1.
+    name: "candletrap needs three different powers among your creatures",
+    setup: [
+      Hand(card: "candletrap"),
+      Hand(card: "giant_growth"),
+      Battlefield(card: "craw_wurm", player: 1),
+      Battlefield(card: "grizzly_bears", name: "first bears"),
+      Battlefield(card: "grizzly_bears", name: "second bears"),
+      Battlefield(card: "memnite"),
+    ],
+    play: [
+      Cast(card: "candletrap", targets: [Object("craw_wurm")]),
+      ResolveAll,
+      Rejected(Activate(source: "candletrap", mana: "{2}{W}")),
+      Cast(card: "giant_growth", targets: [Object("first bears")]),
+      ResolveAll,
+      Activate(source: "candletrap", mana: "{2}{W}"),
+      Expect([InZone("candletrap", "Graveyard"), InZone("craw_wurm", "Battlefield")]),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Exile")]),
+    ],
+  ),
+  (
+    name: "losheel protects your attacking artifact creatures only",
+    setup: [
+      Hand(card: "losheel,_clockwork_scholar"),
+      Battlefield(card: "memnite"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "hill_giant", player: 1),
+      Battlefield(card: "craw_wurm", player: 1),
+    ],
+    play: [
+      Cast(card: "losheel,_clockwork_scholar"),
+      ResolveAll,
+      Attack(["memnite", "grizzly_bears"]),
+      Block([("memnite", "hill_giant"), ("grizzly_bears", "craw_wurm")]),
+      Pass,
+      Pass,
+      Expect([InZone("memnite", "Battlefield"), InZone("grizzly_bears", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "losheel does not protect a blocking artifact creature",
+    setup: [
+      Hand(card: "losheel,_clockwork_scholar"),
+      Battlefield(card: "memnite"),
+      Battlefield(card: "hill_giant", player: 1),
+    ],
+    play: [
+      Cast(card: "losheel,_clockwork_scholar"),
+      ResolveAll,
+      AdvanceTo(1, "Main1"),
+      Attack(["hill_giant"]),
+      Block([("hill_giant", "memnite")]),
+      Pass,
+      Pass,
+      Expect([InZone("memnite", "Graveyard")]),
+    ],
+  ),
+  (
+    // Sol Ring isn't a creature and Grizzly Bears isn't an artifact; two Servos enter together.
+    name: "losheel draws once each turn for artifact creatures",
+    setup: [
+      Hand(card: "losheel,_clockwork_scholar"),
+      Hand(card: "sol_ring"),
+      Hand(card: "grizzly_bears"),
+      Hand(card: "servo_exhibition"),
+      Hand(card: "memnite"),
+    ],
+    play: [
+      Cast(card: "losheel,_clockwork_scholar"),
+      ResolveAll,
+      Cast(card: "sol_ring"),
+      ResolveAll,
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([LibraryLost(0, 0)]),
+      Cast(card: "servo_exhibition"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+      Cast(card: "memnite"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+    ],
+  ),
+]

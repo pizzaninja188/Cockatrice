@@ -1,0 +1,35 @@
+// Oracle f8c2a972-e38f-47e5-a355-6f30ad09b1ae; source/rulings checked 2026-12-31 against the local pinned Scryfall oracle bulk
+// and the card's rulings_uri (no rulings).
+// CR 508.1k/506.4 (attacking creatures), 120.2a-b/510.2 and 615.1a/611.3a (combat damage dealt to
+// attacking artifact creatures its controller controls), 603.2c (one or more
+// entering together are one event, which the once-each-turn limit also yields).
+(
+  id: "losheel,_clockwork_scholar",
+  name: "Losheel, Clockwork Scholar",
+  face_id: "losheel_clockwork_scholar",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Elephant", "Artificer"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 4,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: PreventDamage(
+      subject: Creatures((
+        controller: Some(YouControl),
+        matching: (kind: Creature, permanent_types: [Artifact], combat_role: Some(Attacking)),
+      )),
+      amount: All,
+      damage: Combat,
+    )),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverPermanentEntersBattlefield(
+      controller: Controller,
+      filter: (permanent_type: Some(Artifact), any_of: Some([(permanent_type: Some(Creature))])),
+    ),
+    effect: [Draw(count: 1)],
+    max_triggers_per_turn: Some(1),
+  )],
+)

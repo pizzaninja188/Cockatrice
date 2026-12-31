@@ -642,7 +642,14 @@ fn rich_board(e: &mut GameEngine, case: &Case) {
     creature(e, 0, "gilded_sentinel");
     permanent(e, 0, "consulate_dreadnought");
     // A Mount (CR 702.171) for "target Mount you control" filters.
-    creature(e, 0, "alacrian_jaguar");
+    // Injected creatures all have base power 2, so with the Soldier's counters above, its counter
+    // gives player 0 three creatures with different powers (coven).
+    let mount = creature(e, 0, "alacrian_jaguar");
+    e.state
+        .objects
+        .get_mut(&mount)
+        .unwrap()
+        .set_counter(CounterKind::PlusOnePlusOne, 1);
     let goblin = creature(e, 0, "crazed_goblin");
     e.state.objects.get_mut(&goblin).unwrap().tapped = true;
     // Colored tap and untap cohorts: two untapped red creatures and two tapped blue ones.
