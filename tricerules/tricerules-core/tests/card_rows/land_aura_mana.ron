@@ -1,0 +1,34 @@
+// Auras that give the enchanted land "{T}: Add two mana of any one color."
+[
+  (
+    name: "sheltered aerie enchants only a land, which then taps for two mana of one color",
+    setup: [
+      Hand(card: "sheltered_aerie"),
+      Battlefield(card: "island"),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Rejected(Cast(card: "sheltered_aerie", targets: [Object("grizzly_bears")])),
+      Cast(card: "sheltered_aerie", targets: [Object("island")]),
+      ResolveAll,
+      Expect([Attached("sheltered_aerie", "island"), Mana(0, "")]),
+      Rejected(Activate(source: "island", ability: 1, mana_option: 5)),
+      Activate(source: "island", ability: 1, mana_option: 3),
+      Expect([Mana(0, "{R}{R}"), StackSize(0), Tapped("island")]),
+      Rejected(Activate(source: "island", ability: 0)),
+    ],
+  ),
+  // The land has the ability, so its controller adds the mana, not the Aura's.
+  (
+    name: "sheltered aerie on an opponent's land gives that opponent the mana",
+    setup: [Hand(card: "sheltered_aerie"), Battlefield(card: "island", player: 1)],
+    play: [
+      Cast(card: "sheltered_aerie", targets: [Object("island")]),
+      ResolveAll,
+      Rejected(Activate(source: "island", ability: 1)),
+      AdvanceTo(1, "Main1"),
+      Activate(source: "island", player: 1, ability: 1, mana_option: 4),
+      Expect([Controller("sheltered_aerie", 0), Mana(1, "{G}{G}"), Mana(0, "")]),
+    ],
+  ),
+]
