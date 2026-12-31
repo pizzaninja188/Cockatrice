@@ -1,0 +1,37 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle ID ee2c8714-6e85-4eb5-9bd6-057b6abfb136; card and rulings checked 2026-12-30. No rulings.
+// CR 118.8 and 601.2b/f-h: the tap is an additional cost announced and paid while casting. It is not
+// a {T} cost, so a creature that just came under your control can pay it (CR 302.6).
+(
+  id: "warlords_elite",
+  name: "Warlord's Elite",
+  face_id: "warlord_s_elite",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 4,
+  toughness: 4,
+  cast_cost_groups: [
+    (
+      group_id: "additional_cost",
+      presentation: OracleLines([1]),
+      min: 1,
+      options: [
+        TapPermanents(
+          option_id: "tap_permanents",
+          presentation: OracleLines([1]),
+          kind: AdditionalPayment,
+          constraint: ExactCount(2),
+          filter: (
+            any_of: Some(
+              [
+                (kind: AnyPermanent, controller: You, permanent_types: [Artifact]),
+                (kind: Creature, controller: You),
+                (kind: AnyPermanent, controller: You, permanent_types: [Land]),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  ],
+)
