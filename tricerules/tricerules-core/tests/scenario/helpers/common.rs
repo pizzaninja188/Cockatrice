@@ -200,15 +200,17 @@ pub(crate) fn gift_for(cost: &str) -> ManaGift {
     m
 }
 
+/// From the active player's main phase, in a two-player game.
 pub(crate) fn advance_main1_to_declare_attackers(engine: &mut GameEngine) {
+    let active = engine.state.active_player_id();
     engine
-        .apply_scenario_command(0, &primitive_yield())
+        .apply_scenario_command(active, &primitive_yield())
         .expect("main phase to beginning of combat");
     engine
-        .apply_scenario_command(0, &pass())
+        .apply_scenario_command(active, &pass())
         .expect("active player passes in beginning of combat");
     engine
-        .apply_scenario_command(1, &pass())
+        .apply_scenario_command(1 - active, &pass())
         .expect("defender passes in beginning of combat");
     assert_eq!(engine.state.turn_step, TurnStep::DeclareAttackers);
 }

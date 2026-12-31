@@ -167,7 +167,7 @@ enum Step {
     TriggerTargets(Vec<Target>),
     /// The modes chosen for a waiting triggered ability, each with its targets.
     TriggerModes(Vec<(u32, Vec<Target>)>),
-    /// From player 0's main phase, declares these attackers.
+    /// From the active player's main phase, declares these attackers.
     Attack(Vec<String>),
     /// Declares `(attacker, blocker)` pairs; an empty list declares no blocks.
     Block(Vec<(String, String)>),
@@ -669,7 +669,8 @@ impl Run {
                     attacker_id: self.object(attacker),
                     blocker_id: self.object(blocker),
                 };
-                (1, declare_blockers(pairs.iter().map(pair).collect()))
+                let defender = 1 - self.engine.state.active_player_id();
+                (defender, declare_blockers(pairs.iter().map(pair).collect()))
             }
             other => panic!("{other:?} is not one command"),
         }
