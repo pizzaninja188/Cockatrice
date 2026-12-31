@@ -998,8 +998,8 @@ constraint, cast-cost sizing, conditional destination or result ID, and either a
 unrestricted search uses bounds 1..1 when candidates exist. Both preserve the authored reveal flag.
 Fountainport Bell, Campus Guide and Spider-Bot use `TopOfLibrary`; Environmental Scientist,
 Strixhaven Skycoach and Tempest Hawk use `Hand`. Demonic Tutor is an unrestricted private Hand
-search, and Fierce Empath uses the Creature/minimum-mana-value filter. The unbound resultless direct `Battlefield` form remains
-limited to `BasicLand`, tapped entry, and no reveal. It supports the existing bounds 0..1 used by
+search, and Fierce Empath uses the Creature/minimum-mana-value filter. The unbound resultless direct `Battlefield` form is
+limited to filters that prove a permanent card, tapped entry, and no reveal. It supports the existing bounds 0..1 used by
 Lumbering Worldwagon's ETB and attack triggers and Solemn Simulacrum's ETB, and bounds 0..2 for
 Larval Scoutlander's ETB search. For bounded searches, publish `min(bounds.max, count)` as the
 maximum without shrinking it to the live eligible-candidate count; candidate generation and
@@ -1011,6 +1011,13 @@ Hand form stays in the library while its owner chooses Command zone or Hand, the
 selected incarnation moves, the remaining library shuffles once, and the caller resumes at its next
 instruction (CR 903.9b). A selected Battlefield card follows the normal entry-replacement and
 entry-trigger pipeline before the search resumes its caller (CR 614.12, 616.1, 608.2m).
+
+"If you search your library this way, shuffle" is `ShuffleLibrary(if_searched: true)` after optional
+`Battlefield` searches authored with `shuffle: false`. It does nothing if every search was declined
+or prohibited, and is available only in Programs. A Program's searches before it shuffles that
+library are one search (CR 701.23h), so an opponent's Wan Shi Tong, Librarian triggers once. Claim
+Jumper writes "repeat this process once" as a second `Choose` inside an `If`, which reads the live
+land counts after the first process, whether or not that search was made or found a card.
 
 An explicitly bound, resultful direct `Battlefield` profile returns a typed `PermanentSelection`.
 It requires a mandatory Controller search from fixed `Library`, a positive permanent card-type

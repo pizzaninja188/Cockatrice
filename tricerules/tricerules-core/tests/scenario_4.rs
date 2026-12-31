@@ -1036,3 +1036,6 @@ mod issue_442_linked_exile_casts;
 
 #[path = "scenario/issue_443_observed_spell_copies.rs"]
 mod issue_443_observed_spell_copies;
+
+#[path = "scenario/issue_488_repeated_search.rs"]
+mod issue_488_repeated_search;

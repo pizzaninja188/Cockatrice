@@ -1,0 +1,59 @@
+// Oracle and rulings (2024-04-12) checked 2026-12-30 against Scryfall Oracle ID
+// 18f0cd0b-3e4f-4637-a62e-75dd1b2f3fce. CR 603.4 covers the first land check. The second is made
+// after the first process, whether or not its controller searched (CR 608.2c). Both searches are one
+// search, shuffled once (CR 701.23h).
+(
+  id: "claim_jumper",
+  name: "Claim Jumper",
+  face_id: "claim_jumper",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Rabbit", "Mercenary"],
+  power: 3,
+  toughness: 3,
+  keywords: [Vigilance],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    intervening_if: Some(ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount))),
+    program: Some((body: (steps: [
+      (id: "choose_first_search", kind: Choose(
+        choice: "first_search", chooser: Controller, optional: true,
+        branches: [(
+          branch_id: "search_for_a_plains",
+          presentation: OracleLines([2]),
+          cost: None,
+          body: (steps: [(id: "first_search", kind: Perform(SearchLibrary(
+            filter: Some((card_type: Some(Land), required_subtypes: ["Plains"])),
+            zones: Fixed([Library]), destination: Battlefield(tapped: true),
+            selection_bounds: Some((min: 0, max: 1)),
+            shuffle: false,
+          )))]),
+        )],
+        otherwise: (),
+      )),
+      (id: "repeat_once", kind: If(
+        condition: ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: HasMoreThanController(metric: LandCount)),
+        yes: (steps: [
+          (id: "choose_second_search", kind: Choose(
+            choice: "second_search", chooser: Controller, optional: true,
+            branches: [(
+              branch_id: "search_for_another_plains",
+              presentation: OracleLines([2]),
+              cost: None,
+              body: (steps: [(id: "second_search", kind: Perform(SearchLibrary(
+                filter: Some((card_type: Some(Land), required_subtypes: ["Plains"])),
+                zones: Fixed([Library]), destination: Battlefield(tapped: true),
+                selection_bounds: Some((min: 0, max: 1)),
+                shuffle: false,
+              )))]),
+            )],
+            otherwise: (),
+          )),
+        ]),
+        no: (),
+      )),
+      (id: "shuffle", kind: Perform(ShuffleLibrary(if_searched: true))),
+    ]))),
+  )],
+)

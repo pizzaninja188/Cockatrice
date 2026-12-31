@@ -1,0 +1,128 @@
+// #488: Claim Jumper may search for a Plains card twice, checking each opponent's lands before each
+// search. scenario/issue_488_repeated_search.rs covers the single shuffle.
+[
+  (
+    name: "claim jumper finds a basic and a nonbasic plains, both tapped, two lands behind",
+    setup: [
+      Hand(card: "claim_jumper"), Battlefield(card: "wan_shi_tong,_librarian", name: "wan", player: 1),
+      Battlefield(card: "forest", name: "a", player: 1), Battlefield(card: "forest", name: "b", player: 1),
+      LibraryTop(card: "plains"), LibraryTop(card: "savannah"), LibraryTop(card: "island"),
+      LibraryTop(card: "savannah_lions"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass,
+      Expect([Has("claim_jumper", Vigilance), PowerToughness("claim_jumper", 3, 3), StackSize(1)]),
+      Pass,
+      ChooseBranch(0),
+      Rejected(Choose(["island"])),
+      Rejected(Choose(["savannah_lions"])),
+      Rejected(Choose(["plains", "savannah"])),
+      Choose(["savannah"]),
+      Expect([InZone("savannah", "Battlefield"), Tapped("savannah"), InZone("plains", "Library")]),
+      ChooseBranch(0),
+      Choose(["plains"]),
+      // Searching twice before shuffling is one search (CR 701.23h), so Wan Shi Tong triggers once.
+      Expect([InZone("plains", "Battlefield"), Tapped("plains"), LibraryLost(0, 2), StackSize(1)]),
+      ResolveAll,
+      Expect([Counters("wan", PlusOnePlusOne, 1), LibraryLost(0, 2)]),
+    ],
+  ),
+  (
+    name: "claim jumper stops once the first plains catches up",
+    setup: [
+      Hand(card: "claim_jumper"), Battlefield(card: "forest", player: 1),
+      LibraryTop(card: "plains", name: "a"), LibraryTop(card: "plains", name: "b"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass, Pass,
+      ChooseBranch(0),
+      Choose(["a"]),
+      Expect([Tapped("a"), InZone("b", "Library"), LibraryLost(0, 1), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "claim jumper repeats after the first plains asks an entry question",
+    setup: [
+      Hand(card: "claim_jumper"), Battlefield(card: "wan_shi_tong,_librarian", name: "wan", player: 1),
+      Battlefield(card: "forest", name: "a", player: 1), Battlefield(card: "forest", name: "b", player: 1),
+      LibraryTop(card: "temple_garden"), LibraryTop(card: "plains"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass, Pass,
+      ChooseBranch(0),
+      Choose(["temple_garden"]),
+      ChooseBranch(0),
+      // Paying 2 life doesn't untap a land the effect puts onto the battlefield tapped.
+      Expect([Life(0, 18), Tapped("temple_garden")]),
+      ChooseBranch(0),
+      Choose(["plains"]),
+      Expect([Tapped("plains"), LibraryLost(0, 2), StackSize(1)]),
+      ResolveAll,
+    ],
+  ),
+  (
+    name: "claim jumper does not trigger when lands are tied",
+    setup: [
+      Hand(card: "claim_jumper"), Battlefield(card: "forest", name: "mine"),
+      Battlefield(card: "forest", name: "theirs", player: 1), LibraryTop(card: "plains"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass,
+      Expect([InZone("claim_jumper", "Battlefield"), StackSize(0), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "claim jumper does nothing if no opponent is ahead as it resolves",
+    setup: [
+      Hand(card: "claim_jumper"), Hand(card: "boomerang"),
+      Battlefield(card: "forest", player: 1), LibraryTop(card: "plains"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass,
+      Expect([StackSize(1)]),
+      Cast(card: "boomerang", targets: [Object("forest")]),
+      Pass,
+      Expect([InZone("forest", "Hand"), StackSize(1)]),
+      Pass,
+      Expect([StackSize(0), InZone("plains", "Library"), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "claim jumper offers its second search after a declined or failed first one",
+    setup: [
+      Hand(card: "claim_jumper", name: "first"), Hand(card: "claim_jumper", name: "second"),
+      Battlefield(card: "forest", player: 1), LibraryTop(card: "plains"),
+    ],
+    play: [
+      Cast(card: "first"),
+      Pass, Pass,
+      ChooseBranch(0),
+      Choose([]),
+      Decline,
+      Expect([InZone("plains", "Library"), LibraryLost(0, 0), StackSize(0)]),
+      Cast(card: "second"),
+      Pass, Pass,
+      Decline,
+      ChooseBranch(0),
+      Choose(["plains"]),
+      Expect([Tapped("plains"), LibraryLost(0, 1), StackSize(0)]),
+    ],
+  ),
+  (
+    name: "claim jumper cannot search past ashiok",
+    setup: [
+      Hand(card: "claim_jumper"), Battlefield(card: "ashiok,_dream_render", player: 1),
+      Battlefield(card: "forest", player: 1), LibraryTop(card: "plains"),
+    ],
+    play: [
+      Cast(card: "claim_jumper"),
+      Pass, Pass,
+      Expect([StackSize(0), InZone("plains", "Library"), LibraryLost(0, 0)]),
+    ],
+  ),
+]
