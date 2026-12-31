@@ -1,3 +1,4 @@
+#include "game/ruled/ruled_card_label.h"
 #include "game/ruled/ruled_interaction_visual.h"
 
 #include <QImage>
@@ -63,4 +64,29 @@ TEST(RuledInteractionVisual, DimStrengthIsBoundedAndPainterStateIsRestored)
     // Selection badges and counters painted afterwards retain their full contrast.
     painter.fillRect(QRect(30, 40, 20, 20), Qt::yellow);
     EXPECT_EQ(image.pixelColor(40, 50), QColor(Qt::yellow));
+}
+
+TEST(RuledCardLabel, ShrinksOnlyLabelsThatWouldBeClipped)
+{
+    // The label area of a 72x102 card face.
+    const QRectF bounds(4, 4, 64, 94);
+    constexpr int flags = Qt::AlignCenter | Qt::TextWrapAnywhere;
+    QFont font;
+    font.setPixelSize(12);
+    const auto fits = [&](const QFont &candidate, const QString &text) {
+        const QRectF needed = QFontMetricsF(candidate).boundingRect(bounds, flags, text);
+        return needed.width() <= bounds.width() && needed.height() <= bounds.height();
+    };
+
+    EXPECT_EQ(ruledCardLabelFont(font, bounds, flags, QStringLiteral("Hand")), font);
+
+    const auto label = QStringLiteral("Golem | 3/3 | Colorless | Artifact Creature Golem | Vigilance | First strike | "
+                                      "Lifelink | Indestructible | Menace");
+    ASSERT_FALSE(fits(font, label));
+    const QFont fitted = ruledCardLabelFont(font, bounds, flags, label);
+    EXPECT_TRUE(fits(fitted, label));
+    EXPECT_LT(fitted.pixelSize(), 12);
+
+    // Text no legible size can hold stops at the minimum instead of shrinking away.
+    EXPECT_GE(ruledCardLabelFont(font, bounds, flags, label.repeated(20)).pixelSize(), 6);
 }

@@ -936,6 +936,23 @@ TEST(RuledZoneViewPolicyTest, EmptyReadOnlyRevealUsesItsAuthoritativeEmptyCardLi
     EXPECT_FALSE(ruledZoneViewHasAuthoritativeCardList(false, false));
 }
 
+TEST(RuledZoneViewPolicyTest, WholeCardPickerNeverCoversACandidate)
+{
+    const QSizeF card(72.0, 102.0);
+    for (int i = 0; i < 12; ++i) {
+        for (int j = 0; j < i; ++j) {
+            EXPECT_FALSE(QRectF(ruledWholeCardOffset(i, card), card).intersects(
+                QRectF(ruledWholeCardOffset(j, card), card)))
+                << i << " covers " << j;
+        }
+    }
+    // A small cohort is one row in candidate order; larger ones wrap to stay on screen.
+    EXPECT_EQ(ruledWholeCardOffset(0, card), QPointF(0.0, 0.0));
+    EXPECT_EQ(ruledWholeCardOffset(2, card).y(), 0.0);
+    EXPECT_GT(ruledWholeCardOffset(2, card).x(), ruledWholeCardOffset(1, card).x());
+    EXPECT_GT(ruledWholeCardOffset(11, card).y(), 0.0);
+}
+
 TEST(RuledZoneViewPolicyTest, LibrarySearchPickerKeepsPreferredPositionWhenClear)
 {
     const QRectF stackSceneRect(520.0, 120.0, 300.0, 420.0);

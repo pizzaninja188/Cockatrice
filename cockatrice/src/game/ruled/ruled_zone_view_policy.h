@@ -25,6 +25,18 @@ inline bool ruledZoneViewHasAuthoritativeCardList(bool revealZone, bool writeabl
     return revealZone && !writeableRevealZone;
 }
 
+/**
+ * Offset of a candidate in a picker that keeps every card face fully visible. Candidates read left to
+ * right, then top to bottom. Used when the label on the card is what tells the candidates apart, so
+ * the default overlapping pile would cover it.
+ */
+inline QPointF ruledWholeCardOffset(int index, const QSizeF &cardSize)
+{
+    constexpr int columns = 5;
+    constexpr qreal gap = 4.0;
+    return {(index % columns) * (cardSize.width() + gap), (index / columns) * (cardSize.height() + gap)};
+}
+
 inline QPointF ruledLibrarySearchPickerPosition(const QRectF &visibleStackSceneRect,
                                                 const QSizeF &pickerSize,
                                                 const QPointF &preferredPosition,

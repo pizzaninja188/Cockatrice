@@ -276,6 +276,23 @@ void ZoneViewZone::reorganizeCards()
         return;
     }
 
+    if (wholeCardLayout) {
+        const QSizeF cardSize(CardDimensions::WIDTH_F, CardDimensions::HEIGHT_F);
+        QRectF cardsRect;
+        for (int i = 0; i < cardCount; ++i) {
+            CardItem *c = RuledActions::cardView(cardsToDisplay.at(i));
+            const QPointF pos = QPointF(HORIZONTAL_PADDING, VERTICAL_PADDING) + ruledWholeCardOffset(i, cardSize);
+            c->setPos(pos);
+            c->setRealZValue(i);
+            cardsRect |= QRectF(pos, cardSize);
+        }
+        optimumRect =
+            QRectF(0, 0, cardsRect.right() + HORIZONTAL_PADDING, cardsRect.bottom() + VERTICAL_PADDING);
+        updateGeometry();
+        emit optimumRectChanged();
+        return;
+    }
+
     // position cards
     GridSize gridSize;
     if (pileView) {

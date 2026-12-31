@@ -13,6 +13,7 @@
 #include <libcockatrice/game/player/player_manager.h>
 #include "../../game/ruled/ruled_actions.h"
 #include "../../game/ruled/ruled_card_display_identity.h"
+#include "../../game/ruled/ruled_card_label.h"
 #include "../../game/ruled/ruled_card_phasing_painter.h"
 #include "../../game/ruled/ruled_interaction_ui.h"
 #include "../../game/ruled/ruled_client_state.h"
@@ -284,9 +285,14 @@ void CardItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
         painter->setBackgroundMode(Qt::OpaqueMode);
         painter->setPen(Qt::white);
 
-        painter->drawText(QRectF(4 * scaleFactor, 4 * scaleFactor, translatedSize.width() - 8 * scaleFactor,
-                                 translatedSize.height() - 8 * scaleFactor),
-                          Qt::AlignCenter | Qt::TextWrapAnywhere, renderedAnnotation);
+        const QRectF annotationRect(4 * scaleFactor, 4 * scaleFactor, translatedSize.width() - 8 * scaleFactor,
+                                    translatedSize.height() - 8 * scaleFactor);
+        constexpr int annotationFlags = Qt::AlignCenter | Qt::TextWrapAnywhere;
+        if (ruledHandler) {
+            painter->setFont(
+                ruledCardLabelFont(painter->font(), annotationRect, annotationFlags, renderedAnnotation));
+        }
+        painter->drawText(annotationRect, annotationFlags, renderedAnnotation);
         painter->restore();
     }
 

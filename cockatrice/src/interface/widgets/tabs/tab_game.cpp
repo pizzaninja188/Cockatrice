@@ -3213,6 +3213,10 @@ void TabGame::onRuledLibrarySearchPickStarted(QStringList candidateNames, QVecto
     const bool showControls = game->getGameEventHandler()->ruled()->resolutionHandPickShowViewControls();
     librarySearchView =
         new ZoneViewWidget(localPlayer, deckZone, -1, true, false, cardList, false, showControls, false, false);
+    if (!game->getGameEventHandler()->ruled()->resolutionHandPickCandidateTokenIdentities().isEmpty()) {
+        // Same-named proposed tokens differ only by the label painted on each card.
+        librarySearchView->getZone()->setWholeCardLayout(true);
+    }
     markRuledChoiceLocalIds(*librarySearchView->getZone()->getLogic());
     // The deck zone is only a scaffold for the widget; title the window for what it actually shows.
     librarySearchView->setWindowTitle(game->getGameEventHandler()->ruled()->resolutionHandPickViewTitle());

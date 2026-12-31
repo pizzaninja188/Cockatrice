@@ -214,6 +214,13 @@ directly to `RuledPaymentUi`; `TabGame` selects prompt modes. The bridges keep `
 as the QObject connection context and preserve existing translation contexts, acknowledgement
 behavior, and nested-payment lifetimes.
 
+### `ruled_card_label.h` — labels that identify a card
+
+Card annotations in ruled games shrink until the whole label fits the card, because QPainter clips
+overflowing text at both ends. When proposed token identities are what tell same-named candidates
+apart, `TabGame` also puts the picker in `ZoneViewZone::setWholeCardLayout`, so no card covers another
+card's label. Freeform annotations keep the configured font size.
+
 ### `ruled_interaction_visual.h` — selection and hover projection
 
 Paints the common card/player selection dimming and hover focus beneath counters and selection

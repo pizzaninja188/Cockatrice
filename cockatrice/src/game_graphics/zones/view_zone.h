@@ -58,6 +58,8 @@ private:
     bool pileView;
     /** When true, use stack fan layout (ruled stack window); does not rely on zone name matching alone. */
     bool forceStackFanLayout = false;
+    /** Ruled pickers whose card labels distinguish the candidates: no card may cover another. */
+    bool wholeCardLayout = false;
 
     struct GridSize
     {
@@ -92,6 +94,11 @@ public slots:
     void setForceStackFanLayout(bool v)
     {
         forceStackFanLayout = v;
+    }
+    void setWholeCardLayout(bool v)
+    {
+        wholeCardLayout = v;
+        reorganizeCards();
     }
     [[nodiscard]] bool getForceStackFanLayout() const
     {
