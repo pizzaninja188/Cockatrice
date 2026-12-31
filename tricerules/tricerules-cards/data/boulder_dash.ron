@@ -1,0 +1,19 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle ID 30a9ad0e-1b23-41ce-bacc-3b27f78ef628; card and rulings checked 2026-12-30. No rulings.
+// CR 115.1/115.3 (two target instances that "other" keeps apart), 120.3 (damage) and 608.2b (each
+// target is checked independently).
+(
+  id: "boulder_dash",
+  name: "Boulder Dash",
+  face_id: "boulder_dash",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DamageTarget(amount: 2, target: (kind: AnyTarget)),
+    DamageTarget(amount: 1, target: (kind: AnyTarget)),
+  ],
+  targeting: Some((groups: [
+    (min: 1, max: 1, prompt: "Choose any target to be dealt 2 damage", effect_indices: [0]),
+    (min: 1, max: 1, prompt: "Choose any other target to be dealt 1 damage", effect_indices: [1], distinct_from: [0]),
+  ])),
+)

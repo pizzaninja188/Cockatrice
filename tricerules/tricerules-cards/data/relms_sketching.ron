@@ -1,0 +1,14 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle ID dd6601c6-810d-4883-89d2-5d31419fb1cc; card and rulings checked 2026-12-30. 5 rulings.
+// CR 707.2 and 111.2: the token has the target's copiable values and is yours, whoever controls the target.
+(
+  id: "relms_sketching",
+  name: "Relm's Sketching",
+  face_id: "relm_s_sketching",
+  mana_cost: "{2}{U}{U}",
+  types: ["Sorcery"],
+  spell_effect: [CreateTokenCopies(
+    count: 1,
+    source: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Creature, Land])),
+  )],
+)

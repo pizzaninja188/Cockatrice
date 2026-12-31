@@ -1,0 +1,104 @@
+// Two amounts for two different targets, a base power without a base toughness, and a token copy of
+// any artifact, creature or land.
+[
+  (
+    name: "boulder dash deals 2 to a player and 1 to a creature",
+    setup: [
+      Hand(card: "boulder_dash"),
+      Battlefield(card: "raging_goblin", player: 1),
+      Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      // "Any other target": the same player or the same creature can't be chosen twice.
+      Rejected(Cast(card: "boulder_dash", targets: [Player(1), Group(1, Player(1))])),
+      Rejected(Cast(card: "boulder_dash", targets: [Object("grizzly_bears"), Group(1, Object("grizzly_bears"))])),
+      Rejected(Cast(card: "boulder_dash", targets: [Player(1)])),
+      Cast(card: "boulder_dash", targets: [Player(1), Group(1, Object("raging_goblin"))]),
+      ResolveAll,
+      Expect([Life(1, 18), Life(0, 20), InZone("raging_goblin", "Graveyard"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "boulder dash deals 2 to the first creature and 1 to the second",
+    setup: [
+      Hand(card: "boulder_dash"),
+      Battlefield(card: "grizzly_bears", name: "first", player: 1),
+      Battlefield(card: "grizzly_bears", name: "second", player: 1),
+    ],
+    play: [
+      Cast(card: "boulder_dash", targets: [Object("first"), Group(1, Object("second"))]),
+      ResolveAll,
+      Expect([InZone("first", "Graveyard"), InZone("second", "Battlefield"), Life(0, 20), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "boulder dash deals 2 and 1 to the two players",
+    setup: [Hand(card: "boulder_dash")],
+    play: [
+      Cast(card: "boulder_dash", targets: [Player(1), Group(1, Player(0))]),
+      ResolveAll,
+      Expect([Life(1, 18), Life(0, 19)]),
+    ],
+  ),
+  (
+    name: "boulder dash still deals 1 to its second target when the first is gone",
+    setup: [
+      Hand(card: "boulder_dash"),
+      Hand(card: "shock"),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Cast(card: "boulder_dash", targets: [Object("grizzly_bears"), Group(1, Player(1))]),
+      Cast(card: "shock", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), Life(1, 19)]),
+    ],
+  ),
+  (
+    name: "turtle-duck has base power 4 and trample until end of turn, and other power changes still apply",
+    setup: [Battlefield(card: "turtle-duck"), Hand(card: "giant_growth")],
+    play: [
+      Expect([PowerToughness("turtle-duck", 0, 4), Lacks("turtle-duck", Trample)]),
+      Cast(card: "giant_growth", targets: [Object("turtle-duck")]),
+      ResolveAll,
+      Activate(source: "turtle-duck", mana: "{3}"),
+      ResolveAll,
+      Expect([PowerToughness("turtle-duck", 7, 7), Has("turtle-duck", Trample)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("turtle-duck", 0, 4), Lacks("turtle-duck", Trample)]),
+    ],
+  ),
+  (
+    name: "relm's sketching copies an opponent's creature",
+    setup: [
+      Hand(card: "relms_sketching"),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Battlefield(card: "bad_moon", player: 1),
+    ],
+    play: [
+      // An enchantment that is not also an artifact, creature or land.
+      Rejected(Cast(card: "relms_sketching", targets: [Object("bad_moon")])),
+      Cast(card: "relms_sketching", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Tokens(0, "grizzly_bears", 1), Tokens(1, "grizzly_bears", 0), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "relm's sketching copies an artifact",
+    setup: [Hand(card: "relms_sketching"), Battlefield(card: "sol_ring", player: 1)],
+    play: [
+      Cast(card: "relms_sketching", targets: [Object("sol_ring")]),
+      ResolveAll,
+      Expect([Tokens(0, "sol_ring", 1), Tokens(1, "sol_ring", 0)]),
+    ],
+  ),
+  (
+    name: "relm's sketching copies a land",
+    setup: [Hand(card: "relms_sketching"), Battlefield(card: "island", player: 1)],
+    play: [
+      Cast(card: "relms_sketching", targets: [Object("island")]),
+      ResolveAll,
+      Expect([Tokens(0, "island", 1), Tokens(1, "island", 0)]),
+    ],
+  ),
+]

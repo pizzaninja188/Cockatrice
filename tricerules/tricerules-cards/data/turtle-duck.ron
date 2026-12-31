@@ -1,0 +1,24 @@
+// Source: Scryfall oracle_cards 27bf3214-1271-490b-bdfe-c0be6c23d02e updated 2026-11-26T22:02:00.389+00:00 sha256:1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6
+// Oracle ID e93782e3-1b93-459a-a7de-06c3b6591e6f; card and rulings checked 2026-12-30. 2 rulings.
+// CR 613.4b: only base power is set, so counters and other changes still apply and toughness keeps
+// its value. CR 611.2a/514.2: both parts last until end of turn.
+(
+  id: "turtle-duck",
+  name: "Turtle-Duck",
+  face_id: "turtle_duck",
+  mana_cost: "{G}",
+  types: ["Creature", "Turtle", "Bird"],
+  power: 0,
+  toughness: 4,
+  activated_abilities: [
+    (
+      ability_id: "base_power_and_trample",
+      presentation: OracleLines([1]),
+      costs: [Mana("{3}")],
+      effect: [
+        SetSourceBasePower(amount: 4),
+        GrantKeywords(subject: Source, keywords: [Trample]),
+      ],
+    ),
+  ],
+)
