@@ -1,0 +1,18 @@
+// Oracle dd99d791-3305-4195-ad12-96d958a28764; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 506.4/509.1g: a blocker stays blocking after its attacker leaves combat (#515).
+(
+  id: "crossbow_infantry",
+  name: "Crossbow Infantry",
+  face_id: "crossbow_infantry",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier", "Archer"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [DamageTarget(amount: 1, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+  )],
+)

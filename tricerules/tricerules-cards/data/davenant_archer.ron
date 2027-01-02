@@ -1,0 +1,18 @@
+// Oracle 81bc4a5e-812f-4809-b6df-271c3c22f4fc; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 506.4/509.1g: a blocker stays blocking after its attacker leaves combat (#515).
+(
+  id: "davenant_archer",
+  name: "D'Avenant Archer",
+  face_id: "d_avenant_archer",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Soldier", "Archer"],
+  power: 1,
+  toughness: 2,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [DamageTarget(amount: 1, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+  )],
+)

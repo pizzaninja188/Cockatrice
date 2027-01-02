@@ -1,0 +1,11 @@
+// Oracle c3f83115-398f-4738-9bf2-b37bd363e9f6; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 509.1g (blocking creature), 608.2b (stale target) and 514.2 (until end of turn).
+(
+  id: "captains_defense",
+  name: "Captain's Defense",
+  face_id: "captain_s_defense",
+  mana_cost: "{W}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(power: 2, toughness: 2, subject: Chosen((kind: Creature, combat_role: Blocking))), Draw(count: 1)],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target blocking creature", effect_indices: [0])])),
+)

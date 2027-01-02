@@ -1,0 +1,18 @@
+// Oracle b4219836-c802-49e2-9a66-f03ca8f13895; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 506.4/509.1g: a blocker stays blocking after its attacker leaves combat (#515).
+(
+  id: "heavy_ballista",
+  name: "Heavy Ballista",
+  face_id: "heavy_ballista",
+  mana_cost: "{3}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 2,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [DamageTarget(amount: 2, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+  )],
+)

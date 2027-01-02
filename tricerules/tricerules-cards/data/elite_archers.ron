@@ -1,0 +1,18 @@
+// Oracle 2230ec18-4dcf-435e-b495-1905cb94e8b8; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 506.4/509.1g: a blocker stays blocking after its attacker leaves combat (#515).
+(
+  id: "elite_archers",
+  name: "Elite Archers",
+  face_id: "elite_archers",
+  mana_cost: "{5}{W}",
+  types: ["Creature", "Human", "Soldier", "Archer"],
+  power: 3,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Tap],
+    effect: [DamageTarget(amount: 3, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+  )],
+)

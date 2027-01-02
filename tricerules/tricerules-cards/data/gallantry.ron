@@ -1,0 +1,11 @@
+// Oracle e8cd7d7c-71b7-4924-bf9c-5e6fd91447f0; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 509.1g (blocking creature), 608.2b (stale target) and 514.2 (until end of turn).
+(
+  id: "gallantry",
+  name: "Gallantry",
+  face_id: "gallantry",
+  mana_cost: "{1}{W}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(power: 4, toughness: 4, subject: Chosen((kind: Creature, combat_role: Blocking))), Draw(count: 1)],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target blocking creature", effect_indices: [0])])),
+)
