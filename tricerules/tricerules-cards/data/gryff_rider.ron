@@ -1,0 +1,15 @@
+// Oracle e1ca5c24-bbd8-4eed-bb2b-17163f90e72b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.149 (training).
+(
+  id: "gryff_rider",
+  name: "Gryff Rider",
+  face_id: "gryff_rider",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverSelfAttacks(minimum_other_attackers: 1, others_have_greater_power: true), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

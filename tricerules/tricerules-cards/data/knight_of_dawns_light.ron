@@ -1,0 +1,18 @@
+// Oracle 801e55c7-f8a1-4a90-81cb-3ad7022290ba; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.1a/616.1 (life-gain replacement) and 613.4c.
+(
+  id: "knight_of_dawns_light",
+  name: "Knight of Dawn's Light",
+  face_id: "knight_of_dawn_s_light",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 2,
+  keywords: [FirstStrike],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: ReplaceControllerLifeGain(Plus(1))),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{1}{W}")], effect: [PumpTarget(power: 1, toughness: 1, subject: Source)]),
+  ],
+)

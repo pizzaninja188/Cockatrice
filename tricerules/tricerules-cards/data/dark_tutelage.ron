@@ -1,0 +1,15 @@
+// Oracle 0c6ce7c9-316b-4171-a8fa-ca26af1eecb7; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 503.1a (upkeep), 701.20a (reveal) and 202.3 (mana value; X is 0).
+(
+  id: "dark_tutelage",
+  name: "Dark Tutelage",
+  face_id: "dark_tutelage",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment"],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: AtBeginningOfUpkeep(), program: Some((body: (steps: [
+      (id: "reveal_top", bind: ["revealed_card"], kind: Perform(RevealTopCardToHand)),
+      (id: "lose_revealed_value", input: "revealed_card", kind: Perform(LoseLife(amount: RevealedCardManaValue, who: Controller))),
+    ])))),
+  ],
+)

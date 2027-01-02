@@ -1,0 +1,12 @@
+// Oracle 632f1034-d2ad-432a-a79a-4bd1307be24a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2f and 118.7a (generic reduction).
+(
+  id: "planar_gate",
+  name: "Planar Gate",
+  face_id: "planar_gate",
+  mana_cost: "{6}",
+  types: ["Artifact"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Creature))), amount: 2)),
+  ],
+)

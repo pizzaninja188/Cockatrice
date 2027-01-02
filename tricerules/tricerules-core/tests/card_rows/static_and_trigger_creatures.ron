@@ -1,0 +1,221 @@
+// Creatures and permanents with statics and triggers (queue q213-01).
+[
+  (
+    name: "mj rising star gets one counter for one life-gain event",
+    setup: [Battlefield(card: "mj,_rising_star"), Hand(card: "healing_salve")],
+    play: [
+      Cast(card: "healing_salve", modes: [(0, [Player(0)])]),
+      ResolveAll,
+      Expect([Life(0, 23), Counters("mj,_rising_star", PlusOnePlusOne, 1), PowerToughness("mj,_rising_star", 3, 4)]),
+    ],
+  ),
+  (
+    name: "tigra gets one counter for one life-gain event",
+    setup: [Battlefield(card: "tigra,_feline_fury"), Hand(card: "healing_salve")],
+    play: [
+      Cast(card: "healing_salve", modes: [(0, [Player(0)])]),
+      ResolveAll,
+      Expect([Life(0, 23), Counters("tigra,_feline_fury", PlusOnePlusOne, 1), PowerToughness("tigra,_feline_fury", 3, 2)]),
+    ],
+  ),
+  (
+    name: "dark confidant puts the revealed card in hand and loses life equal to its mana value",
+    setup: [Battlefield(card: "dark_confidant"), LibraryTop(card: "craw_wurm")],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Upkeep"),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Hand"), Life(0, 14), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "dark tutelage puts the revealed card in hand and loses life equal to its mana value",
+    setup: [Battlefield(card: "dark_tutelage"), LibraryTop(card: "craw_wurm")],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Upkeep"),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Hand"), Life(0, 14), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "beast whisperer draws for a creature spell but not for an artifact",
+    setup: [Battlefield(card: "beast_whisperer"), Hand(card: "grizzly_bears"), Hand(card: "sol_ring")],
+    play: [
+      Cast(card: "sol_ring"),
+      ResolveAll,
+      Expect([LibraryLost(0, 0)]),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "vedalken orrery lets a creature be cast in the opponent's upkeep",
+    setup: [Battlefield(card: "vedalken_orrery"), Hand(card: "grizzly_bears")],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Upkeep"),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "leyline of anticipation gives its controller flash once on the battlefield",
+    setup: [Hand(card: "leyline_of_anticipation"), Hand(card: "grizzly_bears")],
+    play: [
+      Cast(card: "leyline_of_anticipation"),
+      ResolveAll,
+      AdvanceTo(1, "Upkeep"),
+      AdvanceTo(0, "Upkeep"),
+      Cast(card: "grizzly_bears"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "tocatli honor guard stops a creature's enters trigger",
+    setup: [Battlefield(card: "tocatli_honor_guard"), Hand(card: "elvish_visionary")],
+    play: [
+      Cast(card: "elvish_visionary"),
+      ResolveAll,
+      Expect([InZone("elvish_visionary", "Battlefield"), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "hushwing gryff stops a creature's enters trigger",
+    setup: [Battlefield(card: "hushwing_gryff"), Hand(card: "elvish_visionary")],
+    play: [
+      Cast(card: "elvish_visionary"),
+      ResolveAll,
+      Expect([InZone("elvish_visionary", "Battlefield"), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "planar gate takes two generic off creature spells only",
+    setup: [Battlefield(card: "planar_gate"), Hand(card: "craw_wurm"), Hand(card: "divination")],
+    play: [
+      Rejected(Cast(card: "divination", mana: "{U}")),
+      Rejected(Cast(card: "craw_wurm", mana: "{G}{G}{1}")),
+      Cast(card: "craw_wurm", mana: "{G}{G}{2}"),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "jukai naturalist takes one generic off enchantment spells",
+    setup: [Battlefield(card: "jukai_naturalist"), Hand(card: "omen_of_the_forge")],
+    play: [
+      Cast(card: "omen_of_the_forge", mana: "{R}"),
+      Pass,
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Expect([InZone("omen_of_the_forge", "Battlefield"), Life(1, 18)]),
+    ],
+  ),
+  (
+    name: "starfield mystic reduces an enchantment and grows when it goes to the graveyard",
+    setup: [Battlefield(card: "starfield_mystic"), Hand(card: "omen_of_the_forge"), Hand(card: "naturalize")],
+    play: [
+      Cast(card: "omen_of_the_forge", mana: "{R}"),
+      Pass,
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Cast(card: "naturalize", targets: [Object("omen_of_the_forge")]),
+      ResolveAll,
+      Expect([InZone("omen_of_the_forge", "Graveyard"), Counters("starfield_mystic", PlusOnePlusOne, 1), PowerToughness("starfield_mystic", 3, 3)]),
+    ],
+  ),
+  (
+    name: "apprentice sharpshooter trains when attacking with a creature of greater power",
+    setup: [Battlefield(card: "apprentice_sharpshooter"), Battlefield(card: "craw_wurm")],
+    play: [
+      Attack(["apprentice_sharpshooter", "craw_wurm"]),
+      ResolveAll,
+      Expect([Counters("apprentice_sharpshooter", PlusOnePlusOne, 1), PowerToughness("apprentice_sharpshooter", 2, 5)]),
+    ],
+  ),
+  (
+    name: "gryff rider trains when attacking with a creature of greater power",
+    setup: [Battlefield(card: "gryff_rider"), Battlefield(card: "craw_wurm")],
+    play: [
+      Attack(["gryff_rider", "craw_wurm"]),
+      ResolveAll,
+      Expect([Counters("gryff_rider", PlusOnePlusOne, 1), PowerToughness("gryff_rider", 3, 2)]),
+    ],
+  ),
+  (
+    name: "parish-blade trainee trains and passes its counters on when it dies",
+    setup: [Battlefield(card: "parish-blade_trainee"), Battlefield(card: "craw_wurm"), Hand(card: "murder")],
+    play: [
+      Attack(["parish-blade_trainee", "craw_wurm"]),
+      ResolveAll,
+      Expect([Counters("parish-blade_trainee", PlusOnePlusOne, 1), PowerToughness("parish-blade_trainee", 2, 3)]),
+      Cast(card: "murder", targets: [Object("parish-blade_trainee")]),
+      Pass,
+      TriggerTargets([Object("craw_wurm")]),
+      ResolveAll,
+      Expect([Counters("craw_wurm", PlusOnePlusOne, 1), PowerToughness("craw_wurm", 7, 5)]),
+    ],
+  ),
+  (
+    name: "storm caller deals 2 damage to the opponent only",
+    setup: [Hand(card: "storm_caller")],
+    play: [
+      Cast(card: "storm_caller"),
+      ResolveAll,
+      Expect([Life(1, 18), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "grim strider shrinks for each card in its controller's hand",
+    setup: [Hand(card: "dangerous_wager"), LibraryTop(card: "grim_strider")],
+    play: [
+      Cast(card: "dangerous_wager"),
+      ResolveAll,
+      Cast(card: "grim_strider"),
+      ResolveAll,
+      Expect([PowerToughness("grim_strider", 5, 5)]),
+    ],
+  ),
+  (
+    name: "dread slag shrinks for each card in its controller's hand",
+    setup: [Hand(card: "dangerous_wager"), LibraryTop(card: "dread_slag")],
+    play: [
+      Cast(card: "dangerous_wager"),
+      ResolveAll,
+      Cast(card: "dread_slag"),
+      ResolveAll,
+      Expect([PowerToughness("dread_slag", 5, 5)]),
+    ],
+  ),
+  (
+    name: "heron of hope adds one to life gain and gains lifelink",
+    setup: [Hand(card: "heron_of_hope"), Hand(card: "healing_salve")],
+    play: [
+      Cast(card: "heron_of_hope"),
+      ResolveAll,
+      Cast(card: "healing_salve", modes: [(0, [Player(0)])]),
+      ResolveAll,
+      Expect([Life(0, 24)]),
+      Activate(source: "heron_of_hope", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([Has("heron_of_hope", Lifelink)]),
+    ],
+  ),
+  (
+    name: "knight of dawn's light adds one to life gain and pumps itself",
+    setup: [Hand(card: "knight_of_dawns_light"), Hand(card: "healing_salve")],
+    play: [
+      Cast(card: "knight_of_dawns_light"),
+      ResolveAll,
+      Cast(card: "healing_salve", modes: [(0, [Player(0)])]),
+      ResolveAll,
+      Expect([Life(0, 24)]),
+      Activate(source: "knight_of_dawns_light", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([PowerToughness("knight_of_dawns_light", 3, 3)]),
+    ],
+  ),
+]

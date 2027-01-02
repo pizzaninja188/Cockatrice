@@ -1,0 +1,14 @@
+// Oracle b9dcdf5b-0fdb-4d8e-8ddf-08e44f67018d; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c and 704.5f.
+(
+  id: "grim_strider",
+  name: "Grim Strider",
+  face_id: "grim_strider",
+  mana_cost: "{3}{B}",
+  types: ["Creature", "Horror"],
+  power: 6,
+  toughness: 6,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: CountScaledSelfPt(count: CardsInHand(players: Relative(Controller)), power_per_match: -1, toughness_per_match: -1)),
+  ],
+)

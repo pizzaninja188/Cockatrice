@@ -1,0 +1,15 @@
+// Oracle e1733392-1402-458b-bbc7-673d733c731c; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.149 (training) and 603.10a (counters as it last existed).
+(
+  id: "parish-blade_trainee",
+  name: "Parish-Blade Trainee",
+  face_id: "parish_blade_trainee",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 2,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WheneverSelfAttacks(minimum_other_attackers: 1, others_have_greater_power: true), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+    (ability_id: "triggered_02", presentation: OracleLines([2]), trigger: WhenSelfDies, effect: [PutCounterSnapshot(from: Source, subject: Chosen((kind: Creature, controller: You)))]),
+  ],
+)

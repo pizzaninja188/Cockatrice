@@ -1,0 +1,15 @@
+// Oracle a0d615b3-7ee3-43d7-ad37-5f7f1544a8db; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.2 and 603.6a: a creature entering causes no trigger.
+(
+  id: "hushwing_gryff",
+  name: "Hushwing Gryff",
+  face_id: "hushwing_gryff",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Hippogriff"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flash, Flying],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([3]), definition: EnteringDoesntCauseTriggers(entering: (permanent_type: Some(Creature)))),
+  ],
+)

@@ -1,0 +1,17 @@
+// Oracle 2975590d-6a5b-41e5-8a3b-e9325e71226a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2f, 118.7a and 603.6c/603.10a.
+(
+  id: "starfield_mystic",
+  name: "Starfield Mystic",
+  face_id: "starfield_mystic",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Enchantment))), amount: 1)),
+  ],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverPermanentLeavesBattlefield(controller: Controller, filter: (permanent_type: Some(Enchantment)), destination: OneOf([Graveyard])), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

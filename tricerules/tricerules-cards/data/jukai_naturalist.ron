@@ -1,0 +1,15 @@
+// Oracle c4d1a78f-0cca-4042-862c-8f322ee25d50; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2f, 118.7a and 702.15.
+(
+  id: "jukai_naturalist",
+  name: "Jukai Naturalist",
+  face_id: "jukai_naturalist",
+  mana_cost: "{G}{W}",
+  types: ["Enchantment", "Creature", "Human", "Monk"],
+  power: 2,
+  toughness: 2,
+  keywords: [Lifelink],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: SpellGenericReduction(casters: Controller, spell_filter: Some((card_type: Some(Enchantment))), amount: 1)),
+  ],
+)

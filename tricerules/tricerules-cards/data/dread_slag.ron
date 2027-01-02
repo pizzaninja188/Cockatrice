@@ -1,0 +1,15 @@
+// Oracle 4fd87eb8-624b-48f4-b6f0-ee2e09f91387; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c and 704.5f.
+(
+  id: "dread_slag",
+  name: "Dread Slag",
+  face_id: "dread_slag",
+  mana_cost: "{3}{B}{R}",
+  types: ["Creature", "Horror"],
+  power: 9,
+  toughness: 9,
+  keywords: [Trample],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: CountScaledSelfPt(count: CardsInHand(players: Relative(Controller)), power_per_match: -4, toughness_per_match: -4)),
+  ],
+)

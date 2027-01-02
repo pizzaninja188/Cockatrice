@@ -1,0 +1,14 @@
+// Oracle ac946047-4933-4b55-a4eb-85abde1839bb; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.2 and 603.6a: a creature entering causes no trigger.
+(
+  id: "tocatli_honor_guard",
+  name: "Tocatli Honor Guard",
+  face_id: "tocatli_honor_guard",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 3,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: EnteringDoesntCauseTriggers(entering: (permanent_type: Some(Creature)))),
+  ],
+)

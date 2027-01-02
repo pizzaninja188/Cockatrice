@@ -1,0 +1,12 @@
+// Oracle 60d640a4-032b-4279-ac75-8f200ca776fb; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.3b and 702.8 (casting as though it had flash).
+(
+  id: "vedalken_orrery",
+  name: "Vedalken Orrery",
+  face_id: "vedalken_orrery",
+  mana_cost: "{4}",
+  types: ["Artifact"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: ControllerMayCastSpellsAsThoughFlash()),
+  ],
+)

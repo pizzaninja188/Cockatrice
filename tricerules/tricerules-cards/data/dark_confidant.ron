@@ -1,0 +1,17 @@
+// Oracle 2068185c-1b50-47d0-aa3f-bf505d199428; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 503.1a (upkeep), 701.20a (reveal) and 202.3 (mana value; X is 0).
+(
+  id: "dark_confidant",
+  name: "Dark Confidant",
+  face_id: "dark_confidant",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: AtBeginningOfUpkeep(), program: Some((body: (steps: [
+      (id: "reveal_top", bind: ["revealed_card"], kind: Perform(RevealTopCardToHand)),
+      (id: "lose_revealed_value", input: "revealed_card", kind: Perform(LoseLife(amount: RevealedCardManaValue, who: Controller))),
+    ])))),
+  ],
+)

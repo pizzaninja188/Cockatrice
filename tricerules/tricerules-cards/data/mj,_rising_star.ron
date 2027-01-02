@@ -1,0 +1,16 @@
+// Oracle 06f647a7-ee53-42bd-8c73-53a0c6ede34a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.2 (life-gain trigger, once per event) and 122.1.
+(
+  id: "mj,_rising_star",
+  name: "MJ, Rising Star",
+  face_id: "mj_rising_star",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Performer"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 3,
+  keywords: [Vigilance],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverPlayerGainsLife(), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

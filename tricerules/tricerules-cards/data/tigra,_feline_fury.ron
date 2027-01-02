@@ -1,0 +1,16 @@
+// Oracle 39d993be-30ad-4756-a494-fd8808d474c9; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.2 (life-gain trigger) and 122.1.
+(
+  id: "tigra,_feline_fury",
+  name: "Tigra, Feline Fury",
+  face_id: "tigra_feline_fury",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Cat", "Human", "Hero"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flash, Trample],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([3]), trigger: WheneverPlayerGainsLife(), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

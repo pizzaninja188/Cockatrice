@@ -1,0 +1,14 @@
+// Oracle 5da7eea8-bb9e-47ce-a554-8a1ee058bd7a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2i and 603.2 (cast trigger).
+(
+  id: "beast_whisperer",
+  name: "Beast Whisperer",
+  face_id: "beast_whisperer",
+  mana_cost: "{2}{G}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Creature))), effect: [Draw(count: 1)]),
+  ],
+)

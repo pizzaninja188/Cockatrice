@@ -1,0 +1,14 @@
+// Oracle 5c946cc0-5d90-4970-acf8-b14eff177cbc; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.6a and 120.3a.
+(
+  id: "storm_caller",
+  name: "Storm Caller",
+  face_id: "storm_caller",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Ogre", "Shaman"],
+  power: 3,
+  toughness: 2,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WhenSelfEntersBattlefield, effect: [DamagePlayer(amount: 2, who: EachOpponent)]),
+  ],
+)
