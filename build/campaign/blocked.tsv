@@ -1,4 +1,2 @@
 oracle_id	name	missing_contract	closest_support	blocker	issue
-8164b1e8-3350-465e-8a17-75f57d326344	Exsanguinate	announced-X amount for the each-opponent drain, life gained equal to the life lost	EachOpponentLosesLifeYouGainEqual (blood_tithe.ron)	drain amount is a fixed u32	#575
-62411ced-843e-4b63-bdf6-dafb2ac27047	Fast // Furious	scaffold selection by Oracle ID when two records share the card name	card-author scaffold --names; oracle_id pin (red_herring.ron)	scaffold reports the name as ambiguous and clone is single-face only	#576
 42bb6537-fa54-43b7-84f2-dea41adc35fd	Dauthi Warlord	characteristic-defining power that counts creatures with a keyword	CountScaledPowerToughness over BattlefieldCreatures (snow_villiers.ron)	registry rejects a CDA that reads battlefield keywords (layer 6)	#577
