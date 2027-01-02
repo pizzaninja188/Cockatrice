@@ -1,0 +1,11 @@
+// Oracle 05eccdee-84f8-42d5-b79c-36d081656915; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace) and 120.1.
+(
+  id: "flame_jab",
+  name: "Flame Jab",
+  face_id: "flame_jab",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [DamageTarget(amount: 1, target: (kind: AnyTarget))],
+)

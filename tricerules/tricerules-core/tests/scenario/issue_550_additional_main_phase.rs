@@ -893,6 +893,34 @@ fn offers_alternative_cost(engine: &mut GameEngine, card_name: &str) -> bool {
 }
 
 #[test]
+fn issue_550_retrace_spells_are_offered_from_the_graveyard() {
+    // CR 702.81a: each of these spells can be cast from the graveyard with a land card discarded.
+    let mut game = engine(550_021);
+    inject_creature_on_battlefield(&mut game, 0, "grizzly_bears");
+    let spells = [
+        "flame_jab",
+        "monstrify",
+        "ravens_crime",
+        "syphon_life",
+        "savage_conception",
+        "decaying_time_loop",
+    ]
+    .map(|card| (card, inject_graveyard_card(&mut game, 0, card)));
+    inject_card_into_hand(&mut game, 0, "mountain");
+    give_mana(&mut game, 0, gift_for("{B}{B}{B}{R}{R}{G}{G}{G}{G}{G}"));
+    let offers = game.initial_response_batch().legal_by_player[&0]
+        .zone_cast_actions
+        .clone();
+    for (card, object) in spells {
+        assert!(
+            offers.iter().any(|action| action.object_id == object
+                && action.cast_method == CastMethod::Retrace as i32),
+            "{card} offers retrace"
+        );
+    }
+}
+
+#[test]
 fn issue_550_retrace_casts_from_the_graveyard_for_a_discarded_land_every_time() {
     // CR 702.81a: the land card is an additional cost beside the mana cost, and unlike flashback
     // the card goes back to the graveyard.

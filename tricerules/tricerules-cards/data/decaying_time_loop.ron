@@ -1,0 +1,22 @@
+// Oracle 13e94530-defb-4c9b-9ec7-bb7789ec2630; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace), 608.2c and 121.1.
+(
+  id: "decaying_time_loop",
+  name: "Decaying Time Loop",
+  face_id: "decaying_time_loop",
+  mana_cost: "{3}{R}",
+  types: ["Instant"],
+  retrace: true,
+  spell_program: Some((body: (
+    steps: [
+      (id: "discard", bind: ["discarded"],
+        kind: Perform(Discard(quantity: All))),
+      (id: "draw", input: Some("discarded"),
+        kind: Perform(Draw(count: Count(CardsMatchingResult(filter: (
+          source: PreviousEffect,
+          action: Discard,
+          players: Controller,
+        )))))),
+    ],
+  ))),
+)

@@ -1,0 +1,12 @@
+// Oracle c9367dd3-1a50-4eae-993e-c055dc6c4dc5; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace), 119.3 and 608.2b.
+(
+  id: "syphon_life",
+  name: "Syphon Life",
+  face_id: "syphon_life",
+  mana_cost: "{1}{B}{B}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [TargetPlayerLosesLife(amount: 2, target: (kind: AnyPlayer)), GainLife(amount: 2)],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player", effect_indices: [0])])),
+)

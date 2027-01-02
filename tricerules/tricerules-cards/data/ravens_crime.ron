@@ -1,0 +1,11 @@
+// Oracle a21c85f3-482b-47e5-9321-0ca21e110bd8; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace) and 701.9b.
+(
+  id: "ravens_crime",
+  name: "Raven's Crime",
+  face_id: "raven_s_crime",
+  mana_cost: "{B}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [ChooseHandCards(action: Discard, count: 1, target: (kind: AnyPlayer))],
+)

@@ -1,0 +1,60 @@
+// Spells with retrace cast from hand (queue q209-03); the graveyard cast is in issue_550.
+[
+  (
+    name: "flame jab deals 1 damage",
+    setup: [Hand(card: "flame_jab")],
+    play: [
+      Cast(card: "flame_jab", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), InZone("flame_jab", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "monstrify gives +4/+4 until end of turn",
+    setup: [Hand(card: "monstrify"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "monstrify", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 6, 6)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "raven's crime makes the target player discard their choice",
+    setup: [Hand(card: "ravens_crime"), Hand(card: "grizzly_bears", player: 1), Hand(card: "shock", player: 1)],
+    play: [
+      Cast(card: "ravens_crime", targets: [Player(1)]),
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard"), InZone("grizzly_bears", "Hand"), HandChange(1, -1)]),
+    ],
+  ),
+  (
+    name: "syphon life drains two",
+    setup: [Hand(card: "syphon_life")],
+    play: [
+      Cast(card: "syphon_life", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), Life(0, 22)]),
+    ],
+  ),
+  (
+    name: "savage conception creates a beast",
+    setup: [Hand(card: "savage_conception")],
+    play: [
+      Cast(card: "savage_conception"),
+      ResolveAll,
+      Expect([Tokens(0, "beast_g_3_3", 1), Tokens(1, "beast_g_3_3", 0)]),
+    ],
+  ),
+  (
+    name: "decaying time loop replaces the hand with as many cards",
+    setup: [Hand(card: "decaying_time_loop"), Hand(card: "grizzly_bears"), Hand(card: "shock")],
+    play: [
+      Cast(card: "decaying_time_loop"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("shock", "Graveyard"), LibraryLost(0, 9), HandChange(0, -1)]),
+    ],
+  ),
+]

@@ -1,0 +1,11 @@
+// Oracle 0f58f791-469a-4a22-996e-4906c0914858; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace) and 514.2.
+(
+  id: "monstrify",
+  name: "Monstrify",
+  face_id: "monstrify",
+  mana_cost: "{3}{G}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [PumpTarget(power: 4, toughness: 4, subject: Chosen((kind: Creature)))],
+)

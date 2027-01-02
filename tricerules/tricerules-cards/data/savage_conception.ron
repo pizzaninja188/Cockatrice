@@ -1,0 +1,11 @@
+// Oracle 494050f4-0a55-415d-9ae9-feb17e61c4e1; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.81a (retrace) and 111.
+(
+  id: "savage_conception",
+  name: "Savage Conception",
+  face_id: "savage_conception",
+  mana_cost: "{3}{G}{G}",
+  types: ["Sorcery"],
+  retrace: true,
+  spell_effect: [CreateTokens(token: "beast_g_3_3", count: 1)],
+)
