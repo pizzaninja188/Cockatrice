@@ -1,0 +1,19 @@
+// Oracle eaaa3e41-dbf6-43ae-b65e-e1502ba4fa0b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 303.4, 702.36 (fear) and 603.6c.
+(
+  id: "sleepers_guile",
+  name: "Sleeper's Guile",
+  face_id: "sleeper_s_guile",
+  mana_cost: "{2}{B}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(keywords: [Fear])),
+  ],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([3]),
+    trigger: WhenSelfDies,
+    effect: [ReturnTriggeredCard(from: [Graveyard], reference: AbilitySource, destination: Hand)],
+  )],
+)

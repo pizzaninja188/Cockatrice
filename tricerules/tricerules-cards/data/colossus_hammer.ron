@@ -1,0 +1,15 @@
+// Oracle 8ec03b88-8d3a-4a32-8b7c-7da59b0c03d0; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 301.5, 702.6 and 613.1f (losing flying).
+(
+  id: "colossus_hammer",
+  name: "Colossus Hammer",
+  face_id: "colossus_hammer",
+  mana_cost: "{1}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AttachedModifier(delta_power: 10, delta_toughness: 10, remove_keywords: [Flying])),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{8}")], effect: [Equip(target: (kind: Creature, controller: You))]),
+  ],
+)

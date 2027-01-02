@@ -1,0 +1,15 @@
+// Oracle f7ed3cd6-d138-4c12-93bb-91629492a5fa; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 301.5, 702.6 and 613.
+(
+  id: "experimental_armor",
+  name: "Experimental Armor",
+  face_id: "experimental_armor",
+  mana_cost: "{2}{R}",
+  types: ["Artifact", "Equipment"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AttachedModifier(delta_power: 1, delta_toughness: 1, keywords: [Flying, Haste])),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{2}")], effect: [Equip(target: (kind: Creature, controller: You))]),
+  ],
+)

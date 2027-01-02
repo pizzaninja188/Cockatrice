@@ -1,0 +1,16 @@
+// Oracle ea6b1e8e-b6e7-4fce-bfb7-7adf66b9f240; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 303.4 and 508.1c.
+(
+  id: "forced_worship",
+  name: "Forced Worship",
+  face_id: "forced_worship",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(restriction: (cant_attack: true))),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{2}{W}")], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

@@ -1,0 +1,16 @@
+// Oracle 7d892d61-5a69-4500-9fb2-7cf50728aedd; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 303.4 and 702.9.
+(
+  id: "shimmering_wings",
+  name: "Shimmering Wings",
+  face_id: "shimmering_wings",
+  mana_cost: "{U}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(keywords: [Flying])),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{U}")], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

@@ -1,0 +1,16 @@
+// Oracle f1a2a78c-2794-4bc9-9b06-49306378ef69; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 303.4, 702.7 and 613.4c.
+(
+  id: "shadow_lance",
+  name: "Shadow Lance",
+  face_id: "shadow_lance",
+  mana_cost: "{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(keywords: [FirstStrike])),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{1}{B}")], effect: [PumpTarget(power: 2, toughness: 2, subject: AttachedObject)]),
+  ],
+)
