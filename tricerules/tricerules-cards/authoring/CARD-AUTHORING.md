@@ -294,8 +294,9 @@ For a hand-authored card:
 2. Represent the exact faces, type line, supertypes, subtypes, colors, and printed numeric
    characteristics.
 3. Set the whole-card `id` to `slugify(name)` and give every face stable identity. When another
-   game record shares the name (Red Herring and its Mystery Booster 2 playtest card), also set
-   `oracle_id` to the implemented card's Scryfall Oracle id. Presentation sources, format
+   game record shares the name (Red Herring and its Mystery Booster 2 playtest card), the
+   definition also needs `oracle_id`, the implemented card's Scryfall Oracle id. Select that card
+   by Oracle ID and `scaffold` or `clone` writes the pin. Presentation sources, format
    legality and the client's exact-face lookup then select only that identity; a stale pin fails
    metadata collection, and review rejects a map for another identity. Leave it out otherwise.
 4. Express mechanics with typed costs, filters, targeting, conditions, abilities, and ordered
@@ -4071,17 +4072,20 @@ selections. Display text never determines legality.
 ### Scaffold source-backed authoring
 
 When a scaffold helps with clerical fields, select one exact whole-card name or a file of exact
-names from the same SHA-verified Oracle input:
+names from the same SHA-verified Oracle input. An Oracle ID works in place of a name, and is the
+only way to select a card that shares its name or card ID with another:
 
 ```powershell
 ./scripts/card-author.ps1 scaffold --name "Black Lotus" --input oracle-cards.jsonl.gz
+./scripts/card-author.ps1 scaffold --name 62411ced-843e-4b63-bdf6-dafb2ac27047 # Fast // Furious
 ./scripts/card-author.ps1 scaffold --names selected-cards.txt --input oracle-cards.jsonl.gz --out build/scaffolds
 ```
 
 Without `--out`, the command prints a JSON bundle. With `--out`, it writes a manifest and
 deterministic `*.ron.scaffold` files. It refuses output under `data/` and refuses to overwrite
 existing files. Reprints collapse by Oracle ID; unknown, ambiguous, colliding, unsupported-layout,
-and already-implemented selections are reported separately. Use `--inspect-existing` to report an
+and already-implemented selections are reported separately. A draft carries the `oracle_id` pin only
+when another game record shares the card's name or card ID. Use `--inspect-existing` to report an
 implemented match without emitting a replacement.
 
 Scaffolds carry source identity, faces, printed characteristics, normalized numbered Oracle
@@ -4215,7 +4219,8 @@ readable JSON with paths, structural features and source text when loaded. Score
 ./scripts/card-author.ps1 clone --from divination --name "Exact New Card Name" --out build/new-card-draft
 ```
 
-Clone updates identity and printed characteristics from the SHA-verified local source, preserves
+`--name` takes an Oracle ID here too, as do the lines of the `prepare` names file. Clone updates
+identity, including the `oracle_id` pin where one is needed, and printed characteristics from the SHA-verified local source, preserves
 the analogue's typed mechanics, and emits `.draft.ron`, `source.json` and `differences.json`. The
 report includes source-field differences and the copied-file hash. No semantic expectations or approval are copied. Both unresolved sentinels prevent
 normal validation until the author finishes mechanics and presentation. Review self-references,

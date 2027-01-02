@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -7,11 +7,15 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{
-    canonical_face_id, normalize_name, parse_type_line, source_faces, source_layout, str_field,
-    SourceFace, SourceLayout,
+    canonical_face_id, is_oracle_id, normalize_name, parse_type_line, source_faces, source_layout,
+    str_field, SourceFace, SourceLayout,
 };
-use crate::{external_oracle_lines, portable_file_stem, slugify, Layout, OracleNameIndex};
+use crate::{
+    external_oracle_lines, portable_file_stem, slugify, Layout, OracleId, OracleNameIndex,
+};
 
+/// Each selector is an exact card or face name, or an Oracle ID. Only an Oracle ID can select a
+/// card that shares its name or card ID with another.
 #[derive(Debug, Clone, Copy)]
 pub enum Selection<'a> {
     Single(&'a str),
@@ -37,10 +41,10 @@ impl Selection<'_> {
             .into_iter()
             .collect::<Vec<_>>();
         if requested.is_empty() {
-            return Err("scaffold selection contains no nonblank exact names".into());
+            return Err("scaffold selection contains no exact name or Oracle ID".into());
         }
         if self.is_single() && requested.len() != 1 {
-            return Err("--name accepts exactly one nonblank name".into());
+            return Err("--name accepts exactly one name or Oracle ID".into());
         }
         Ok(requested)
     }
@@ -48,8 +52,25 @@ impl Selection<'_> {
 
 #[derive(Debug, Default)]
 pub struct ExistingCards {
-    pub ids: HashSet<String>,
+    /// By card ID.
+    pub cards: HashMap<String, ExistingCard>,
+    /// Normalized card and face names.
     pub names: HashSet<String>,
+}
+
+#[derive(Debug)]
+pub struct ExistingCard {
+    pub name: String,
+    pub oracle_id: Option<OracleId>,
+}
+
+impl ExistingCard {
+    fn is(&self, name: &str, oracle_id: &str) -> bool {
+        self.oracle_id.as_ref().map_or_else(
+            || normalize_name(&self.name) == normalize_name(name),
+            |pin| pin.as_str() == oracle_id,
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -378,7 +399,8 @@ fn push_face_fields(
     ));
 }
 
-fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
+/// `pinned` writes the Oracle ID as a field, for a card that shares its name or card ID.
+fn render(card: &Value, provenance: &str, pinned: bool) -> Result<ScaffoldFile, String> {
     let SourceLayout { layout, treatment } = validate_layout(card)?;
     let faces = source_faces(card);
     for face in &faces {
@@ -414,6 +436,9 @@ fn render(card: &Value, provenance: &str) -> Result<ScaffoldFile, String> {
     let mut output = format!(
         "// INCOMPLETE AUTHORING SCAFFOLD; not registry-loadable until every TODO and sentinel is resolved.\n// Source: {provenance}\n// Oracle ID: {oracle_id:?}\n// Scryfall ID: {scryfall_id:?}\n// Scryfall: {scryfall_uri:?}\n// Rulings: {rulings_uri:?}\n(\n  id: {id:?},\n  name: {name:?},\n"
     );
+    if pinned {
+        output.push_str(&format!("  oracle_id: {oracle_id:?},\n"));
+    }
     if let Some(treatment) = treatment {
         output.push_str(&format!(
             "  // {treatment:?} frame: author its chapters, levels, conditions or alternative characteristics as typed face fields.\n"
@@ -461,14 +486,28 @@ pub fn build(
         ambiguous: Vec::new(),
     };
     let mut files = Vec::new();
-    let mut emitted_oracle_ids = HashSet::new();
+    // Card ID to the Oracle ID it was scaffolded for.
+    let mut emitted = HashMap::new();
 
     for requested_name in &requested {
-        let matches = index.candidates(requested_name).collect::<Vec<_>>();
+        let by_oracle_id = is_oracle_id(requested_name);
+        let matches = if by_oracle_id {
+            cards
+                .get_key_value(requested_name)
+                .map(|(id, _)| id.as_str())
+                .into_iter()
+                .collect()
+        } else {
+            index.candidates(requested_name).collect::<Vec<_>>()
+        };
         if matches.is_empty() {
             manifest.rejected.push(RejectedEntry {
                 requested_name: requested_name.clone(),
-                reason: "unknown exact name".into(),
+                reason: if by_oracle_id {
+                    "unknown Oracle ID".into()
+                } else {
+                    "unknown exact name".into()
+                },
             });
             continue;
         }
@@ -484,9 +523,20 @@ pub fn build(
         let name = str_field(card, "name").to_string();
         let id = slugify(&name);
         let aliases = face_aliases(card);
+        // Cards that can only replace this one, never join it in the registry. Choosing an Oracle
+        // ID settles that; it cannot settle a name shared with any other card.
+        let rivals = index
+            .candidates(&name)
+            .chain(slug_index[&id].iter().map(String::as_str))
+            .filter(|rival| *rival != oracle_id)
+            .collect::<BTreeSet<_>>();
         if let Some(colliding_name) = std::iter::once(name.as_str())
             .chain(aliases.iter().copied())
-            .find(|name| index.candidates(name).any(|id| id != oracle_id))
+            .find(|name| {
+                index
+                    .candidates(name)
+                    .any(|other| other != oracle_id && !rivals.contains(other))
+            })
         {
             manifest.rejected.push(RejectedEntry {
                 requested_name: requested_name.clone(),
@@ -496,14 +546,29 @@ pub fn build(
             });
             continue;
         }
-        if slug_index.get(&id).is_some_and(|ids| ids.len() > 1) {
+        if !by_oracle_id && !rivals.is_empty() {
             manifest.rejected.push(RejectedEntry {
                 requested_name: requested_name.clone(),
-                reason: format!("card id {id:?} collides with another Oracle identity"),
+                reason: format!(
+                    "card id {id:?} collides with another Oracle identity; select {oracle_id} or {}",
+                    rivals.into_iter().collect::<Vec<_>>().join(", ")
+                ),
             });
             continue;
         }
-        if existing.ids.contains(&id)
+        let implemented = existing.cards.get(&id);
+        if let Some(other) = implemented.filter(|card| !card.is(&name, oracle_id)) {
+            manifest.rejected.push(RejectedEntry {
+                requested_name: requested_name.clone(),
+                reason: format!(
+                    "card id {id:?} is implemented as another Oracle identity: {:?} {}",
+                    other.name,
+                    other.oracle_id.as_ref().map_or("", |pin| pin.as_str())
+                ),
+            });
+            continue;
+        }
+        if implemented.is_some()
             || std::iter::once(name.as_str())
                 .chain(aliases)
                 .any(|name| existing.names.contains(&normalize_name(name)))
@@ -516,11 +581,20 @@ pub fn build(
             });
             continue;
         }
-        if !emitted_oracle_ids.insert(oracle_id) {
-            continue;
+        match emitted.get(&id) {
+            Some(emitted) if *emitted == oracle_id => continue,
+            Some(emitted) => {
+                manifest.rejected.push(RejectedEntry {
+                    requested_name: requested_name.clone(),
+                    reason: format!("card id {id:?} is already scaffolded for {emitted}"),
+                });
+                continue;
+            }
+            None => {}
         }
-        match render(card, provenance) {
+        match render(card, provenance, !rivals.is_empty()) {
             Ok(file) => {
+                emitted.insert(id, oracle_id);
                 manifest.scaffolded.push(ScaffoldedEntry {
                     name,
                     oracle_id: oracle_id.to_string(),
@@ -685,6 +759,17 @@ mod tests {
         card
     }
 
+    fn existing(id: &str, name: &str, oracle_id: Option<&str>) -> ExistingCards {
+        let card = ExistingCard {
+            name: name.into(),
+            oracle_id: oracle_id.map(|id| OracleId::new(id).unwrap()),
+        };
+        ExistingCards {
+            cards: HashMap::from([(id.into(), card)]),
+            names: HashSet::from([normalize_name(name)]),
+        }
+    }
+
     #[test]
     fn normal_scaffold_keeps_source_identity_and_leaves_mechanics_unresolved() {
         let source = card(
@@ -745,7 +830,7 @@ mod tests {
             {"name": "Error", "mana_cost": "{1}{R}", "type_line": "Sorcery"}
         ]);
         for source in [creature, walker, battle, saga, split] {
-            let draft = render(&source, "fixture").unwrap().contents;
+            let draft = render(&source, "fixture", false).unwrap().contents;
             let resolved = draft
                 .lines()
                 .filter(|line| !line.contains("_unresolved: true"))
@@ -759,7 +844,7 @@ mod tests {
         let mut variable = base("Trial Star", "normal", "Creature — Beast");
         variable["power"] = json!("*");
         variable["toughness"] = json!("1+*");
-        let draft = render(&variable, "fixture").unwrap().contents;
+        let draft = render(&variable, "fixture", false).unwrap().contents;
         assert!(draft.contains("// Source power: \"*\""), "{draft}");
         assert!(!draft.contains("\n  power:") && !draft.contains("\n  toughness:"));
     }
@@ -922,10 +1007,7 @@ mod tests {
             "Alpha",
             vec![face("Alpha", "Creature — Wizard", "Ward {2}")],
         );
-        let existing = ExistingCards {
-            ids: HashSet::from(["alpha".into()]),
-            names: HashSet::new(),
-        };
+        let existing = existing("alpha", "Alpha", None);
         assert!(build(
             vec![source.clone()],
             Selection::Single("Alpha"),
@@ -1051,10 +1133,7 @@ mod tests {
                 "Level up {1}",
             )],
         );
-        let existing = ExistingCards {
-            ids: HashSet::from(["alpha".into()]),
-            names: HashSet::new(),
-        };
+        let existing = existing("alpha", "Alpha", None);
         let output = build(
             vec![leveler, shared_b, alpha, shared_a],
             Selection::Batch("Missing\nShared\nAlpha\nUnsupported Leveler\n"),
@@ -1084,14 +1163,14 @@ mod tests {
             "Pharika's Chosen",
             vec![face("Pharika's Chosen", "Creature — Snake", "Deathtouch")],
         );
-        let two = card(
+        let mut two = card(
             "normal",
             "oracle-two",
             "Pharikas Chosen",
             vec![face("Pharikas Chosen", "Creature — Snake", "Ward {3}")],
         );
         let output = build(
-            vec![one, two],
+            vec![one.clone(), two.clone()],
             Selection::Batch("Pharika's Chosen\nPharikas Chosen\n"),
             &ExistingCards::default(),
             "fixture",
@@ -1102,6 +1181,141 @@ mod tests {
         assert!(output
             .manifest_json
             .contains("collides with another Oracle identity"));
+        // Selecting one by Oracle ID settles the collision, and the draft records the choice.
+        let id = "9f0c1f5e-5c8a-4a38-8d5e-3a8d0f6a7b11";
+        two["oracle_id"] = json!(id);
+        let selected = build(
+            vec![one, two],
+            Selection::Single(id),
+            &ExistingCards::default(),
+            "fixture",
+            false,
+        )
+        .unwrap();
+        assert!(selected.files[0]
+            .contents
+            .contains(&format!("oracle_id: {id:?},")));
+    }
+
+    const LEGAL: &str = "62411ced-843e-4b63-bdf6-dafb2ac27047";
+    const PLAYTEST: &str = "298a6369-1c1f-4d75-aa97-69c56323c122";
+
+    fn split(oracle_id: &str, first: &str, second: &str, second_type: &str) -> Value {
+        let mut faces = vec![face(first, "Instant", ""), face(second, second_type, "")];
+        for value in &mut faces {
+            let fields = value.as_object_mut().unwrap();
+            fields.remove("power");
+            fields.remove("toughness");
+        }
+        card("split", oracle_id, &format!("{first} // {second}"), faces)
+    }
+
+    fn manifest(result: Result<ScaffoldOutput, String>) -> Value {
+        let json = result.map_or_else(|rejected| rejected, |output| output.manifest_json);
+        serde_json::from_str(&json).unwrap()
+    }
+
+    /// Fast // Furious: the legal card and a playtest card share every name, so only an Oracle ID
+    /// tells them apart, and the draft has to pin the one it was filled from.
+    #[test]
+    fn an_oracle_id_selects_and_pins_one_of_two_same_name_records() {
+        let records = || {
+            vec![
+                split(PLAYTEST, "Fast", "Furious", "Instant"),
+                split(LEGAL, "Fast", "Furious", "Sorcery"),
+            ]
+        };
+        let none = ExistingCards::default();
+        let by_name = build(
+            records(),
+            Selection::Single("Fast // Furious"),
+            &none,
+            "fixture",
+            false,
+        );
+        assert_eq!(
+            manifest(by_name)["ambiguous"][0]["oracle_ids"],
+            json!([PLAYTEST, LEGAL])
+        );
+        for (index, oracle_id) in [PLAYTEST, LEGAL].into_iter().enumerate() {
+            let selected = Selection::Single(oracle_id);
+            let output = build(records(), selected, &none, "fixture", false).unwrap();
+            let resolved = output.files[0]
+                .contents
+                .lines()
+                .filter(|line| !line.contains("_unresolved: true"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let registry = crate::registry::from_authoring_draft(&resolved).unwrap();
+            let definition = registry.get("fast_furious").unwrap();
+            assert_eq!(definition.oracle_id.as_ref().unwrap().as_str(), oracle_id);
+            assert_eq!(
+                crate::authoring::identity::compare(definition, &records()[index]),
+                []
+            );
+        }
+        // One card ID can hold only one of them.
+        let both = format!("{PLAYTEST}\n{LEGAL}\n");
+        let both = manifest(build(
+            records(),
+            Selection::Batch(&both),
+            &none,
+            "fixture",
+            false,
+        ));
+        assert_eq!(both["scaffolded"].as_array().unwrap().len(), 1, "{both}");
+        assert_eq!(both["rejected"].as_array().unwrap().len(), 1, "{both}");
+        // Nor may the other one be reported as implemented once one is.
+        let shipped = existing("fast_furious", "Fast // Furious", Some(LEGAL));
+        let report = |selected| {
+            let selected = Selection::Single(selected);
+            manifest(build(records(), selected, &shipped, "fixture", false))
+        };
+        assert_eq!(report(LEGAL)["already_implemented"][0]["oracle_id"], LEGAL);
+        let other = report(PLAYTEST);
+        assert_eq!(other["already_implemented"], json!([]));
+        let reason = other["rejected"][0]["reason"].as_str().unwrap();
+        assert!(reason.contains(LEGAL), "{reason}");
+    }
+
+    #[test]
+    fn an_oracle_id_needs_no_pin_without_a_collision_and_must_name_a_game_card() {
+        let alone = || split(LEGAL, "Fast", "Furious", "Sorcery");
+        let none = ExistingCards::default();
+        let selected = Selection::Single(LEGAL);
+        let output = build(vec![alone()], selected, &none, "fixture", false).unwrap();
+        assert!(!output.files[0].contents.contains("\n  oracle_id:"));
+        let mut token = alone();
+        token["layout"] = json!("token");
+        let unknown = manifest(build(vec![token], selected, &none, "fixture", false));
+        assert_eq!(unknown["rejected"][0]["reason"], "unknown Oracle ID");
+    }
+
+    /// An Oracle ID settles which card takes a shared name or card ID. It does not let a face take
+    /// the name of a different card.
+    #[test]
+    fn an_oracle_id_does_not_excuse_a_face_named_after_another_card() {
+        let owner = card(
+            "normal",
+            LEGAL,
+            "Bind",
+            vec![face("Bind", "Instant", "Draw a card.")],
+        );
+        let records = vec![owner, split(PLAYTEST, "Bind", "Liberate", "Instant")];
+        let result = manifest(build(
+            records,
+            Selection::Single(PLAYTEST),
+            &ExistingCards::default(),
+            "fixture",
+            false,
+        ));
+        assert!(
+            result["rejected"][0]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("\"Bind\" collides"),
+            "{result}"
+        );
     }
 
     #[test]
