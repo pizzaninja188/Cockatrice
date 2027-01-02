@@ -1,2 +1,1 @@
 oracle_id	name	missing_contract	closest_support	blocker	issue
-42bb6537-fa54-43b7-84f2-dea41adc35fd	Dauthi Warlord	characteristic-defining power that counts creatures with a keyword	CountScaledPowerToughness over BattlefieldCreatures (snow_villiers.ron)	registry rejects a CDA that reads battlefield keywords (layer 6)	#577
