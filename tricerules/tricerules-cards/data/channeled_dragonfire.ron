@@ -1,0 +1,12 @@
+// Oracle 91179937-6f55-4d1b-8f06-2efe1c8fea7a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.180 (harmonize).
+(
+  id: "channeled_dragonfire",
+  name: "Channeled Dragonfire",
+  face_id: "channeled_dragonfire",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  harmonize_cost: Some("{5}{R}{R}"),
+  spell_effect: [DamageTarget(amount: 2, target: (kind: AnyTarget))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [0])])),
+)

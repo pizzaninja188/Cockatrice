@@ -1,0 +1,16 @@
+// Oracle 20393369-fdee-45ea-8584-451f38b1c002; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2b/h (additional cost) and 701.6a.
+(
+  id: "disappearing_act",
+  name: "Disappearing Act",
+  face_id: "disappearing_act",
+  mana_cost: "{1}{U}{U}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [ReturnPermanent(option_id: "return_permanent", presentation: OracleLines([1]), filter: (kind: AnyPermanent, controller: You))],
+  )],
+  spell_effect: [CounterTargetSpell(spell_filter: ())],
+)

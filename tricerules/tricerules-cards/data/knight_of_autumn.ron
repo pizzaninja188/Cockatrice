@@ -1,0 +1,14 @@
+// Oracle c4212ba4-8c43-40ca-aa36-b3b535659fa8; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.3c (modes chosen as the trigger goes on the stack).
+(
+  id: "knight_of_autumn",
+  name: "Knight of Autumn",
+  face_id: "knight_of_autumn",
+  mana_cost: "{1}{G}{W}",
+  types: ["Creature", "Dryad", "Knight"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WhenSelfEntersBattlefield, modal: Some((min_modes: 1, max_modes: 1, modes: [(mode_id: "mode_01", presentation: OracleLines([2]), effects: [PutCounters(counter: PlusOnePlusOne, count: 2, subject: Source)]), (mode_id: "mode_02", presentation: OracleLines([3]), effects: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Enchantment])))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target artifact or enchantment", effect_indices: [0])]))), (mode_id: "mode_03", presentation: OracleLines([4]), effects: [GainLife(amount: 4)])]))),
+  ],
+)

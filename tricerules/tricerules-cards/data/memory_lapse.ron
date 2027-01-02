@@ -1,0 +1,10 @@
+// Oracle bbfb3e4a-b389-4391-8141-13b68c0ef2e0; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 701.6a and 614.1a (top of library instead of graveyard).
+(
+  id: "memory_lapse",
+  name: "Memory Lapse",
+  face_id: "memory_lapse",
+  mana_cost: "{1}{U}",
+  types: ["Instant"],
+  spell_effect: [CounterTargetSpell(destination: OwnersLibraryTop)],
+)

@@ -1,0 +1,13 @@
+// Oracle 5c19db44-0eae-4d22-9bf4-7e6cdc6b9d8f; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 700.2 and 107.3.
+(
+  id: "energy_bolt",
+  name: "Energy Bolt",
+  face_id: "energy_bolt",
+  mana_cost: "{X}{R}{W}",
+  types: ["Sorcery"],
+  modal_spell: (min_modes: 1, max_modes: 1, modes: [
+    (mode_id: "mode_01", presentation: OracleLines([2]), effects: [DamageTarget(amount: "X", target: (any_of: Some([(kind: AnyPlayer), (kind: AnyPermanent, permanent_types: [Planeswalker])])))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player or planeswalker", effect_indices: [0])]))),
+    (mode_id: "mode_02", presentation: OracleLines([3]), effects: [TargetPlayerGainsLife(amount: "X", target: (kind: AnyPlayer))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player", effect_indices: [0])]))),
+  ]),
+)

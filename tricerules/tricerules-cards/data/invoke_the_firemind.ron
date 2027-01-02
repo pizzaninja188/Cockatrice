@@ -1,0 +1,13 @@
+// Oracle 2037659f-2efe-4321-afaf-961bbec35e9e; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 700.2, 107.3 and 601.2b-c (mode, X, then targets).
+(
+  id: "invoke_the_firemind",
+  name: "Invoke the Firemind",
+  face_id: "invoke_the_firemind",
+  mana_cost: "{X}{U}{U}{R}",
+  types: ["Sorcery"],
+  modal_spell: (min_modes: 1, max_modes: 1, modes: [
+    (mode_id: "mode_01", presentation: OracleLines([2]), effects: [Draw(count: "X")]),
+    (mode_id: "mode_02", presentation: OracleLines([3]), effects: [DamageTarget(amount: "X", target: (kind: AnyTarget))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [0])]))),
+  ]),
+)

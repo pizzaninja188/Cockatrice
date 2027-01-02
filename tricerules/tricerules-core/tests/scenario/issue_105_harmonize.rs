@@ -494,3 +494,42 @@ fn harmonize_command_replays_with_method_and_selected_permanent() {
 
     assert_eq!(replay(), replay());
 }
+
+#[test]
+fn wild_ride_and_channeled_dragonfire_harmonize_from_the_graveyard_and_are_exiled() {
+    // (card, harmonize cost less the tapped Bear's power of 2)
+    let cases = [("wild_ride", 2, 1), ("channeled_dragonfire", 3, 2)];
+    for (seed, (card, generic, red)) in cases.into_iter().enumerate() {
+        let mut engine = engine_at_main1(105_020 + seed as u64, None);
+        let spell = inject_graveyard_card(&mut engine, 0, card);
+        let bear = inject_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+        give_mana(
+            &mut engine,
+            0,
+            ManaGift {
+                r: red,
+                c: generic,
+                ..Default::default()
+            },
+        );
+        let mut command = harmonize_cast(&engine, spell, Some((bear, 0)));
+        let Some(Cmd::CastSpell(cast)) = command.cmd.as_mut() else {
+            panic!("cast command")
+        };
+        cast.targets = if card == "wild_ride" {
+            target_object(bear)
+        } else {
+            target_player(1)
+        };
+        engine.apply_scenario_command(0, &command).expect(card);
+        assert!(engine.state.objects[&bear].tapped);
+        resolve_entire_stack_two_player(&mut engine);
+        assert_eq!(engine.state.objects[&spell].zone, Zone::Exile);
+        if card == "wild_ride" {
+            assert_eq!(engine.effective_power(bear), Some(5));
+            assert_eq!(engine.effective_toughness(bear), Some(2));
+        } else {
+            assert_eq!(engine.state.players[1].life, 18);
+        }
+    }
+}

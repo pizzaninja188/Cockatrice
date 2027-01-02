@@ -483,12 +483,14 @@ impl Run {
                 let mut command = if cast.modes.is_empty() {
                     cast_spell_x(slot, self.targets(&cast.targets), cast.x)
                 } else {
-                    assert!(
-                        cast.targets.is_empty() && cast.x == 0,
-                        "modes carry the targets"
-                    );
+                    assert!(cast.targets.is_empty(), "modes carry the targets");
                     let modes = cast.modes.iter();
-                    cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect())
+                    let mut modal =
+                        cast_modal_spell(slot, modes.map(|(i, t)| (*i, self.targets(t))).collect());
+                    if let Some(Cmd::CastSpell(spell)) = &mut modal.cmd {
+                        spell.x_value = cast.x;
+                    }
+                    modal
                 };
                 if let Some(Cmd::CastSpell(spell)) = &mut command.cmd {
                     spell.face_index = cast.face as u32;

@@ -1,0 +1,17 @@
+// Oracle 784108b9-dc85-4344-8c71-d527c4f850c0; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 601.2b/h (additional cost) and 406.
+(
+  id: "necrotic_fumes",
+  name: "Necrotic Fumes",
+  face_id: "necrotic_fumes",
+  mana_cost: "{1}{B}{B}",
+  types: ["Sorcery", "Lesson"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [ExilePermanent(option_id: "exile_creature", presentation: OracleLines([1]), filter: (kind: Creature, controller: You))],
+  )],
+  spell_effect: [Exile(subject: Chosen((kind: AnyPermanent, permanent_types: [Creature, Planeswalker])))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature or planeswalker", effect_indices: [0])])),
+)

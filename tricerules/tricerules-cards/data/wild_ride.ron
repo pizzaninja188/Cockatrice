@@ -1,0 +1,12 @@
+// Oracle 61978202-538b-4f92-acfc-e95f4a6ce466; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.180 (harmonize), 613.4c and 702.10.
+(
+  id: "wild_ride",
+  name: "Wild Ride",
+  face_id: "wild_ride",
+  mana_cost: "{R}",
+  types: ["Sorcery"],
+  harmonize_cost: Some("{4}{R}"),
+  spell_effect: [PumpTarget(power: 3, toughness: 0, subject: Chosen((kind: Creature))), GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Haste])],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0, 1])])),
+)

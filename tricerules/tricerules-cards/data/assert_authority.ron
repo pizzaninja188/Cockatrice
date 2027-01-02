@@ -1,0 +1,11 @@
+// Oracle 085bc7be-bd44-40af-8e8f-a1a8006fe22c; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.41 (affinity), 601.2f and 701.6a with CR 614.1a exile.
+(
+  id: "assert_authority",
+  name: "Assert Authority",
+  face_id: "assert_authority",
+  mana_cost: "{5}{U}{U}",
+  types: ["Instant"],
+  cost_modifiers: [BattlefieldCountGenericReduction(amount_per_match: 1, filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Artifact])))],
+  spell_effect: [CounterTargetSpell(destination: Exile)],
+)

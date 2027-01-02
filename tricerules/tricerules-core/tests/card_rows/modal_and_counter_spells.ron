@@ -1,0 +1,209 @@
+// Modal, counter and removal spells (queue q213-02).
+[
+  (
+    name: "invoke the firemind draws X cards",
+    setup: [Hand(card: "invoke_the_firemind")],
+    play: [
+      Cast(card: "invoke_the_firemind", x: 3, mana: "{U}{U}{R}{3}", modes: [(0, [])]),
+      ResolveAll,
+      Expect([LibraryLost(0, 3), InZone("invoke_the_firemind", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "invoke the firemind deals X damage to any target",
+    setup: [Hand(card: "invoke_the_firemind")],
+    play: [
+      Cast(card: "invoke_the_firemind", x: 4, mana: "{U}{U}{R}{4}", modes: [(1, [Player(1)])]),
+      ResolveAll,
+      Expect([Life(1, 16), Life(0, 20), LibraryLost(0, 0)]),
+    ],
+  ),
+  (
+    name: "energy bolt deals X damage to a player but cannot target a creature",
+    setup: [Hand(card: "energy_bolt"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Cast(card: "energy_bolt", x: 3, mana: "{R}{W}{3}", modes: [(0, [Object("grizzly_bears")])])),
+      Cast(card: "energy_bolt", x: 3, mana: "{R}{W}{3}", modes: [(0, [Player(1)])]),
+      ResolveAll,
+      Expect([Life(1, 17), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "energy bolt gives a player X life",
+    setup: [Hand(card: "energy_bolt")],
+    play: [
+      Cast(card: "energy_bolt", x: 5, mana: "{R}{W}{5}", modes: [(1, [Player(0)])]),
+      ResolveAll,
+      Expect([Life(0, 25), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "jund charm exiles a player's graveyard",
+    setup: [Hand(card: "jund_charm"), Graveyard(card: "shock")],
+    play: [
+      Cast(card: "jund_charm", modes: [(0, [Player(0)])]),
+      ResolveAll,
+      Expect([InZone("shock", "Exile")]),
+    ],
+  ),
+  (
+    name: "jund charm deals 2 damage to each creature",
+    setup: [Hand(card: "jund_charm"), Battlefield(card: "grizzly_bears"), Battlefield(card: "craw_wurm", player: 1)],
+    play: [
+      Cast(card: "jund_charm", modes: [(1, [])]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("craw_wurm", "Battlefield"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "jund charm puts two counters on a creature",
+    setup: [Hand(card: "jund_charm"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "jund_charm", modes: [(2, [Object("grizzly_bears")])]),
+      ResolveAll,
+      Expect([Counters("grizzly_bears", PlusOnePlusOne, 2), PowerToughness("grizzly_bears", 4, 4)]),
+    ],
+  ),
+  (
+    name: "decisive denial makes creatures fight",
+    setup: [Hand(card: "decisive_denial"), Battlefield(card: "craw_wurm"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Cast(card: "decisive_denial", modes: [(0, [Object("grizzly_bears"), Group(1, Object("craw_wurm"))])])),
+      Cast(card: "decisive_denial", modes: [(0, [Object("craw_wurm"), Group(1, Object("grizzly_bears"))])]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("craw_wurm", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "decisive denial counters a noncreature spell unless its controller pays",
+    setup: [Hand(card: "decisive_denial"), Hand(card: "shock")],
+    play: [
+      Cast(card: "shock", targets: [Player(1)]),
+      Cast(card: "decisive_denial", modes: [(1, [Object("shock")])]),
+      Pass,
+      Decline,
+      ResolveAll,
+      Expect([InZone("shock", "Graveyard"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "assert authority costs less per artifact and exiles the countered spell",
+    setup: [Hand(card: "assert_authority"), Hand(card: "shock"), Battlefield(card: "ornithopter"), Battlefield(card: "sol_ring")],
+    play: [
+      Cast(card: "shock", targets: [Player(1)]),
+      Cast(card: "assert_authority", mana: "{U}{U}{3}", targets: [Object("shock")]),
+      ResolveAll,
+      Expect([InZone("shock", "Exile"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "memory lapse puts the countered spell on top of its owner's library",
+    setup: [Hand(card: "memory_lapse"), Hand(card: "shock")],
+    play: [
+      Cast(card: "shock", targets: [Player(1)]),
+      Cast(card: "memory_lapse", targets: [Object("shock")]),
+      ResolveAll,
+      Expect([InZone("shock", "Library"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "necrotic fumes exiles your creature as a cost and the target",
+    setup: [Hand(card: "necrotic_fumes"), Battlefield(card: "grizzly_bears"), Battlefield(card: "craw_wurm", player: 1)],
+    play: [
+      Cast(card: "necrotic_fumes", targets: [Object("craw_wurm")], costs: [(0, 0, ["grizzly_bears"])]),
+      Expect([InZone("grizzly_bears", "Exile")]),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Exile")]),
+    ],
+  ),
+  (
+    name: "disappearing act returns your permanent as a cost and counters",
+    setup: [Hand(card: "disappearing_act"), Battlefield(card: "sol_ring"), Hand(card: "shock")],
+    play: [
+      Cast(card: "shock", targets: [Player(1)]),
+      Cast(card: "disappearing_act", targets: [Object("shock")], costs: [(0, 0, ["sol_ring"])]),
+      Expect([InZone("sol_ring", "Hand")]),
+      ResolveAll,
+      Expect([InZone("shock", "Graveyard"), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "touch of the void exiles the creature it kills",
+    setup: [Hand(card: "touch_of_the_void"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "touch_of_the_void", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Exile")]),
+    ],
+  ),
+  (
+    name: "touch of the void deals 3 damage to a player",
+    setup: [Hand(card: "touch_of_the_void")],
+    play: [
+      Cast(card: "touch_of_the_void", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "clear shot pumps then deals damage equal to power",
+    setup: [Hand(card: "clear_shot"), Battlefield(card: "grizzly_bears"), Battlefield(card: "craw_wurm", player: 1), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Rejected(Cast(card: "clear_shot", targets: [Object("grizzly_bears")])),
+      Cast(card: "clear_shot", targets: [Object("grizzly_bears"), Group(1, Object("hill_giant"))]),
+      ResolveAll,
+      Expect([InZone("hill_giant", "Graveyard"), InZone("grizzly_bears", "Battlefield"), PowerToughness("grizzly_bears", 3, 3)]),
+    ],
+  ),
+  (
+    name: "wild ride pumps and grants haste",
+    setup: [Hand(card: "wild_ride"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "wild_ride", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 5, 2), Has("grizzly_bears", Haste), InZone("wild_ride", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "channeled dragonfire deals 2 damage",
+    setup: [Hand(card: "channeled_dragonfire")],
+    play: [
+      Cast(card: "channeled_dragonfire", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), InZone("channeled_dragonfire", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "knight of autumn takes two counters",
+    setup: [Hand(card: "knight_of_autumn")],
+    play: [
+      Cast(card: "knight_of_autumn"),
+      Pass,
+      TriggerModes([(0, [])]),
+      ResolveAll,
+      Expect([Counters("knight_of_autumn", PlusOnePlusOne, 2), PowerToughness("knight_of_autumn", 4, 3)]),
+    ],
+  ),
+  (
+    name: "knight of autumn destroys an artifact",
+    setup: [Hand(card: "knight_of_autumn"), Battlefield(card: "sol_ring", player: 1)],
+    play: [
+      Cast(card: "knight_of_autumn"),
+      Pass,
+      TriggerModes([(1, [Object("sol_ring")])]),
+      ResolveAll,
+      Expect([InZone("sol_ring", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "knight of autumn gains 4 life",
+    setup: [Hand(card: "knight_of_autumn")],
+    play: [
+      Cast(card: "knight_of_autumn"),
+      Pass,
+      TriggerModes([(2, [])]),
+      ResolveAll,
+      Expect([Life(0, 24)]),
+    ],
+  ),
+]

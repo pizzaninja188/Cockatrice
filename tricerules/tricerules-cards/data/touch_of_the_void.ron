@@ -1,0 +1,15 @@
+// Oracle 6b530534-5c02-4874-9256-501102ef8a5f; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.114 (devoid), 614.1a and 608.2c.
+(
+  id: "touch_of_the_void",
+  name: "Touch of the Void",
+  face_id: "touch_of_the_void",
+  mana_cost: "{2}{R}",
+  types: ["Sorcery"],
+  characteristic_defining_abilities: [(ability_id: "devoid", presentation: OracleLines([1]), definition: Devoid)],
+  spell_program: Some((body: (steps: [
+    (id: "damage", bind: ["damaged"], kind: Perform(DamageTarget(amount: 3, target: (kind: AnyTarget)))),
+    (id: "exile_instead", input: Some("damaged"), kind: Perform(ExileIfWouldDieThisTurn(subject: DealtDamageThisWay((kind: Creature))))),
+  ]), target_bindings: [(instruction_id: "damage", role: Target, target_group_index: 0)])),
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [])])),
+)

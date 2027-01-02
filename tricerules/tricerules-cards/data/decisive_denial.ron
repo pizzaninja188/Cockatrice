@@ -1,0 +1,13 @@
+// Oracle 2d0bd780-b754-44a3-894c-a9c8aa711f05; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 700.2, 701.14 (fight) and 701.6a.
+(
+  id: "decisive_denial",
+  name: "Decisive Denial",
+  face_id: "decisive_denial",
+  mana_cost: "{G}{U}",
+  types: ["Instant"],
+  modal_spell: (min_modes: 1, max_modes: 1, modes: [
+    (mode_id: "mode_01", presentation: OracleLines([2]), effects: [Fight(first: Chosen((kind: Creature, controller: You)), second: Chosen((kind: Creature, controller: NotYou)))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature you control", effect_indices: [0]), (min: 1, max: 1, prompt: "Choose target creature you don't control", effect_indices: [0], distinct_from: [0])]))),
+    (mode_id: "mode_02", presentation: OracleLines([3]), effects: [CounterTargetSpell(spell_filter: (card_type: Some(Noncreature)), unless_controller_pays: Some(3))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target noncreature spell", effect_indices: [0])]))),
+  ]),
+)
