@@ -243,7 +243,9 @@ fn dimir_cohort_uses_authoritative_cost_target_and_trigger_shapes() {
     assert!(matches!(
         dream.triggered_abilities[0].effect.as_slice(),
         [
-            SpellEffectKind::EachOpponentLosesLifeYouGainEqual { amount: 1 },
+            SpellEffectKind::EachOpponentLosesLifeYouGainEqual {
+                amount: Amount::Fixed(1)
+            },
             SpellEffectKind::Scry {
                 who: tricerules_cards::primitives::PlayerRecipient::Controller,
                 count: Amount::Fixed(1)

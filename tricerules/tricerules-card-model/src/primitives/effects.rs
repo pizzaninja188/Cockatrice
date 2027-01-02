@@ -2865,8 +2865,10 @@ pub enum SpellEffectKind {
         count: u32,
         target: ObjectFilter,
     },
+    /// "Each opponent loses N life. You gain life equal to the life lost this way." The gain is one
+    /// event for the sum (Blood Tithe; Exsanguinate for an announced X).
     EachOpponentLosesLifeYouGainEqual {
-        amount: u32,
+        amount: Amount,
     },
     /// Exile a permanent-valued subject. Haywire Mite and Oblivion Strike choose an ordinary
     /// target; Spiral into Solitude and Path to Redemption use the exact attached object without
@@ -5050,6 +5052,7 @@ impl SpellEffectKind {
             | Self::GainLife { amount, .. }
             | Self::TargetPlayerGainsLife { amount, .. }
             | Self::TargetPlayerLosesLife { amount, .. }
+            | Self::EachOpponentLosesLifeYouGainEqual { amount }
             | Self::Mill { count: amount, .. }
             | Self::MillTargetPlayer { count: amount, .. }
             | Self::LookChooseToHand { count: amount, .. }
@@ -9086,6 +9089,7 @@ impl SpellEffectKind {
             | SpellEffectKind::GainLife { amount, .. }
             | SpellEffectKind::TargetPlayerGainsLife { amount, .. }
             | SpellEffectKind::TargetPlayerLosesLife { amount, .. }
+            | SpellEffectKind::EachOpponentLosesLifeYouGainEqual { amount }
             | SpellEffectKind::MillTargetPlayer { count: amount, .. }
             | SpellEffectKind::PutCounters { count: amount, .. }
             | SpellEffectKind::PutCountersAll { count: amount, .. }
