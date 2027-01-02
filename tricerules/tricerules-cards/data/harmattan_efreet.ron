@@ -1,0 +1,15 @@
+// Oracle 84b1d4e1-ca8a-4eed-b5c4-364876938aee; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 702.9a and 514.2.
+(
+  id: "harmattan_efreet",
+  name: "Harmattan Efreet",
+  face_id: "harmattan_efreet",
+  mana_cost: "{2}{U}{U}",
+  types: ["Creature", "Efreet"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{1}{U}{U}")], effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)

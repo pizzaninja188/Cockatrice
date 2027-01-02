@@ -1,0 +1,282 @@
+// Permanents whose rules are plain activated abilities (queue q209-01).
+[
+  (
+    name: "shivan hellkite pings any target",
+    setup: [Battlefield(card: "shivan_hellkite")],
+    play: [
+      Activate(source: "shivan_hellkite", mana: "{1}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 20), Has("shivan_hellkite", Flying)]),
+    ],
+  ),
+  (
+    name: "tuknir deathlock taps to give +2/+2",
+    setup: [Battlefield(card: "tuknir_deathlock"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "tuknir_deathlock", mana: "{R}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 4, 4), Tapped("tuknir_deathlock"), Has("tuknir_deathlock", Flying)]),
+    ],
+  ),
+  (
+    name: "pixie queen taps to grant flying",
+    setup: [Battlefield(card: "pixie_queen"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "pixie_queen", mana: "{G}{G}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", Flying), Tapped("pixie_queen"), Has("pixie_queen", Flying)]),
+    ],
+  ),
+  (
+    name: "harmattan efreet grants flying until end of turn",
+    setup: [Battlefield(card: "harmattan_efreet"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "harmattan_efreet", mana: "{1}{U}{U}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", Flying), Has("harmattan_efreet", Flying)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Lacks("grizzly_bears", Flying)]),
+    ],
+  ),
+  (
+    name: "wind dancer grants flying until end of turn",
+    setup: [Battlefield(card: "wind_dancer"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "wind_dancer", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", Flying), Has("wind_dancer", Flying)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Lacks("grizzly_bears", Flying)]),
+    ],
+  ),
+  (
+    name: "death-hood cobra gains reach and deathtouch separately",
+    setup: [Battlefield(card: "death-hood_cobra")],
+    play: [
+      Activate(source: "death-hood_cobra", mana: "{1}{G}"),
+      ResolveAll,
+      Expect([Has("death-hood_cobra", Reach), Lacks("death-hood_cobra", Deathtouch)]),
+      Activate(source: "death-hood_cobra", ability: 1, mana: "{1}{G}"),
+      ResolveAll,
+      Expect([Has("death-hood_cobra", Deathtouch), Untapped("death-hood_cobra")]),
+    ],
+  ),
+  (
+    name: "senate courier gains vigilance and attacks without tapping",
+    setup: [Battlefield(card: "senate_courier")],
+    play: [
+      Activate(source: "senate_courier", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([Has("senate_courier", Vigilance), Has("senate_courier", Flying)]),
+      Attack(["senate_courier"]),
+      Expect([Untapped("senate_courier")]),
+    ],
+  ),
+  (
+    name: "cloudheath drake gains vigilance and attacks without tapping",
+    setup: [Battlefield(card: "cloudheath_drake")],
+    play: [
+      Activate(source: "cloudheath_drake", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([Has("cloudheath_drake", Vigilance), Has("cloudheath_drake", Flying)]),
+      Attack(["cloudheath_drake"]),
+      Expect([Untapped("cloudheath_drake")]),
+    ],
+  ),
+  (
+    name: "merciless enforcers drain only the opponent and gain life by lifelink",
+    setup: [Battlefield(card: "merciless_enforcers")],
+    play: [
+      Activate(source: "merciless_enforcers", mana: "{3}{B}"),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 21), Has("merciless_enforcers", Lifelink)]),
+    ],
+  ),
+  (
+    name: "davenant healer damages only an attacking or blocking creature",
+    setup: [Battlefield(card: "davenant_healer"), Battlefield(card: "savannah_lions")],
+    play: [
+      Rejected(Activate(source: "davenant_healer", targets: [Object("savannah_lions")])),
+      Attack(["savannah_lions"]),
+      Activate(source: "davenant_healer", targets: [Object("savannah_lions")]),
+      ResolveAll,
+      Expect([InZone("savannah_lions", "Graveyard"), Tapped("davenant_healer")]),
+    ],
+  ),
+  (
+    name: "davenant healer prevents the next 1 damage",
+    setup: [Battlefield(card: "davenant_healer"), Hand(card: "lightning_bolt")],
+    play: [
+      Activate(source: "davenant_healer", ability: 1, targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "lightning_bolt", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), Tapped("davenant_healer")]),
+    ],
+  ),
+  (
+    name: "jhessian balmgiver prevents the next 1 damage",
+    setup: [Battlefield(card: "jhessian_balmgiver"), Hand(card: "lightning_bolt")],
+    play: [
+      Activate(source: "jhessian_balmgiver", ability: 0, targets: [Player(1)]),
+      ResolveAll,
+      Cast(card: "lightning_bolt", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), Tapped("jhessian_balmgiver")]),
+    ],
+  ),
+  (
+    name: "jhessian balmgiver makes an attacker unblockable",
+    setup: [Battlefield(card: "jhessian_balmgiver"), Battlefield(card: "savannah_lions"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "jhessian_balmgiver", ability: 1, targets: [Object("savannah_lions")]),
+      ResolveAll,
+      Attack(["savannah_lions"]),
+      Rejected(Block([("savannah_lions", "grizzly_bears")])),
+      Block([]),
+      Pass,
+      Expect([Life(1, 18)]),
+    ],
+  ),
+  (
+    name: "boros guildmage grants haste",
+    setup: [Battlefield(card: "boros_guildmage"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "boros_guildmage", ability: 0, mana: "{1}{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", Haste), Untapped("boros_guildmage")]),
+    ],
+  ),
+  (
+    name: "boros guildmage grants firststrike",
+    setup: [Battlefield(card: "boros_guildmage"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "boros_guildmage", ability: 1, mana: "{1}{W}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", FirstStrike), Untapped("boros_guildmage")]),
+    ],
+  ),
+  (
+    name: "thunderscape apprentice taps to make a player lose 1 life",
+    setup: [Battlefield(card: "thunderscape_apprentice")],
+    play: [
+      Activate(source: "thunderscape_apprentice", ability: 0, mana: "{B}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 20), Tapped("thunderscape_apprentice")]),
+    ],
+  ),
+  (
+    name: "thunderscape apprentice taps to give +1/+1",
+    setup: [Battlefield(card: "thunderscape_apprentice"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "thunderscape_apprentice", ability: 1, mana: "{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), Tapped("thunderscape_apprentice")]),
+    ],
+  ),
+  (
+    name: "stormscape apprentice taps a creature",
+    setup: [Battlefield(card: "stormscape_apprentice"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "stormscape_apprentice", mana: "{W}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Tapped("grizzly_bears"), Tapped("stormscape_apprentice")]),
+    ],
+  ),
+  (
+    name: "stormscape apprentice taps to make a player lose 1 life",
+    setup: [Battlefield(card: "stormscape_apprentice")],
+    play: [
+      Activate(source: "stormscape_apprentice", ability: 1, mana: "{B}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 20), Tapped("stormscape_apprentice")]),
+    ],
+  ),
+  (
+    name: "advance scout grants first strike",
+    setup: [Battlefield(card: "advance_scout"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "advance_scout", mana: "{W}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", FirstStrike), Has("advance_scout", FirstStrike)]),
+    ],
+  ),
+  (
+    name: "nephalia drownyard taps for colorless",
+    setup: [Battlefield(card: "nephalia_drownyard")],
+    play: [
+      Activate(source: "nephalia_drownyard"),
+      Expect([Mana(0, "{1}")]),
+    ],
+  ),
+  (
+    name: "nephalia drownyard mills the target player three",
+    setup: [Battlefield(card: "nephalia_drownyard")],
+    play: [
+      Activate(source: "nephalia_drownyard", ability: 1, mana: "{1}{U}{B}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([LibraryLost(1, 3), LibraryLost(0, 0), Tapped("nephalia_drownyard")]),
+    ],
+  ),
+  (
+    name: "desolate lighthouse taps for colorless",
+    setup: [Battlefield(card: "desolate_lighthouse")],
+    play: [
+      Activate(source: "desolate_lighthouse"),
+      Expect([Mana(0, "{1}")]),
+    ],
+  ),
+  (
+    name: "desolate lighthouse loots",
+    setup: [Battlefield(card: "desolate_lighthouse"), Hand(card: "grizzly_bears")],
+    play: [
+      Activate(source: "desolate_lighthouse", ability: 1, mana: "{1}{U}{R}"),
+      Pass,
+      Choose(["grizzly_bears"]),
+      Expect([InZone("grizzly_bears", "Graveyard"), LibraryLost(0, 1), HandChange(0, 0)]),
+    ],
+  ),
+  (
+    name: "dreamstone hedron taps for three colorless",
+    setup: [Battlefield(card: "dreamstone_hedron")],
+    play: [
+      Activate(source: "dreamstone_hedron"),
+      Expect([Mana(0, "{3}")]),
+    ],
+  ),
+  (
+    name: "dreamstone hedron is sacrificed to draw three",
+    setup: [Battlefield(card: "dreamstone_hedron")],
+    play: [
+      Activate(source: "dreamstone_hedron", ability: 1, mana: "{3}"),
+      ResolveAll,
+      Expect([InZone("dreamstone_hedron", "Graveyard"), HandChange(0, 3), LibraryLost(0, 3)]),
+    ],
+  ),
+  (
+    name: "crystal quarry taps for colorless",
+    setup: [Battlefield(card: "crystal_quarry")],
+    play: [
+      Activate(source: "crystal_quarry"),
+      Expect([Mana(0, "{1}")]),
+    ],
+  ),
+  (
+    name: "crystal quarry filters five into one of each color",
+    setup: [Battlefield(card: "crystal_quarry")],
+    play: [
+      Activate(source: "crystal_quarry", ability: 1, mana: "{5}"),
+      Expect([Mana(0, "{W}{U}{B}{R}{G}"), Tapped("crystal_quarry")]),
+    ],
+  ),
+  (
+    name: "lantern spirit returns itself to its owner's hand",
+    setup: [Battlefield(card: "lantern_spirit")],
+    play: [
+      Expect([Has("lantern_spirit", Flying)]),
+      Activate(source: "lantern_spirit", mana: "{U}"),
+      ResolveAll,
+      Expect([InZone("lantern_spirit", "Hand"), HandChange(0, 1)]),
+    ],
+  ),
+]

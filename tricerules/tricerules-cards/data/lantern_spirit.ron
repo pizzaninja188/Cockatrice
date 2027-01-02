@@ -1,0 +1,15 @@
+// Oracle cf590bb7-2ea4-446a-9ca2-1e0706c2c41e; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 400.7.
+(
+  id: "lantern_spirit",
+  name: "Lantern Spirit",
+  face_id: "lantern_spirit",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Spirit"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{U}")], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

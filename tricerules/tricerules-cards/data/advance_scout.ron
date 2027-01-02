@@ -1,0 +1,15 @@
+// Oracle 831e2185-0bb2-45bb-99cd-d2091bad86f0; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.7 and 514.2.
+(
+  id: "advance_scout",
+  name: "Advance Scout",
+  face_id: "advance_scout",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Soldier", "Scout"],
+  power: 1,
+  toughness: 1,
+  keywords: [FirstStrike],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{W}")], effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [FirstStrike])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)

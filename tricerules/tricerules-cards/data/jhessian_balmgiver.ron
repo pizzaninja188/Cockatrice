@@ -1,0 +1,15 @@
+// Oracle 2be283da-6d5a-442b-bd07-d06c16cb1214; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 615, 509.1b and 514.2.
+(
+  id: "jhessian_balmgiver",
+  name: "Jhessian Balmgiver",
+  face_id: "jhessian_balmgiver",
+  mana_cost: "{1}{W}{U}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [PreventNextDamage(amount: 1, subject: Chosen((kind: AnyTarget)))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [0])]))),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Tap], effect: [ApplyCombatRestriction(scope: Chosen((kind: Creature)), restriction: (cant_be_blocked: true))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)

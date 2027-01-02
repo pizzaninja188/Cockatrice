@@ -1,0 +1,13 @@
+// Oracle aa6dbdf2-2379-4ff5-8a6c-70258784dc35; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 605.1a, 121.1 and 701.9a.
+(
+  id: "desolate_lighthouse",
+  name: "Desolate Lighthouse",
+  face_id: "desolate_lighthouse",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [ProduceMana(options: [(c: 1)])]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{1}{U}{R}"), Tap], effect: [Draw(count: 1), Discard(quantity: Exact(1))]),
+  ],
+)

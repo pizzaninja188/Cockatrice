@@ -1,0 +1,15 @@
+// Oracle e9903d75-f71d-45d0-ac5f-955c0c227e02; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 702.9a and 514.2.
+(
+  id: "wind_dancer",
+  name: "Wind Dancer",
+  face_id: "wind_dancer",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Faerie"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Tap], effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)

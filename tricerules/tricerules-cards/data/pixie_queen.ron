@@ -1,0 +1,15 @@
+// Oracle 38a7d4ef-d296-4896-9b6b-2fd3ad518243; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 702.9a and 514.2.
+(
+  id: "pixie_queen",
+  name: "Pixie Queen",
+  face_id: "pixie_queen",
+  mana_cost: "{2}{G}{G}",
+  types: ["Creature", "Faerie"],
+  power: 1,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{G}{G}{G}"), Tap], effect: [GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Flying])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)

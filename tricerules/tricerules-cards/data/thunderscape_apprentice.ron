@@ -1,0 +1,15 @@
+// Oracle 34e325f0-b66f-44b9-a25c-da88357dbac4; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 119.3 and 514.2.
+(
+  id: "thunderscape_apprentice",
+  name: "Thunderscape Apprentice",
+  face_id: "thunderscape_apprentice",
+  mana_cost: "{R}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 1,
+  toughness: 1,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{B}"), Tap], effect: [TargetPlayerLosesLife(amount: 1, target: (kind: AnyPlayer))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player", effect_indices: [0])]))),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{G}"), Tap], effect: [PumpTarget(power: 1, toughness: 1, subject: Chosen((kind: Creature)))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])]))),
+  ],
+)
