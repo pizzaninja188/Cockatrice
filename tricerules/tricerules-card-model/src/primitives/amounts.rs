@@ -203,6 +203,12 @@ pub enum CountExpression {
     /// (Moraug, Fury of Akoum). Admitted only by `AnthemPt.count`, whose scope supplies the
     /// creature; specialized to that one printed shape.
     AffectedCreatureAttacksThisTurn,
+    /// "For each creature blocking it" (CR 509.1g): the creatures blocking `object` right now, so
+    /// a blocker that has left combat is not counted. Zero once that exact permanent has itself
+    /// left combat or the battlefield. `Source` is the ability's own creature (Rabid Elephant,
+    /// Elvish Berserker; less the first, rampage), `TriggerObject` the creature its event
+    /// observed.
+    CreaturesBlocking { object: ConditionObjectRef },
     /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
     /// using last-known counters if it has departed.
     SourceTotalCounterCount,
@@ -465,6 +471,9 @@ impl CountExpression {
             Self::ObjectCharacteristic {
                 object: ConditionObjectRef::Source | ConditionObjectRef::AttachedObject,
                 ..
+            }
+            | Self::CreaturesBlocking {
+                object: ConditionObjectRef::Source,
             } => true,
             Self::PermanentsEnteredThisTurn { filter, .. }
             | Self::PermanentsLeftBattlefieldThisTurn { filter, .. }
@@ -747,6 +756,12 @@ impl CountExpression {
             Self::AffectedCreatureAttacksThisTurn => {
                 Err("AffectedCreatureAttacksThisTurn is only valid as an AnthemPt count".into())
             }
+            Self::CreaturesBlocking {
+                object: ConditionObjectRef::Source | ConditionObjectRef::TriggerObject,
+            } => Ok(()),
+            Self::CreaturesBlocking { .. } => Err(
+                "CreaturesBlocking counts only the source's or the trigger object's blockers".into(),
+            ),
             Self::ObjectCharacteristic {
                 object: ConditionObjectRef::TargetAlias(_),
                 ..
@@ -924,7 +939,9 @@ impl CountExpression {
     /// Every exact object reference, so a compiled Program can check each against its targets.
     pub(crate) fn object_refs(&self) -> Vec<&ConditionObjectRef> {
         match self {
-            Self::ObjectCharacteristic { object, .. } => vec![object],
+            Self::ObjectCharacteristic { object, .. } | Self::CreaturesBlocking { object } => {
+                vec![object]
+            }
             _ => self.sub_quantities().flat_map(Self::object_refs).collect(),
         }
     }
@@ -932,7 +949,9 @@ impl CountExpression {
     /// Visit every exact object reference so a Program can lower its target aliases.
     pub(crate) fn object_refs_mut(&mut self) -> Vec<&mut ConditionObjectRef> {
         match self {
-            Self::ObjectCharacteristic { object, .. } => vec![object],
+            Self::ObjectCharacteristic { object, .. } | Self::CreaturesBlocking { object } => {
+                vec![object]
+            }
             Self::Affine { terms, .. } => terms
                 .iter_mut()
                 .flat_map(|term| term.quantity.object_refs_mut())
@@ -2090,6 +2109,7 @@ mod history_count_leaf_tests {
         "Devotion(color: Red)",
         "UnlockedRoomDoorCount(controllers: Controller)",
         "ObjectManaValue(object: Source)",
+        "CreaturesBlocking(object: Source)",
     ];
 
     #[test]
@@ -2171,12 +2191,39 @@ mod history_count_leaf_tests {
     fn source_history_leaves_require_a_source() {
         for leaf in [
             "SourceTotalCounterCount",
+            "CreaturesBlocking(object: Source)",
             "PermanentsEnteredThisTurn(controllers: Controller, filter: (source_only: true))",
             "PermanentsLeftBattlefieldThisTurn(controllers: Controller, filter: (exclude_source: true))",
         ] {
             let amount = Amount::Count(ron::from_str(leaf).unwrap());
             assert!(amount.validate_source_context(false).is_err(), "{leaf}");
             assert!(amount.validate_source_context(true).is_ok(), "{leaf}");
+        }
+    }
+
+    /// "Each creature blocking it" names the ability's source or its trigger's object, never a
+    /// chosen or merely related object.
+    #[test]
+    fn creatures_blocking_counts_only_the_source_or_trigger_object() {
+        let read = |object: &str| -> CountExpression {
+            ron::from_str(&format!("CreaturesBlocking(object: {object})")).unwrap()
+        };
+        let triggering = read("TriggerObject");
+        assert!(triggering.validate().is_ok());
+        assert!(triggering.reads_trigger_object());
+        assert!(Amount::Count(triggering).validate_live().is_err());
+        for object in [
+            "ChosenTarget(group_index: 0, target_index: 0)",
+            "PreviousEffectObject",
+            "TargetAlias(\"a\")",
+            "CastCostObject",
+            "AttachedObject",
+        ] {
+            assert!(read(object).validate().is_err(), "{object}");
+            assert!(
+                read(object).validate_condition_quantity().is_err(),
+                "{object} condition"
+            );
         }
     }
 

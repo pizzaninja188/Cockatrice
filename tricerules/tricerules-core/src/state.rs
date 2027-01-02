@@ -5599,6 +5599,11 @@ impl CombatState {
         self.blockers.contains_key(&id)
     }
 
+    /// The creatures still in combat that block attacker `id`, in declaration order.
+    pub fn blockers_of(&self, id: ObjectId) -> &[ObjectId] {
+        self.blockers.get(&id).map_or(&[], Vec::as_slice)
+    }
+
     /// Every attacking or blocking creature still in combat (CR 506.4 removal candidates).
     pub fn participants(&self) -> impl Iterator<Item = ObjectId> + '_ {
         self.attacking.iter().chain(&self.blocking).copied()

@@ -977,6 +977,25 @@ pub(super) fn times_attacked_this_turn(state: &GameState, object_id: ObjectId) -
         .count()
 }
 
+/// How many creatures block one exact battlefield incarnation: zero once that incarnation has left
+/// combat or the battlefield.
+pub(super) fn creatures_blocking_count(
+    state: &GameState,
+    object_id: ObjectId,
+    generation: u64,
+) -> i64 {
+    let current = state
+        .zone_change_generation
+        .get(&object_id)
+        .copied()
+        .unwrap_or(0);
+    state
+        .combat
+        .as_ref()
+        .filter(|_| current == generation)
+        .map_or(0, |combat| combat.blockers_of(object_id).len() as i64)
+}
+
 /// The distinct players `controller` attacked in `window`, including any who have since left.
 pub(super) fn opponents_attacked_count(
     state: &GameState,
@@ -2131,6 +2150,9 @@ impl GameEngine {
                 context,
                 trigger_context,
             ),
+            CountExpression::CreaturesBlocking { object } => {
+                self.condition_creatures_blocking(object, context, trigger_context)
+            }
             // CR 603.4: a comparison with the entering object holds only while every value it
             // reads is defined, so a noncreature's missing power never compares as zero.
             CountExpression::Affine { constant, terms } if count.reads_trigger_object() => {
@@ -2278,14 +2300,37 @@ impl GameEngine {
                 };
             }
         }
-        let (object_id, generation) = match (object, trigger_context) {
-            // The trigger's stack item does not exist yet at the first CR 603.4 check.
+        let (object_id, generation) =
+            self.bound_object_identity(object, context, trigger_context)?;
+        self.object_characteristic_at_generation(object_id, generation, characteristic)
+    }
+
+    /// [`Self::condition_object_identity`], also for a trigger whose stack item does not exist yet
+    /// at the first CR 603.4 check.
+    fn bound_object_identity(
+        &self,
+        object: &ConditionObjectRef,
+        context: ConditionContext<'_>,
+        trigger_context: Option<&TriggerContext>,
+    ) -> Option<(ObjectId, u64)> {
+        match (object, trigger_context) {
             (ConditionObjectRef::TriggerObject, Some(trigger)) => trigger
                 .observed_object
-                .map(|observed| (observed.object_id, observed.zone_change_generation))?,
-            _ => self.condition_object_identity(object.clone(), context)?,
-        };
-        self.object_characteristic_at_generation(object_id, generation, characteristic)
+                .map(|observed| (observed.object_id, observed.zone_change_generation)),
+            _ => self.condition_object_identity(object.clone(), context),
+        }
+    }
+
+    /// How many creatures block one exact bound permanent. `None` when the reference binds nothing.
+    fn condition_creatures_blocking(
+        &self,
+        object: &ConditionObjectRef,
+        context: ConditionContext<'_>,
+        trigger_context: Option<&TriggerContext>,
+    ) -> Option<i64> {
+        let (object_id, generation) =
+            self.bound_object_identity(object, context, trigger_context)?;
+        Some(creatures_blocking_count(&self.state, object_id, generation))
     }
 
     /// CR 608.2h: one exact battlefield incarnation's derived characteristic while it remains on
@@ -2702,6 +2747,9 @@ impl GameEngine {
                 characteristic,
             } => self
                 .condition_object_characteristic(object, *characteristic, condition_context, None)
+                .unwrap_or(0),
+            CountExpression::CreaturesBlocking { object } => self
+                .condition_creatures_blocking(object, condition_context, None)
                 .unwrap_or(0),
             CountExpression::SourceCounterCount { counter } => {
                 i64::from(self.source_counter_count(
@@ -4290,6 +4338,80 @@ mod tests {
                 quantity_context(source)
             ),
             0
+        );
+    }
+
+    /// #572: blockers are counted live for the exact permanent a reference binds, whether it is
+    /// the source or the object the trigger observed.
+    #[test]
+    fn creatures_blocking_counts_live_blockers_of_the_bound_permanent() {
+        let mut engine = quantity_engine();
+        let source = move_to_battlefield(&mut engine, 0, "grizzly_bears");
+        let other = move_to_battlefield(&mut engine, 0, "serra_angel");
+        // Only the block relation is read, so any permanents of this deck stand in for blockers.
+        let blockers: Vec<_> = (0..3)
+            .map(|_| move_to_battlefield(&mut engine, 1, "forest"))
+            .collect();
+        let blocking_source = CountExpression::CreaturesBlocking {
+            object: ConditionObjectRef::Source,
+        };
+        let amount = Amount::Count(blocking_source.clone());
+        // Rampage's "for each creature blocking it beyond the first" (CR 702.23a).
+        let beyond_first = Amount::Count(CountExpression::Affine {
+            constant: -1,
+            terms: vec![tricerules_card_model::QuantityTerm {
+                coefficient: 1,
+                quantity: blocking_source,
+            }],
+        });
+        let context = quantity_context(source);
+        assert_eq!(engine.resolve_amount(&amount, context), 0, "no combat");
+
+        let mut combat = crate::state::CombatState {
+            attacking: vec![source, other],
+            ..Default::default()
+        };
+        combat.record_block(source, blockers[0]);
+        combat.record_block(source, blockers[1]);
+        combat.record_block(other, blockers[2]);
+        engine.state.combat = Some(combat);
+        assert_eq!(engine.resolve_amount(&amount, context), 2);
+        assert_eq!(engine.resolve_amount(&beyond_first, context), 1);
+
+        let observed = TriggerContext {
+            observed_object: engine.trigger_object_ref(other),
+            ..Default::default()
+        };
+        assert_eq!(
+            engine.condition_quantity(
+                &CountExpression::CreaturesBlocking {
+                    object: ConditionObjectRef::TriggerObject,
+                },
+                ConditionContext {
+                    controller: context.controller,
+                    source_object_id: context.source_object_id,
+                    source_zone_change: context.source_zone_change,
+                    resolving_spell_id: None,
+                    stack_item: None,
+                    previous_effect_result: None,
+                },
+                Some(&observed),
+            ),
+            Some(1),
+            "the observed creature's blockers, not the source's"
+        );
+
+        engine.remove_combat_participants(&blockers[..1], &mut Vec::new());
+        assert_eq!(engine.resolve_amount(&amount, context), 1);
+        *engine
+            .state
+            .zone_change_generation
+            .entry(source)
+            .or_default() += 1;
+        assert_eq!(
+            engine.resolve_amount(&amount, context),
+            0,
+            "a later permanent with the same ObjectId is not the one that was blocked"
         );
     }
 
