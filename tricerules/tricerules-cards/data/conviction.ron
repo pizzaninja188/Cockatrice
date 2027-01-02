@@ -1,0 +1,12 @@
+// Oracle 4374b6b1-e691-4823-802d-8de8530aa461; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 303.4 and 613.4c.
+(
+  id: "conviction",
+  name: "Conviction",
+  face_id: "conviction",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach()],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]), definition: AttachedModifier(delta_power: 1, delta_toughness: 3))],
+  activated_abilities: [(ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{W}")], effect: [ReturnToOwnersHand(subject: Source)])],
+)

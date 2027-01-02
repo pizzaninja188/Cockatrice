@@ -1,0 +1,77 @@
+// Auras with "{cost}: Return this Aura to its owner's hand" (queue q208-02).
+[
+  // Ruling: returning it with a pump on the stack still pumps the creature it last enchanted.
+  (
+    name: "ghitu firebreathing flashes in, pumps and still pumps after returning in response",
+    setup: [Hand(card: "ghitu_firebreathing"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Cast(card: "ghitu_firebreathing", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Activate(source: "ghitu_firebreathing", mana: "{R}"),
+      ResolveAll,
+      Expect([Attached("ghitu_firebreathing", "grizzly_bears"), PowerToughness("grizzly_bears", 3, 2)]),
+      Activate(source: "ghitu_firebreathing", mana: "{R}"),
+      Activate(source: "ghitu_firebreathing", ability: 1, mana: "{R}"),
+      ResolveAll,
+      Expect([InZone("ghitu_firebreathing", "Hand"), PowerToughness("grizzly_bears", 4, 2)]),
+    ],
+  ),
+  (
+    name: "crown of flames pumps the enchanted creature and returns",
+    setup: [Hand(card: "crown_of_flames"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "crown_of_flames", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Activate(source: "crown_of_flames", mana: "{R}"),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 2), Controller("grizzly_bears", 1)]),
+      Activate(source: "crown_of_flames", ability: 1, mana: "{R}"),
+      ResolveAll,
+      Expect([InZone("crown_of_flames", "Hand"), PowerToughness("grizzly_bears", 3, 2)]),
+    ],
+  ),
+  (
+    name: "mourning shrinks power until it returns",
+    setup: [Hand(card: "mourning"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "mourning", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 0, 2)]),
+      Activate(source: "mourning", mana: "{B}"),
+      ResolveAll,
+      Expect([InZone("mourning", "Hand"), PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "conviction grows a creature until it returns",
+    setup: [Hand(card: "conviction"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "conviction", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 5)]),
+      Activate(source: "conviction", mana: "{W}"),
+      ResolveAll,
+      Expect([InZone("conviction", "Hand"), PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "shackles keeps a tapped creature tapped until it returns",
+    setup: [Hand(card: "shackles"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      AdvanceTo(0, "Main2"),
+      Cast(card: "shackles", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      AdvanceTo(1, "Main1"),
+      AdvanceTo(0, "Main1"),
+      Expect([Tapped("grizzly_bears")]),
+      Activate(source: "shackles", mana: "{W}"),
+      ResolveAll,
+      Expect([InZone("shackles", "Hand"), Tapped("grizzly_bears")]),
+      AdvanceTo(1, "Main1"),
+      AdvanceTo(0, "Main1"),
+      Expect([Untapped("grizzly_bears")]),
+    ],
+  ),
+]
