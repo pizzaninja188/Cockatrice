@@ -1,0 +1,15 @@
+// Oracle 799664fc-279c-40c1-8e40-44a68c38801b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.177a (exhaust) and 122.1a.
+(
+  id: "hazard_of_the_dunes",
+  name: "Hazard of the Dunes",
+  face_id: "hazard_of_the_dunes",
+  mana_cost: "{3}{G}",
+  types: ["Creature", "Wurm"],
+  power: 4,
+  toughness: 4,
+  keywords: [Reach, Trample],
+  activated_abilities: [
+    (ability_id: "exhaust", presentation: OracleLines([2]), costs: [Mana("{6}{G}")], effect: [PutCounters(counter: PlusOnePlusOne, count: 3, subject: Source)], activation_limit: Some(PerObject(max_activations: 1))),
+  ],
+)

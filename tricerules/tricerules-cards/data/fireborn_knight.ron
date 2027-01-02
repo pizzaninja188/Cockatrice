@@ -1,0 +1,15 @@
+// Oracle b77695da-86fb-4675-b2d3-51732ad0325f; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.4e, 702.4 and 514.2.
+(
+  id: "fireborn_knight",
+  name: "Fireborn Knight",
+  face_id: "fireborn_knight",
+  mana_cost: "{R/W}{R/W}{R/W}{R/W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 3,
+  keywords: [DoubleStrike],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{R/W}{R/W}{R/W}{R/W}")], effect: [PumpTarget(power: 1, toughness: 1, subject: Source)]),
+  ],
+)

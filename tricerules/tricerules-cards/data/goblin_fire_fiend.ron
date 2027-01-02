@@ -1,0 +1,16 @@
+// Oracle 61f84dbb-e9bb-45b1-a30e-c631be6ad25c; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 509.1c and 514.2.
+(
+  id: "goblin_fire_fiend",
+  name: "Goblin Fire Fiend",
+  face_id: "goblin_fire_fiend",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Goblin", "Berserker"],
+  power: 1,
+  toughness: 1,
+  keywords: [Haste],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([2]), definition: SelfCombatRestriction(restriction: (must_be_blocked: true)))],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{R}")], effect: [PumpTarget(power: 1, toughness: 0, subject: Source)]),
+  ],
+)

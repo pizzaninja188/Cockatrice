@@ -1,0 +1,14 @@
+// Oracle f7ea8725-db0e-4ce5-ac77-7dfc2a4e9286; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3, 602.2b and 119.3.
+(
+  id: "oracle_of_nectars",
+  name: "Oracle of Nectars",
+  face_id: "oracle_of_nectars",
+  mana_cost: "{2}{G/W}",
+  types: ["Creature", "Elf", "Cleric"],
+  power: 2,
+  toughness: 2,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{X}"), Tap], effect: [GainLife(amount: "X")]),
+  ],
+)

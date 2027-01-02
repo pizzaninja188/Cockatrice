@@ -1,0 +1,15 @@
+// Oracle c3fb2829-64f2-4795-b815-edcc5bbbc360; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 122.1a and 702.19.
+(
+  id: "guardian_of_the_halls",
+  name: "Guardian of the Halls",
+  face_id: "guardian_of_the_halls",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Trample],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{5}{G}{G}")], effect: [PutCounters(counter: PlusOnePlusOne, count: 3, subject: Source)]),
+  ],
+)

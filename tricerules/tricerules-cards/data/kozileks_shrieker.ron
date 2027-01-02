@@ -1,0 +1,15 @@
+// Oracle b2b5683b-f8ea-4af6-b847-953ab4a267c4; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.114, 702.111, 107.4c and 514.2.
+(
+  id: "kozileks_shrieker",
+  name: "Kozilek's Shrieker",
+  face_id: "kozilek_s_shrieker",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Eldrazi", "Drone"],
+  power: 3,
+  toughness: 2,
+  characteristic_defining_abilities: [(ability_id: "devoid", presentation: OracleLines([1]), definition: Devoid)],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{C}")], effect: [PumpTarget(power: 1, toughness: 0, subject: Source), GrantKeywords(subject: Source, keywords: [Menace])]),
+  ],
+)

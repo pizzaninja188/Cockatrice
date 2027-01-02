@@ -1,0 +1,251 @@
+// Permanents whose rules are plain activated abilities (queue q210-03).
+[
+  (
+    name: "unyaro bees pump themselves",
+    setup: [Battlefield(card: "unyaro_bees")],
+    play: [
+      Activate(source: "unyaro_bees", mana: "{G}"),
+      ResolveAll,
+      Expect([PowerToughness("unyaro_bees", 1, 2), Has("unyaro_bees", Flying)]),
+    ],
+  ),
+  (
+    name: "unyaro bees sacrifice for two damage",
+    setup: [Battlefield(card: "unyaro_bees")],
+    play: [
+      Activate(source: "unyaro_bees", ability: 1, mana: "{3}{G}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), InZone("unyaro_bees", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "goblin fire fiend must be blocked and pumps",
+    setup: [Hand(card: "goblin_fire_fiend"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "goblin_fire_fiend"),
+      ResolveAll,
+      Attack(["goblin_fire_fiend"]),
+      Activate(source: "goblin_fire_fiend", mana: "{R}"),
+      ResolveAll,
+      Rejected(Block([])),
+      Expect([PowerToughness("goblin_fire_fiend", 2, 1), Has("goblin_fire_fiend", Haste)]),
+      Block([("goblin_fire_fiend", "grizzly_bears")]),
+    ],
+  ),
+  (
+    name: "fireborn knight takes either hybrid colour",
+    setup: [Battlefield(card: "fireborn_knight")],
+    play: [
+      Activate(source: "fireborn_knight", mana: "{R}{W}{R}{W}"),
+      ResolveAll,
+      Expect([PowerToughness("fireborn_knight", 3, 4), Has("fireborn_knight", DoubleStrike)]),
+    ],
+  ),
+  (
+    name: "water servant trades power and toughness both ways",
+    setup: [Battlefield(card: "water_servant")],
+    play: [
+      Activate(source: "water_servant", mana: "{U}"),
+      ResolveAll,
+      Expect([PowerToughness("water_servant", 4, 3)]),
+      Activate(source: "water_servant", ability: 1, mana: "{U}"),
+      ResolveAll,
+      Activate(source: "water_servant", ability: 1, mana: "{U}"),
+      ResolveAll,
+      Expect([PowerToughness("water_servant", 2, 5)]),
+    ],
+  ),
+  (
+    name: "kamahl pit fighter taps for three damage",
+    setup: [Battlefield(card: "kamahl,_pit_fighter")],
+    play: [
+      Activate(source: "kamahl,_pit_fighter", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 17), Tapped("kamahl,_pit_fighter"), Has("kamahl,_pit_fighter", Haste)]),
+    ],
+  ),
+  (
+    name: "kiora's follower untaps only another permanent",
+    setup: [Battlefield(card: "kioras_follower"), Battlefield(card: "kamahl,_pit_fighter")],
+    play: [
+      Rejected(Activate(source: "kioras_follower", targets: [Object("kioras_follower")])),
+      Activate(source: "kamahl,_pit_fighter", targets: [Player(1)]),
+      ResolveAll,
+      Activate(source: "kioras_follower", targets: [Object("kamahl,_pit_fighter")]),
+      ResolveAll,
+      Expect([Untapped("kamahl,_pit_fighter"), Tapped("kioras_follower")]),
+    ],
+  ),
+  (
+    name: "hungry megasloth taps for a counter",
+    setup: [Battlefield(card: "hungry_megasloth")],
+    play: [
+      Activate(source: "hungry_megasloth", mana: "{2}"),
+      ResolveAll,
+      Expect([Counters("hungry_megasloth", PlusOnePlusOne, 1), PowerToughness("hungry_megasloth", 4, 4), Tapped("hungry_megasloth"), Has("hungry_megasloth", Reach)]),
+    ],
+  ),
+  (
+    name: "guardian of the halls gets three counters",
+    setup: [Battlefield(card: "guardian_of_the_halls")],
+    play: [
+      Activate(source: "guardian_of_the_halls", mana: "{5}{G}{G}"),
+      ResolveAll,
+      Expect([Counters("guardian_of_the_halls", PlusOnePlusOne, 3), PowerToughness("guardian_of_the_halls", 5, 5), Has("guardian_of_the_halls", Trample)]),
+    ],
+  ),
+  (
+    name: "abbey matron taps for +0/+3",
+    setup: [Battlefield(card: "abbey_matron")],
+    play: [
+      Activate(source: "abbey_matron", mana: "{W}"),
+      ResolveAll,
+      Expect([PowerToughness("abbey_matron", 1, 6), Tapped("abbey_matron")]),
+    ],
+  ),
+  (
+    name: "kozilek's shrieker needs colorless mana for menace",
+    setup: [Battlefield(card: "kozileks_shrieker"), Battlefield(card: "crystal_quarry")],
+    play: [
+      Rejected(Activate(source: "kozileks_shrieker", mana: "{B}")),
+      Activate(source: "crystal_quarry"),
+      Activate(source: "kozileks_shrieker"),
+      ResolveAll,
+      Expect([PowerToughness("kozileks_shrieker", 4, 2), Has("kozileks_shrieker", Menace), Tapped("crystal_quarry")]),
+    ],
+  ),
+  (
+    name: "spikeshot goblin deals damage equal to its power",
+    setup: [Battlefield(card: "spikeshot_goblin"), Hand(card: "giant_growth")],
+    play: [
+      Activate(source: "spikeshot_goblin", mana: "{R}", targets: [Player(1)]),
+      Cast(card: "giant_growth", targets: [Object("spikeshot_goblin")]),
+      ResolveAll,
+      Expect([Life(1, 16), Tapped("spikeshot_goblin")]),
+    ],
+  ),
+  (
+    name: "brothers of fire ping a target and their controller",
+    setup: [Battlefield(card: "brothers_of_fire")],
+    play: [
+      Activate(source: "brothers_of_fire", mana: "{1}{R}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 19)]),
+    ],
+  ),
+  (
+    name: "fireforger's puzzleknot pings on entry and when sacrificed",
+    setup: [Hand(card: "fireforgers_puzzleknot")],
+    play: [
+      Cast(card: "fireforgers_puzzleknot"),
+      Pass,
+      TriggerTargets([Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19)]),
+      Activate(source: "fireforgers_puzzleknot", mana: "{2}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 18), InZone("fireforgers_puzzleknot", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "civic guildmage gives +0/+1",
+    setup: [Battlefield(card: "civic_guildmage"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "civic_guildmage", mana: "{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 3)]),
+    ],
+  ),
+  (
+    name: "civic guildmage puts only its controller's creature on top",
+    setup: [Battlefield(card: "civic_guildmage"), Battlefield(card: "grizzly_bears"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1)],
+    play: [
+      Rejected(Activate(source: "civic_guildmage", ability: 1, mana: "{U}", targets: [Object("theirs")])),
+      Activate(source: "civic_guildmage", ability: 1, mana: "{U}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Library"), InZone("theirs", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "cult guildmage discards at sorcery speed and pings an opponent",
+    setup: [Battlefield(card: "cult_guildmage"), Hand(card: "shock", player: 1)],
+    play: [
+      Activate(source: "cult_guildmage", mana: "{3}{B}", targets: [Player(1)]),
+      Pass,
+      Choose(["shock"]),
+      Expect([InZone("shock", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "cult guildmage pings only opponents",
+    setup: [Battlefield(card: "cult_guildmage")],
+    play: [
+      Rejected(Activate(source: "cult_guildmage", ability: 1, mana: "{R}", targets: [Player(0)])),
+      Activate(source: "cult_guildmage", ability: 1, mana: "{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "ashnod's altar sacrifices a creature for two colorless",
+    setup: [Battlefield(card: "ashnods_altar"), Battlefield(card: "grizzly_bears"), Battlefield(card: "kozileks_shrieker")],
+    play: [
+      Activate(source: "ashnods_altar", costs: [(0, "grizzly_bears")]),
+      Activate(source: "kozileks_shrieker"),
+      ResolveAll,
+      Activate(source: "kozileks_shrieker"),
+      ResolveAll,
+      Expect([PowerToughness("kozileks_shrieker", 5, 2), InZone("grizzly_bears", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "greenbelt guardian grants trample",
+    setup: [Battlefield(card: "greenbelt_guardian"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "greenbelt_guardian", mana: "{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Has("grizzly_bears", Trample)]),
+    ],
+  ),
+  (
+    name: "greenbelt guardian exhausts once",
+    setup: [Battlefield(card: "greenbelt_guardian")],
+    play: [
+      Activate(source: "greenbelt_guardian", ability: 1, mana: "{3}{G}"),
+      ResolveAll,
+      Rejected(Activate(source: "greenbelt_guardian", ability: 1, mana: "{3}{G}")),
+      Expect([Counters("greenbelt_guardian", PlusOnePlusOne, 3), PowerToughness("greenbelt_guardian", 5, 5)]),
+    ],
+  ),
+  (
+    name: "hazard of the dunes exhausts once",
+    setup: [Battlefield(card: "hazard_of_the_dunes")],
+    play: [
+      Activate(source: "hazard_of_the_dunes", mana: "{6}{G}"),
+      ResolveAll,
+      Rejected(Activate(source: "hazard_of_the_dunes", mana: "{6}{G}")),
+      Expect([PowerToughness("hazard_of_the_dunes", 7, 7), Has("hazard_of_the_dunes", Reach), Has("hazard_of_the_dunes", Trample)]),
+    ],
+  ),
+  (
+    name: "oracle of nectars gains X life",
+    setup: [Battlefield(card: "oracle_of_nectars")],
+    play: [
+      Activate(source: "oracle_of_nectars", mana: "{3}", x: 3),
+      ResolveAll,
+      Expect([Life(0, 23), Tapped("oracle_of_nectars")]),
+    ],
+  ),
+  (
+    name: "kird chieftain grows with a forest and pumps with trample",
+    setup: [Hand(card: "kird_chieftain"), Battlefield(card: "forest"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Cast(card: "kird_chieftain"),
+      ResolveAll,
+      Expect([PowerToughness("kird_chieftain", 4, 4)]),
+      Activate(source: "kird_chieftain", mana: "{4}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 4, 4), Has("grizzly_bears", Trample)]),
+    ],
+  ),
+]

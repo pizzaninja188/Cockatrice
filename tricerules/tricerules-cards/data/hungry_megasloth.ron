@@ -1,0 +1,15 @@
+// Oracle 90aacd34-ff76-4e7e-bdb3-9427d431b6e5; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 122.1a and 702.17.
+(
+  id: "hungry_megasloth",
+  name: "Hungry Megasloth",
+  face_id: "hungry_megasloth",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Sloth", "Beast"],
+  power: 3,
+  toughness: 3,
+  keywords: [Reach],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{2}"), Tap], effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

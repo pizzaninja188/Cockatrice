@@ -1,0 +1,12 @@
+// Oracle 4d18bcba-a346-445e-a182-6cc30b7e066d; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 605.1a and 701.21a.
+(
+  id: "ashnods_altar",
+  name: "Ashnod's Altar",
+  face_id: "ashnod_s_altar",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [SacrificePermanent(filter: (kind: Creature, controller: You))], effect: [ProduceMana(options: [(c: 2)])]),
+  ],
+)

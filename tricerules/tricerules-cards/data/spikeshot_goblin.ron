@@ -1,0 +1,14 @@
+// Oracle 3cbd4c8e-fe3f-4a7c-90a5-7bc656d7bb10; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 608.2h (power as the ability resolves, or last known) and 120.
+(
+  id: "spikeshot_goblin",
+  name: "Spikeshot Goblin",
+  face_id: "spikeshot_goblin",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Goblin", "Shaman"],
+  power: 1,
+  toughness: 2,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{R}"), Tap], effect: [DamageTarget(amount: Count(SourcePower), target: (kind: AnyTarget))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target", effect_indices: [0])]))),
+  ],
+)
