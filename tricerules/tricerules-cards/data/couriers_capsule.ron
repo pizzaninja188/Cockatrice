@@ -1,0 +1,15 @@
+// Oracle 4e694613-e2e1-4ae3-baa8-f372259e91cf; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 701.21a and 121.1.
+(
+  id: "couriers_capsule",
+  name: "Courier's Capsule",
+  face_id: "courier_s_capsule",
+  mana_cost: "{1}{U}",
+  types: ["Artifact"],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}{U}"), Tap, SacrificeSelf],
+    effect: [Draw(count: 2)],
+  )],
+)

@@ -1,0 +1,193 @@
+// Permanents with one plain activated ability (queue q208-01).
+[
+  (
+    name: "sledding otter-penguin grows by a counter each activation",
+    setup: [Battlefield(card: "sledding_otter-penguin")],
+    play: [
+      Activate(source: "sledding_otter-penguin", mana: "{3}"),
+      ResolveAll,
+      Activate(source: "sledding_otter-penguin", mana: "{3}"),
+      ResolveAll,
+      Expect([Counters("sledding_otter-penguin", PlusOnePlusOne, 2), PowerToughness("sledding_otter-penguin", 4, 5)]),
+    ],
+  ),
+  (
+    name: "foxfire oak gets +3/+0 until end of turn from hybrid mana",
+    setup: [Battlefield(card: "foxfire_oak")],
+    play: [
+      Activate(source: "foxfire_oak", mana: "{R}{G}{R}"),
+      ResolveAll,
+      Expect([PowerToughness("foxfire_oak", 6, 6)]),
+      AdvanceTo(1, "Main1"),
+      Expect([PowerToughness("foxfire_oak", 3, 6)]),
+    ],
+  ),
+  (
+    name: "nomadic elf filters into any color without tapping",
+    setup: [Battlefield(card: "nomadic_elf")],
+    play: [
+      Activate(source: "nomadic_elf", mana: "{1}{G}", mana_option: 1),
+      Expect([Mana(0, "{U}"), Untapped("nomadic_elf")]),
+    ],
+  ),
+  (
+    name: "llanowar envoy filters into any color without tapping",
+    setup: [Battlefield(card: "llanowar_envoy")],
+    play: [
+      Activate(source: "llanowar_envoy", mana: "{1}{G}", mana_option: 2),
+      Expect([Mana(0, "{B}"), Untapped("llanowar_envoy")]),
+    ],
+  ),
+  (
+    name: "knotvine mystic turns one mana into three colors",
+    setup: [Battlefield(card: "knotvine_mystic")],
+    play: [
+      Activate(source: "knotvine_mystic", mana: "{1}"),
+      Expect([Mana(0, "{R}{G}{W}"), Tapped("knotvine_mystic")]),
+    ],
+  ),
+  (
+    name: "apprentice wizard turns blue into three colorless",
+    setup: [Battlefield(card: "apprentice_wizard")],
+    play: [
+      Activate(source: "apprentice_wizard", mana: "{U}"),
+      Expect([Mana(0, "{3}"), Tapped("apprentice_wizard")]),
+    ],
+  ),
+  (
+    name: "flamekin spitfire pings without tapping",
+    setup: [Battlefield(card: "flamekin_spitfire")],
+    play: [
+      Activate(source: "flamekin_spitfire", mana: "{3}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19), Untapped("flamekin_spitfire")]),
+    ],
+  ),
+  (
+    name: "combat medic prevents exactly the next one damage",
+    setup: [Battlefield(card: "combat_medic"), Battlefield(card: "flamekin_spitfire")],
+    play: [
+      Activate(source: "combat_medic", mana: "{1}{W}", targets: [Player(1)]),
+      ResolveAll,
+      Activate(source: "flamekin_spitfire", mana: "{3}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 20), Untapped("combat_medic")]),
+      Activate(source: "flamekin_spitfire", mana: "{3}{R}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([Life(1, 19)]),
+    ],
+  ),
+  (
+    name: "icatian priest pumps any target creature",
+    setup: [Battlefield(card: "icatian_priest"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "icatian_priest", mana: "{1}{W}{W}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3)]),
+    ],
+  ),
+  (
+    name: "courier's capsule is sacrificed to draw two",
+    setup: [Battlefield(card: "couriers_capsule")],
+    play: [
+      Activate(source: "couriers_capsule", mana: "{1}{U}"),
+      ResolveAll,
+      Expect([InZone("couriers_capsule", "Graveyard"), HandChange(0, 2), LibraryLost(0, 2), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "caustic caterpillar is sacrificed to destroy an artifact or enchantment",
+    setup: [Battlefield(card: "caustic_caterpillar"), Battlefield(card: "ornithopter", player: 1), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Activate(source: "caustic_caterpillar", mana: "{1}{G}", targets: [Object("grizzly_bears")])),
+      Activate(source: "caustic_caterpillar", mana: "{1}{G}", targets: [Object("ornithopter")]),
+      ResolveAll,
+      Expect([InZone("caustic_caterpillar", "Graveyard"), InZone("ornithopter", "Graveyard"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "viridian zealot is sacrificed to destroy an artifact or enchantment",
+    setup: [Battlefield(card: "viridian_zealot"), Battlefield(card: "gaeas_anthem", player: 1), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Activate(source: "viridian_zealot", mana: "{1}{G}", targets: [Object("grizzly_bears")])),
+      Activate(source: "viridian_zealot", mana: "{1}{G}", targets: [Object("gaeas_anthem")]),
+      ResolveAll,
+      Expect([InZone("viridian_zealot", "Graveyard"), InZone("gaeas_anthem", "Graveyard"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "zarichi tiger taps to gain two life",
+    setup: [Battlefield(card: "zarichi_tiger")],
+    play: [
+      Activate(source: "zarichi_tiger", mana: "{1}{W}"),
+      ResolveAll,
+      Expect([Life(0, 22), Life(1, 20), Tapped("zarichi_tiger")]),
+    ],
+  ),
+  (
+    name: "malachite golem gains trample",
+    setup: [Battlefield(card: "malachite_golem")],
+    play: [
+      Activate(source: "malachite_golem", mana: "{1}{G}"),
+      ResolveAll,
+      Expect([Has("malachite_golem", Trample)]),
+    ],
+  ),
+  (
+    name: "starlight invoker gains five life",
+    setup: [Battlefield(card: "starlight_invoker")],
+    play: [
+      Activate(source: "starlight_invoker", mana: "{7}{W}"),
+      ResolveAll,
+      Expect([Life(0, 25), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "darting merfolk returns itself to hand",
+    setup: [Battlefield(card: "darting_merfolk")],
+    play: [
+      Activate(source: "darting_merfolk", mana: "{U}"),
+      ResolveAll,
+      Expect([InZone("darting_merfolk", "Hand"), HandChange(0, 1)]),
+    ],
+  ),
+  (
+    name: "blinking spirit returns itself to hand",
+    setup: [Battlefield(card: "blinking_spirit")],
+    play: [
+      Activate(source: "blinking_spirit"),
+      ResolveAll,
+      Expect([InZone("blinking_spirit", "Hand"), HandChange(0, 1)]),
+    ],
+  ),
+  (
+    name: "welder automaton damages each opponent only",
+    setup: [Battlefield(card: "welder_automaton")],
+    play: [
+      Activate(source: "welder_automaton", mana: "{3}{R}"),
+      ResolveAll,
+      Expect([Life(0, 20), Life(1, 19), InZone("welder_automaton", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "crackling triton is sacrificed to deal two damage",
+    setup: [Battlefield(card: "crackling_triton"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "crackling_triton", mana: "{2}{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("crackling_triton", "Graveyard"), InZone("grizzly_bears", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "soldier replica deals three damage only to a creature in combat",
+    setup: [Battlefield(card: "soldier_replica"), Battlefield(card: "trained_armodon", name: "attacker"), Battlefield(card: "trained_armodon", name: "idle")],
+    play: [
+      Rejected(Activate(source: "soldier_replica", mana: "{1}{W}", targets: [Object("idle")])),
+      Attack(["attacker"]),
+      Rejected(Activate(source: "soldier_replica", mana: "{1}{W}", targets: [Object("idle")])),
+      Activate(source: "soldier_replica", mana: "{1}{W}", targets: [Object("attacker")]),
+      ResolveAll,
+      Expect([InZone("soldier_replica", "Graveyard"), InZone("attacker", "Graveyard"), InZone("idle", "Battlefield")]),
+    ],
+  ),
+]

@@ -1,0 +1,18 @@
+// Oracle 702693f0-09f6-4f19-8dc9-6b31641e3347; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2, 701.21a (sacrifice cost), 508/509 and 608.2b.
+(
+  id: "soldier_replica",
+  name: "Soldier Replica",
+  face_id: "soldier_replica",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Soldier"],
+  power: 1,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{1}{W}"), SacrificeSelf],
+    effect: [DamageTarget(amount: 3, target: (kind: Creature, combat_role: AttackingOrBlocking))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking or blocking creature", effect_indices: [0])])),
+  )],
+)

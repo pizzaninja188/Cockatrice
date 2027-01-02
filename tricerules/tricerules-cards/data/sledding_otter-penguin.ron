@@ -1,0 +1,17 @@
+// Oracle 1b115051-a3c8-4c5f-9ad2-82b5a6897c51; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 602.2 and 122.1a (+1/+1 counter).
+(
+  id: "sledding_otter-penguin",
+  name: "Sledding Otter-Penguin",
+  face_id: "sledding_otter_penguin",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Otter", "Bird"],
+  power: 2,
+  toughness: 3,
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    costs: [Mana("{3}")],
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)],
+  )],
+)
