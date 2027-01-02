@@ -2773,10 +2773,7 @@ fn validate_program_cast_payment_import(
 fn is_program_performed_reflexive(effect: &SpellEffectKind) -> bool {
     matches!(
         effect,
-        SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(tricerules_card_model::primitives::ResolutionReceiptCondition::Performed),
-            ..
-        }
+        SpellEffectKind::CreateReflexiveTrigger { when: Some(_), .. }
     )
 }
 

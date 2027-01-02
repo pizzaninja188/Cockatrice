@@ -3525,10 +3525,7 @@ fn result_slot(
 fn is_performed_reflexive_consumer(effect: &SpellEffectKind) -> bool {
     matches!(
         effect,
-        SpellEffectKind::CreateReflexiveTrigger {
-            when: Some(super::ResolutionReceiptCondition::Performed),
-            ..
-        }
+        SpellEffectKind::CreateReflexiveTrigger { when: Some(_), .. }
     )
 }
 
@@ -3669,7 +3666,10 @@ fn validate_program_reflexive_trigger(effect: &SpellEffectKind) -> Result<(), St
         // Created unconditionally by the action that precedes it, usually a paid branch.
         None => Ok(()),
         // The receipt binding is checked by the caller against the instruction's typed input.
-        Some(super::ResolutionReceiptCondition::Performed) => Ok(()),
+        Some(
+            super::ResolutionReceiptCondition::Performed
+            | super::ResolutionReceiptCondition::DiscardedCard { .. },
+        ) => Ok(()),
     }
 }
 
@@ -5722,6 +5722,21 @@ fn compile_operation(
                         .map_err(|error| {
                             format!(
                                 "CreateReflexiveTrigger(when: Performed) needs a performed-action receipt (counter placement, token creation, your own discard, sacrifice or mill): {error}"
+                            )
+                        })?;
+                }
+                if matches!(
+                    effect,
+                    SpellEffectKind::CreateReflexiveTrigger {
+                        when: Some(super::ResolutionReceiptCondition::DiscardedCard { .. }),
+                        ..
+                    }
+                ) {
+                    dependency
+                        .require(&|actual| matches!(actual, ResultType::DiscardResult { .. }))
+                        .map_err(|error| {
+                            format!(
+                                "CreateReflexiveTrigger(when: DiscardedCard) needs your own discard: {error}"
                             )
                         })?;
                 }
@@ -8350,6 +8365,57 @@ mod scalar_program_input_tests {
         }
         let nested: SpellEffectKind = ron::from_str(&reflexive(mill)).unwrap();
         assert!(SpellEffectKind::validate_reflexive_list(&[nested]).is_err());
+    }
+
+    #[test]
+    fn a_discarded_card_type_gate_needs_your_own_bound_discard() {
+        let compile = |action: &str, input: Option<&str>| {
+            let reflexive = ron::from_str(
+                r#"CreateReflexiveTrigger(when: Some(DiscardedCard(card_type: Nonland)), ability: (
+                    ability_id: "reflexive_01", presentation: Fallback, effect: [GainLife(amount: 1)],
+                ))"#,
+            )
+            .unwrap();
+            compile_ability(vec![
+                instruction("act", &["done"], None, ron::from_str(action).unwrap()),
+                instruction("reflexive", &[], input, reflexive),
+            ])
+        };
+        for quantity in ["Exact(1)", "OptionalExact(1)", "UpTo(2)"] {
+            let discard = format!("Discard(who: Controller, quantity: {quantity})");
+            compile(&discard, Some("done")).unwrap_or_else(|error| panic!("{quantity}: {error}"));
+        }
+        for (action, input, error) in [
+            ("Mill(count: 1)", Some("done"), "needs your own discard"),
+            (
+                "Discard(quantity: Exact(2))",
+                Some("done"),
+                "needs a discard",
+            ),
+            (
+                "Discard(quantity: Exact(1))",
+                None,
+                "needs a performed-action",
+            ),
+        ] {
+            let actual = compile(action, input).unwrap_err();
+            assert!(actual.contains(error), "{action}: {actual}");
+        }
+
+        // A flat effect list, including a reflexive ability's own, has no bound discard to read.
+        let flat: [SpellEffectKind; 2] = ron::from_str(
+            r#"(Discard(quantity: Exact(1)), CreateReflexiveTrigger(
+                when: Some(DiscardedCard(card_type: Nonland)),
+                ability: (ability_id: "reflexive_01", presentation: Fallback, effect: [GainLife(amount: 1)]),
+            ))"#,
+        )
+        .unwrap();
+        for error in [
+            SpellEffectKind::validate_list(&flat).unwrap_err(),
+            SpellEffectKind::validate_reflexive_list(&flat).unwrap_err(),
+        ] {
+            assert!(error.contains("requires a Program"), "{error}");
+        }
     }
 
     #[test]

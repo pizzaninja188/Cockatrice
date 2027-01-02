@@ -1522,6 +1522,11 @@ pub enum ResolutionReceiptCondition {
     /// Yathan Roadwatcher, Faebloom Trick and The Ancient One share it. The reflexive ability's
     /// amounts read a card receipt through [`CardResultSource::PerformedAction`].
     Performed,
+    /// "When you discard a nonland card this way": the bound discard was performed and at least
+    /// one card it discarded had this type. The discard itself stays unrestricted, so a land may
+    /// be discarded and creates nothing (Glacial Dragonhunt, Fiery Encore). A card put into a
+    /// hidden zone unrevealed has no defined type and never matches (CR 701.9c).
+    DiscardedCard { card_type: CardTypeFilter },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -7026,6 +7031,23 @@ impl SpellEffectKind {
     }
 
     fn validate_list_shape(effects: &[SpellEffectKind]) -> Result<(), String> {
+        // A flat list records no typed discard result, so the gate would never open.
+        if effects.iter().any(|effect| {
+            effect.contains_legacy_flat_signature(|leaf| {
+                matches!(
+                    leaf,
+                    Self::CreateReflexiveTrigger {
+                        when: Some(ResolutionReceiptCondition::DiscardedCard { .. }),
+                        ..
+                    }
+                )
+            })
+        }) {
+            return Err(
+                "CreateReflexiveTrigger(when: DiscardedCard) requires a Program that binds its discard"
+                    .into(),
+            );
+        }
         // CR 104.3e: a player who has lost follows no further instruction.
         if effects
             .split_last()

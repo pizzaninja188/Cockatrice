@@ -1344,6 +1344,15 @@ fn previous_result_receipt_matches(
 
     match condition {
         ResolutionReceiptCondition::Performed => previous_result.performed_in_full(),
+        ResolutionReceiptCondition::DiscardedCard { card_type } => {
+            previous_result.performed_in_full()
+                && previous_result.discard_result().is_some_and(|result| {
+                    result
+                        .cards
+                        .iter()
+                        .any(|card| card.knowledge.matches_type(*card_type))
+                })
+        }
     }
 }
 

@@ -3887,6 +3887,12 @@ receipt's own type says what was done, so one gate serves every receipt-bearing 
   `Exact(1)`, `OptionalExact`, `UpTo` or `AnyNumber`: the receipt does not record how far a
   mandatory discard of several cards fell short, so those are rejected.
 
+"When you discard a nonland card this way" after an unrestricted discard uses
+`when: Some(DiscardedCard(card_type: Nonland))` on the same bound discard (Glacial Dragonhunt, Fiery
+Encore). It needs at least one discarded card of that type; a card put into a hidden zone unrevealed
+has no type and never matches. Don't filter the discard instead: the player may discard a land.
+Use a filtered `DiscardCard` cost only where the printed discard is itself restricted (Hypothesizzle).
+
 The reflexive child's amounts read a card receipt with `CardResultFilter` source `PerformedAction`,
 as a total count or a `CardResultCharacteristicSum`. A discard and a mill supply mana value, a
 sacrifice supplies power and toughness as the permanent last existed (CR 608.2h). The engine keeps
