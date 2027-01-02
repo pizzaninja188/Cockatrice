@@ -892,6 +892,11 @@ int RuledPlayerActions::spellDamageAllocationMaxTotal() const
     return ruledPendingCast->spellDamageAllocationMaxTotal();
 }
 
+bool RuledPlayerActions::spellAllocationDividesCounters() const
+{
+    return ruledPendingCast->spell.dividesCounters;
+}
+
 bool RuledPlayerActions::spellDamageAllocationIsLegal() const
 {
     return ruledPendingCast->spellDamageAllocationIsLegal();

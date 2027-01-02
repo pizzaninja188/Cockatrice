@@ -5141,13 +5141,22 @@ impl CardRegistry {
                                 .into(),
                         });
                     }
-                    effect.validate(EffectContext::Spell).map_err(|reason| {
+                    effect.validate_direct_spell_effect().map_err(|reason| {
                         RegistryError::InvalidCard {
                             id: card.id.clone(),
                             reason,
                         }
                     })?;
                 }
+                SpellEffectKind::validate_distribution_owner(
+                    &face.spell_effect,
+                    face.targeting.as_ref(),
+                    face.is_instant || face.is_sorcery,
+                )
+                .map_err(|reason| RegistryError::InvalidCard {
+                    id: card.id.clone(),
+                    reason,
+                })?;
                 // Rules that depend on sibling effects (e.g. an amount read from another
                 // effect's target) can only be checked over the whole list.
                 SpellEffectKind::validate_list(&face.spell_effect).map_err(|reason| {

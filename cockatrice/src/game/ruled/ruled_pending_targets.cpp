@@ -163,6 +163,7 @@ RuledPendingCast::DamageAllocationStep RuledPendingCast::prepareSpellDamageAlloc
 {
     const int total = pendingDamageTargetsTotal();
     const int numTargets = spell.selectedTargetOids.size();
+    spell.dividesCounters = false;
     // Automatic damage is calculated by the engine on resolution, so the submitted amounts
     // are zero and there is no interactive allocation or minimum of one damage per target.
     // CR 107.1c / 601.2d: "any number of targets" may be zero, and then nothing is divided.
@@ -184,6 +185,41 @@ RuledPendingCast::DamageAllocationStep RuledPendingCast::prepareSpellDamageAlloc
         return DamageAllocationStep::Allocating;
     }
     return DamageAllocationStep::Ready;
+}
+
+bool RuledPendingCast::activeGroupDividesCounters(const PendingRuledSpellCast &spell, const RuledClientState &state)
+{
+    const auto data = currentRuledSpellTargetData(spell, state);
+    return data && data->counterAllocation &&
+           (!data->counterAllocation->valid || data->counterAllocation->groupIndex == spell.activeTargetGroupPosition);
+}
+
+RuledPendingCast::DamageAllocationStep RuledPendingCast::prepareSpellCounterAllocation(const RuledClientState &state)
+{
+    const auto data = currentRuledSpellTargetData(spell, state);
+    if (!data || !data->counterAllocation || !data->counterAllocation->valid) {
+        return DamageAllocationStep::Invalid;
+    }
+    const int total = data->counterAllocation->fixedTotal;
+    const int numTargets = spell.selectedTargetOids.size();
+    if (numTargets > total) {
+        return DamageAllocationStep::Invalid;
+    }
+    spell.dividesCounters = true;
+    spell.selectedTargetDamages.clear();
+    if (numTargets == 1 || numTargets == total) {
+        // Each target gets at least one, so only one division is legal.
+        for (int i = 0; i < numTargets; ++i)
+            spell.selectedTargetDamages.append(static_cast<quint32>(numTargets == 1 ? total : 1));
+        return DamageAllocationStep::Ready;
+    }
+    if (numTargets == 0) {
+        return DamageAllocationStep::Ready;
+    }
+    spell.targetDamageAllocations = QVector<int>(numTargets, 1);
+    spell.damageAllocationTotal = total;
+    spell.inDamageAllocationMode = true;
+    return DamageAllocationStep::Allocating;
 }
 
 RuledPendingCast::DamageAllocationChange RuledPendingCast::bumpSpellDamageAllocation(quint32 oid, int delta)
@@ -245,7 +281,7 @@ bool RuledPendingCast::isInSpellDamageAllocationMode() const
 
 bool RuledPendingCast::isSpellDamageAllocationDisplayActive() const
 {
-    return spell.valid && spell.isDamageTargets && !spell.selectedTargetOids.isEmpty();
+    return spell.valid && (spell.isDamageTargets || spell.dividesCounters) && !spell.selectedTargetOids.isEmpty();
 }
 
 int RuledPendingCast::spellDamageAllocationForOid(quint32 oid) const
@@ -255,7 +291,7 @@ int RuledPendingCast::spellDamageAllocationForOid(quint32 oid) const
     const int idx = spell.selectedTargetOids.indexOf(oid);
     if (idx < 0)
         return 0;
-    if (spell.damageDivision == ruled::v1::DAMAGE_DIVISION_PER_TARGET)
+    if (!spell.dividesCounters && spell.damageDivision == ruled::v1::DAMAGE_DIVISION_PER_TARGET)
         return pendingDamageTargetsTotal();
     // While interactively allocating, show the in-progress split; once confirmed (and through
     // mana payment) show the amount that will actually be sent with the cast.
@@ -328,6 +364,7 @@ void RuledPendingCast::loadCurrentTargetGroup(const RuledClientState &state)
         return;
     }
     const auto &group = data->groups.at(spell.activeTargetGroupPosition);
+    spell.dividesCounters = false;
     spell.minTargets = group.minTargets;
     spell.maxTargets = group.maxTargets;
     spell.selectedTargetOids = spell.selectedTargetOidsByGroup.value(spell.activeTargetGroupPosition);

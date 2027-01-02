@@ -644,7 +644,11 @@ bool RuledTargetUi::storeCurrentModalTargetsAndAdvance(RuledPlayerActions *actio
 
 bool RuledTargetUi::finalizeTargetSelectionAndContinue(RuledPlayerActions *actions)
 {
-    if (!actions->pendingRuledSpellCast.isDamageTargets && RuledTargetUi::storeCurrentTargetGroupAndAdvance(actions)) {
+    auto *const handler = actions->player->getGame()->getGameEventHandler()->ruled();
+    const bool counters =
+        handler && RuledPendingCast::activeGroupDividesCounters(actions->pendingRuledSpellCast, *handler);
+    const bool divides = counters || actions->pendingRuledSpellCast.isDamageTargets;
+    if (!divides && RuledTargetUi::storeCurrentTargetGroupAndAdvance(actions)) {
         return true;
     }
 
@@ -654,8 +658,27 @@ bool RuledTargetUi::finalizeTargetSelectionAndContinue(RuledPlayerActions *actio
     RuledActions::scene(actions->player)->update();
 
     // CR 601.2f cost increases are finalized after every group and selected mode is stored below.
-    // DamageTargets: allocate damage among chosen targets interactively.
-    if (actions->pendingRuledSpellCast.isDamageTargets) {
+    // Divide damage or counters among the chosen targets interactively.
+    if (counters) {
+        const auto allocation = actions->ruledPendingCast->prepareSpellCounterAllocation(*handler);
+        if (allocation == RuledPendingCast::DamageAllocationStep::Invalid) {
+            handler->emitLocalLog(
+                RuledPlayerActions::tr("Cannot put at least 1 counter on each target. Cast cancelled."));
+            actions->ruledPayment->clearPendingRuledSpellCast();
+            return true;
+        }
+        handler->emitSpellDamageAllocationUiChanged();
+        if (allocation == RuledPendingCast::DamageAllocationStep::Allocating) {
+            handler->emitLocalLog(RuledPlayerActions::tr("Distribute %1 counters among %2 targets (min 1 each). "
+                                                         "Click to add, right-click to reduce. Confirm when done.")
+                                      .arg(actions->pendingRuledSpellCast.damageAllocationTotal)
+                                      .arg(actions->pendingRuledSpellCast.selectedTargetOids.size()));
+            return true; // wait for the player to confirm via the prompt button
+        }
+        if (RuledTargetUi::storeCurrentTargetGroupAndAdvance(actions)) {
+            return true;
+        }
+    } else if (actions->pendingRuledSpellCast.isDamageTargets) {
         const int total = actions->pendingRuledSpellCast.fixedDamage > 0 ? actions->pendingRuledSpellCast.fixedDamage
                                                                          : actions->pendingRuledSpellCast.xValue;
         const int numTargets = actions->pendingRuledSpellCast.selectedTargetOids.size();

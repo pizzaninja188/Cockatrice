@@ -234,10 +234,17 @@ impl ModalDef {
                 for effect in &mode.effects {
                     if allow_activated_modal_mode_effect {
                         effect.validate_activated_modal_mode_effect()?;
+                    } else if context == EffectContext::Spell {
+                        effect.validate_direct_spell_effect()?;
                     } else {
                         effect.validate(context)?;
                     }
                 }
+                SpellEffectKind::validate_distribution_owner(
+                    &mode.effects,
+                    mode.targeting.as_ref(),
+                    context == EffectContext::Spell,
+                )?;
                 SpellEffectKind::validate_list(&mode.effects)?;
                 TargetingDef::validate_optional(mode.targeting.as_ref(), &mode.effects)?;
             }

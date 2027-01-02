@@ -1615,7 +1615,14 @@ pub(super) struct ResolutionEffect {
     pub(super) effect: SpellEffectKind,
     target_context: ResolvedTargets,
     /// The position in `chosen_modes` of the mode this effect belongs to.
-    mode_position: Option<usize>,
+    pub(super) mode_position: Option<usize>,
+}
+
+impl ResolutionEffect {
+    /// The announced target groups this effect reads, in role order.
+    pub(super) fn target_groups(&self) -> &[u32] {
+        &self.target_context.role_group_indices
+    }
 }
 
 fn resolving_damage_source_id(item: &StackItem) -> ObjectId {

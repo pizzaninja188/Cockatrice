@@ -712,7 +712,8 @@ void TabGame::connectToGameEventHandler()
                     const bool active = actions->isInSpellDamageAllocationMode();
                     gamePromptWidget->setSpellDamageAllocationStatus(
                         active, active ? actions->spellDamageAllocationAssignedTotal() : 0,
-                        active ? actions->spellDamageAllocationMaxTotal() : 0);
+                        active ? actions->spellDamageAllocationMaxTotal() : 0,
+                        actions->spellAllocationDividesCounters());
                 });
         connect(gamePromptWidget, &GamePromptWidget::confirmAttackersRequested, game->getGameEventHandler()->ruled(),
                 &RuledClientState::confirmAttackers);

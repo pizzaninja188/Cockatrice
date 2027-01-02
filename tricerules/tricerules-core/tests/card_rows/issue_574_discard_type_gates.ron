@@ -1,0 +1,110 @@
+// "When you discard a nonland card this way" after an unrestricted discard (#574): a land may be
+// discarded and triggers nothing. issue_574_discard_type_gates.rs covers harmonize and a discard
+// to a hidden zone.
+[
+  (
+    name: "glacial dragonhunt deals 3 damage once a nonland card is discarded",
+    setup: [
+      Hand(card: "glacial_dragonhunt"), Hand(card: "sol_ring"),
+      Battlefield(card: "hill_giant", player: 1), Battlefield(card: "craw_wurm", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "glacial_dragonhunt", targets: [Object("hill_giant")])),
+      Cast(card: "glacial_dragonhunt"),
+      Pass,
+      Choose(["sol_ring"]),
+      Rejected(TriggerTargets([Player(1)])),
+      TriggerTargets([Object("hill_giant")]),
+      Expect([
+        StackSize(1), InZone("sol_ring", "Graveyard"), InZone("glacial_dragonhunt", "Graveyard"),
+        InZone("hill_giant", "Battlefield"), LibraryLost(0, 1),
+      ]),
+      ResolveAll,
+      Expect([InZone("hill_giant", "Graveyard"), InZone("craw_wurm", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "glacial dragonhunt may discard a land, which triggers nothing",
+    setup: [Hand(card: "glacial_dragonhunt"), Hand(card: "island"), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Cast(card: "glacial_dragonhunt"),
+      Pass,
+      Choose(["island"]),
+      Expect([StackSize(0), InZone("island", "Graveyard"), InZone("hill_giant", "Battlefield"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "glacial dragonhunt may discard nothing",
+    setup: [Hand(card: "glacial_dragonhunt"), Hand(card: "sol_ring"), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Cast(card: "glacial_dragonhunt"),
+      Pass,
+      Choose([]),
+      Expect([StackSize(0), InZone("sol_ring", "Hand"), InZone("hill_giant", "Battlefield"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "fiery encore deals the discarded card's mana value to a creature",
+    setup: [
+      Hand(card: "fiery_encore"), Hand(card: "hill_giant"),
+      Battlefield(card: "craw_wurm", player: 1), Battlefield(card: "sol_ring", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "fiery_encore", targets: [Object("craw_wurm")])),
+      Cast(card: "fiery_encore"),
+      // Storm triggers even as the turn's first spell, and makes no copies.
+      Pass,
+      Pass,
+      Choose(["hill_giant"]),
+      Rejected(TriggerTargets([Player(1)])),
+      Rejected(TriggerTargets([Object("sol_ring")])),
+      TriggerTargets([Object("craw_wurm")]),
+      Expect([InZone("hill_giant", "Graveyard"), LibraryLost(0, 1), InZone("craw_wurm", "Battlefield")]),
+      ResolveAll,
+      Expect([InZone("craw_wurm", "Graveyard"), InZone("sol_ring", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "fiery encore must discard, but a land triggers nothing",
+    setup: [Hand(card: "fiery_encore"), Hand(card: "mountain"), Battlefield(card: "ornithopter", player: 1)],
+    play: [
+      Cast(card: "fiery_encore"),
+      // Storm triggers even as the turn's first spell, and makes no copies.
+      Pass,
+      Pass,
+      Rejected(Choose([])),
+      Choose(["mountain"]),
+      Expect([StackSize(0), InZone("mountain", "Graveyard"), InZone("ornithopter", "Battlefield"), LibraryLost(0, 1)]),
+    ],
+  ),
+  (
+    name: "each storm copy of fiery encore discards, and its damage resolves before the next copy",
+    setup: [
+      Hand(card: "fiery_encore"), Hand(card: "ornithopter"), Hand(card: "sol_ring"), Hand(card: "hill_giant"),
+      Battlefield(card: "ajani_steadfast", player: 1), Battlefield(card: "craw_wurm", player: 1),
+    ],
+    play: [
+      Cast(card: "ornithopter"),
+      ResolveAll,
+      Cast(card: "fiery_encore"),
+      Expect([StackSize(2)]),
+      Pass,
+      Expect([StackSize(2)]),
+      Pass,
+      Choose(["sol_ring"]),
+      TriggerTargets([Object("ajani_steadfast")]),
+      Expect([StackSize(2), LibraryLost(0, 1), Counters("ajani_steadfast", Loyalty, 4)]),
+      Pass,
+      // Sol Ring's mana value is 1. The original spell is still waiting.
+      Expect([StackSize(1), Counters("ajani_steadfast", Loyalty, 3), InZone("hill_giant", "Hand")]),
+      Pass,
+      Choose(["hill_giant"]),
+      TriggerTargets([Object("craw_wurm")]),
+      Pass,
+      Expect([
+        StackSize(0), LibraryLost(0, 2), InZone("craw_wurm", "Graveyard"),
+        Counters("ajani_steadfast", Loyalty, 3), InZone("fiery_encore", "Graveyard"),
+      ]),
+    ],
+  ),
+]

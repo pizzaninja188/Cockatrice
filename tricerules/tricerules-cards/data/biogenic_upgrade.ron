@@ -1,0 +1,16 @@
+// Oracle 30812870-87c0-469c-95a5-811d5a181e72; Oracle text and rulings fetched from Scryfall 2027-01-01.
+// CR 601.2d (the division is announced with the targets, at least one counter each), 608.2b (an
+// illegal target's share is lost; 2019-01-25 ruling) and 701.10e (doubling puts that many more
+// +1/+1 counters, counting those already there, so counter replacements apply again).
+(
+  id: "biogenic_upgrade",
+  name: "Biogenic Upgrade",
+  face_id: "biogenic_upgrade",
+  mana_cost: "{4}{G}{G}",
+  types: ["Sorcery"],
+  spell_effect: [
+    DistributeCounters(counter: PlusOnePlusOne, count: 3, subject: Chosen((kind: Creature))),
+    DoubleCounters(counter: Some(PlusOnePlusOne), subject: Chosen((kind: Creature))),
+  ],
+  targeting: Some((groups: [(min: 1, max: 3, effect_indices: [0, 1])])),
+)

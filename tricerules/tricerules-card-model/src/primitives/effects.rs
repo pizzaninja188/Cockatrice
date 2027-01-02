@@ -1522,6 +1522,11 @@ pub enum ResolutionReceiptCondition {
     /// Yathan Roadwatcher, Faebloom Trick and The Ancient One share it. The reflexive ability's
     /// amounts read a card receipt through [`CardResultSource::PerformedAction`].
     Performed,
+    /// "When you discard a nonland card this way": the bound discard was performed and at least
+    /// one card it discarded had this type. The discard itself stays unrestricted, so a land may
+    /// be discarded and creates nothing (Glacial Dragonhunt, Fiery Encore). A card put into a
+    /// hidden zone unrevealed has no defined type and never matches (CR 701.9c).
+    DiscardedCard { card_type: CardTypeFilter },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -3481,8 +3486,10 @@ pub enum SpellEffectKind {
     /// (CR 601.2d, 602.2b). Ajani, Sleeper Agent and Ajani, Mentor of Heroes share this leaf;
     /// their authored target groups distinguish optional targets and controller restrictions.
     /// Omnivorous Flytrap announces its division as its trigger is put on the stack (CR 603.3d).
-    /// Admitted only as the one distribution of a direct nonmodal activated or triggered ability
-    /// list with a battlefield source.
+    /// Synchronized Charge and Biogenic Upgrade announce theirs as the spell is cast.
+    /// Admitted only as the one distribution of an instant or sorcery's effect list, of one mode of
+    /// a modal spell, or of a direct nonmodal activated or triggered ability list with a
+    /// battlefield source.
     DistributeCounters {
         counter: CounterKind,
         count: u32,
@@ -7024,6 +7031,23 @@ impl SpellEffectKind {
     }
 
     fn validate_list_shape(effects: &[SpellEffectKind]) -> Result<(), String> {
+        // A flat list records no typed discard result, so the gate would never open.
+        if effects.iter().any(|effect| {
+            effect.contains_legacy_flat_signature(|leaf| {
+                matches!(
+                    leaf,
+                    Self::CreateReflexiveTrigger {
+                        when: Some(ResolutionReceiptCondition::DiscardedCard { .. }),
+                        ..
+                    }
+                )
+            })
+        }) {
+            return Err(
+                "CreateReflexiveTrigger(when: DiscardedCard) requires a Program that binds its discard"
+                    .into(),
+            );
+        }
         // CR 104.3e: a player who has lost follows no further instruction.
         if effects
             .split_last()
@@ -7387,8 +7411,18 @@ impl SpellEffectKind {
         Ok(())
     }
 
-    /// CR 601.2d / 603.3d: a division is announced with the targets, so one ability owns at most
-    /// one, and every chosen target must be able to receive at least one counter.
+    /// Validate a direct item of a spell's effect list or of one of its modes, where a division
+    /// can be announced (CR 601.2d). Its list also needs [`Self::validate_distribution_owner`].
+    pub(crate) fn validate_direct_spell_effect(&self) -> Result<(), String> {
+        if matches!(self, Self::DistributeCounters { .. }) {
+            self.validate_counter_distribution()
+        } else {
+            self.validate(EffectContext::Spell)
+        }
+    }
+
+    /// CR 601.2d / 603.3d: a division is announced with the targets, so one effect list owns at
+    /// most one, and every chosen target must be able to receive at least one counter.
     pub(crate) fn validate_distribution_owner(
         effects: &[Self],
         targeting: Option<&super::TargetingDef>,
@@ -7409,7 +7443,7 @@ impl SpellEffectKind {
             || distributions.next().is_some()
             || targeting.is_some_and(super::TargetingDef::requires_opponent_choice)
         {
-            return Err("counter distribution requires one direct nonmodal battlefield activated or triggered ability with controller-chosen targets".into());
+            return Err("counter distribution requires one instant or sorcery spell, spell mode, or direct nonmodal battlefield activated or triggered ability with controller-chosen targets".into());
         }
         let schema = super::TargetSchema::compile(effects, targeting)?;
         if schema.groups.iter().any(|group| {
@@ -7693,7 +7727,7 @@ impl SpellEffectKind {
         }
         if matches!(self, Self::DistributeCounters { .. }) {
             return Err(
-                "counter distribution requires a direct nonmodal battlefield activated or triggered ability"
+                "counter distribution requires a direct instruction of a spell, spell mode, or nonmodal battlefield activated or triggered ability"
                     .into(),
             );
         }
@@ -12785,13 +12819,69 @@ mod counter_distribution_tests {
             let invalid: TriggeredAbilityDef = ron::from_str(&changed).unwrap();
             assert!(invalid.validate_shape().is_err(), "{changed}");
         }
-        // Spells, modes, Programs and nested instructions never inherit this exception.
+        // Ability modes, Programs and nested instructions never inherit this exception. A spell's
+        // own list or mode does, through its registry and modal validation.
         assert!(ability.effect[0]
             .validate(super::EffectContext::Spell)
             .is_err());
         assert!(ability.effect[0]
             .validate(super::EffectContext::Ability)
             .is_err());
+    }
+
+    #[test]
+    fn spells_and_spell_modes_own_one_direct_counter_distribution() {
+        use crate::CardRegistry;
+        // Synchronized Charge prints the plain form; Abzan Charm prints it as one mode.
+        const LIST: &str = r#"[DistributeCounters(counter:PlusOnePlusOne,count:2,subject:Chosen((kind:Creature))),GainLife(amount:1,who:Controller)]"#;
+        const TARGETING: &str = r#"Some((groups:[(min:1,max:2,effect_indices:[0])]))"#;
+        let accepts = |types: &str, body: &str| {
+            let card = format!(
+                r#"(id:"fixture",name:"Fixture",face_id:"fixture",mana_cost:"{{G}}",types:{types},{body})"#
+            );
+            CardRegistry::from_chunks_and_tokens(&[&card], &[]).is_ok()
+        };
+        let plain = format!("spell_effect:{LIST},targeting:{TARGETING}");
+        let modal = format!(
+            r#"modal_spell:Some((min_modes:1,max_modes:1,modes:[(mode_id:"mode_01",presentation:Fallback,effects:{LIST},targeting:{TARGETING}),
+            (mode_id:"mode_02",presentation:Fallback,effects:[GainLife(amount:1,who:Controller)])]))"#
+        );
+        let distribution =
+            "DistributeCounters(counter:PlusOnePlusOne,count:2,subject:Chosen((kind:Creature)))";
+        for body in [&plain, &modal] {
+            assert!(accepts(r#"["Sorcery"]"#, body), "{body}");
+            for invalid in [
+                body.replace("count:2", "count:0"),
+                body.replace("max:2", "max:3"),
+                body.replace("kind:Creature", "kind:AnyPlayer"),
+                // Two divisions in one list.
+                body.replace(
+                    "GainLife(amount:1,who:Controller)]",
+                    &format!("{distribution}]"),
+                ),
+                // A nested instruction.
+                body.replace(
+                    distribution,
+                    &format!("Conditional(condition:SourceTapped,effect:{distribution})"),
+                ),
+            ] {
+                assert!(!accepts(r#"["Sorcery"]"#, &invalid), "{invalid}");
+            }
+        }
+        // A mode of an ability still has no announced division.
+        let ability_mode = format!(
+            r#"power:1,toughness:1,triggered_abilities:[(ability_id:"t",presentation:Fallback,
+            trigger:WhenSelfEntersBattlefield,effect:[],{modal})]"#
+        )
+        .replace("modal_spell:", "modal:");
+        assert!(!accepts(r#"["Creature"]"#, &ability_mode));
+        assert!(accepts(
+            r#"["Creature"]"#,
+            &ability_mode.replace(
+                distribution,
+                "PutCounters(counter:PlusOnePlusOne,count:2,subject:Chosen((kind:Creature)))"
+            )
+        ));
     }
 }
 

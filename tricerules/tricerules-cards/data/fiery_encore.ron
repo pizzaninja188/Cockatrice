@@ -1,0 +1,31 @@
+// Oracle 921e7f6b-bf49-46f1-9fdd-b0e5fde5a5a1; Oracle text and rulings fetched from Scryfall 2027-01-01.
+// CR 603.12 (a land may be discarded and triggers nothing; the target is chosen as the reflexive
+// ability goes on the stack), 603.7d (this spell is its source), 701.9c (a card discarded to a hidden
+// zone has no type or mana value to read) and 702.40a (each Storm copy discards and triggers itself).
+(
+  id: "fiery_encore",
+  name: "Fiery Encore",
+  face_id: "fiery_encore",
+  mana_cost: "{4}{R}",
+  types: ["Sorcery"],
+  spell_keywords: [Storm],
+  spell_program: Some((body: (steps: [
+    (id: "discard", bind: ["discarded"], kind: Perform(Discard(who: Controller, quantity: Exact(1)))),
+    (id: "draw", kind: Perform(Draw(count: 1))),
+    (id: "when_you_discard_nonland", input: Some("discarded"), kind: Perform(CreateReflexiveTrigger(
+      when: Some(DiscardedCard(card_type: Nonland)),
+      ability: (
+        ability_id: "reflexive_01",
+        presentation: OracleFragment(line: 1, part: Sentence(2)),
+        effect: [DamageTarget(
+          amount: Count(CardResultCharacteristicSum(
+            filter: (source: PerformedAction, action: Discard, players: Controller),
+            characteristic: ManaValue,
+          )),
+          target: (kind: AnyPermanent, permanent_types: [Creature, Planeswalker]),
+        )],
+        targeting: Some((groups: [(min: 1, max: 1, effect_indices: [0])])),
+      ),
+    ))),
+  ]))),
+)

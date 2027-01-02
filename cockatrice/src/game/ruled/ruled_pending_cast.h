@@ -1063,6 +1063,9 @@ struct PendingRuledSpellCast
     int fixedDamage = 0;
     bool isDamageTargets = false;
     bool inDamageAllocationMode = false;
+    /// The split covers counters instead of damage. Counter shares use the same per-target amounts
+    /// (selectedTargetDamages) and the same on-board steps until the command is built.
+    bool dividesCounters = false;
     int damageAllocationTotal = 0;
     QVector<int> targetDamageAllocations;
     int xPips = 0;
@@ -1559,6 +1562,38 @@ currentRuledSpellTargetGroup(const PendingRuledSpellCast &spell, const RuledClie
     return data->groups.at(spell.activeTargetGroupPosition);
 }
 
+/// Write one target group of a cast command. Shares in the group the engine offers for counter
+/// division are counters, bound to the exact permanent; elsewhere they are damage. False when the
+/// offer no longer covers a target that needs its share.
+[[nodiscard]] inline bool ruledWriteSpellTargetGroup(const RuledSpellTargetData &data,
+                                                     int groupIndex,
+                                                     const QVector<quint32> &oids,
+                                                     const QVector<quint32> &amounts,
+                                                     int localPlayerId,
+                                                     google::protobuf::RepeatedPtrField<ruled::v1::TargetRef> &targets)
+{
+    const auto group = data.groups.value(groupIndex);
+    const bool counters = data.counterAllocation && data.counterAllocation->groupIndex == groupIndex;
+    for (int i = 0; i < oids.size(); ++i) {
+        auto *target = targets.Add();
+        target->set_object_id(oids.at(i));
+        target->set_group_index(static_cast<quint32>(groupIndex));
+        target->set_kind(ruledTargetRefKind(group, oids.at(i), localPlayerId));
+        if (counters) {
+            const auto generation = group.validPermanentGenerations.constFind(oids.at(i));
+            if (!data.counterAllocation->valid || i >= amounts.size() || amounts.at(i) == 0 ||
+                generation == group.validPermanentGenerations.cend()) {
+                return false;
+            }
+            target->set_counter_amount(amounts.at(i));
+            target->set_expected_zone_change_generation(generation.value());
+        } else if (i < amounts.size()) {
+            target->set_damage_amount(amounts.at(i));
+        }
+    }
+    return true;
+}
+
 /// Every staged spell target, including the active group's in-progress picks. Those live in
 /// `selectedTargetOids` and reach `selectedTargetOidsByGroup` only when the group advances, so a
 /// constraint within the active group (such as an engine-published relation) must read them here.
@@ -2012,8 +2047,10 @@ ruledAdvancePendingActivatedTargetGroup(PendingActivatedAbility &ability,
                     mode.selectedTargetDamagesByGroup[spell.activeTargetGroupPosition] = spell.selectedTargetDamages;
                 }
                 for (int groupIndex = 0; groupIndex < data->groups.size(); ++groupIndex) {
+                    const bool active =
+                        modePosition == spell.activeModePosition && groupIndex == spell.activeTargetGroupPosition;
                     prune(mode.selectedTargetOidsByGroup[groupIndex], mode.selectedTargetDamagesByGroup[groupIndex],
-                          nullptr, data->groups.at(groupIndex),
+                          active ? &spell.targetDamageAllocations : nullptr, data->groups.at(groupIndex),
                           ruledSelectedTargetRefs(*data, mode.selectedTargetOidsByGroup, localPlayerId));
                     if (modePosition == spell.activeModePosition && groupIndex == spell.activeTargetGroupPosition) {
                         spell.selectedTargetOids = mode.selectedTargetOidsByGroup.at(groupIndex);
@@ -2351,6 +2388,9 @@ public:
         Changed
     };
     DamageAllocationStep prepareSpellDamageAllocation();
+    /// The active spell target group shares a fixed number of counters (CR 601.2d).
+    static bool activeGroupDividesCounters(const PendingRuledSpellCast &spell, const RuledClientState &state);
+    DamageAllocationStep prepareSpellCounterAllocation(const RuledClientState &state);
     enum class CounterAllocationStep { Ready, Invalid, Allocating };
     CounterAllocationStep prepareAbilityCounterAllocation(const RuledSpellTargetData &data);
     bool applyAbilityCounterAllocation(const RuledSpellTargetData &data, const QVector<int> &amounts);

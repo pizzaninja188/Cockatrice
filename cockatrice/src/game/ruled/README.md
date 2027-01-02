@@ -155,7 +155,7 @@ existing order after target reconciliation. Mana text is engine-authored present
 an independent source of casting legality.
 
 `ruled_pending_targets.cpp` implements the same transaction owner's headless target-group and
-selected-mode progression, damage allocation, and selection-display queries. State transitions
+selected-mode progression, damage and counter allocation, and selection-display queries. State transitions
 return their result to the UI bridge; they never send commands or emit UI notifications.
 
 Two writer groups, and they must not be confused:
@@ -323,7 +323,7 @@ Every signal is declared on `RuledClientState` and emitted by it or by the dispa
 | `combatDamageUiChanged()` | `TabGame` | Assign-combat-damage prompt (creature, assigned/total, legality). |
 | `spellTargetSelectionChanged()` | `CardItem`, `PlayerTarget` | Repaint target highlights. |
 | `triggerCounterDivisionRequested()` | `RuledPaymentUi` | Two or more confirmed trigger targets share counters: ask for each amount, then `submitPendingTriggerCounterDivision`. |
-| `spellDamageAllocationUiChanged()` | `CardItem`, `PlayerTarget`, `TabGame` | Repaint per-target damage allocation. |
+| `spellDamageAllocationUiChanged()` | `CardItem`, `PlayerTarget`, `TabGame` | Repaint per-target damage or counter allocation. |
 | `battlefieldMapUpdated()` | `CardItem`, `TabGame` | Repaint after the identity maps change. |
 | `stackHasItemsChanged(bool)` | `TabGame`, `GamePromptWidget` | Stack window visibility; pass-priority button text. |
 | `stackOrderChanged(QList<quint32>)` | `TabGame` | Re-sort the stack window (LIFO; `Event_MoveCard` may arrive before `stack_pushed`). |

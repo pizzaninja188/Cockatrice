@@ -1601,17 +1601,11 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildCommand(RuledPlayerA
                                                pendingRuledSpellCast.source)
                     : RuledSpellTargetData{};
         for (int groupIndex = 0; groupIndex < pendingRuledSpellCast.selectedTargetOidsByGroup.size(); ++groupIndex) {
-            const auto &oids = pendingRuledSpellCast.selectedTargetOidsByGroup.at(groupIndex);
-            const auto &damages = pendingRuledSpellCast.selectedTargetDamagesByGroup.value(groupIndex);
-            const auto group = targetData.groups.value(groupIndex);
-            for (int i = 0; i < oids.size(); ++i) {
-                auto *target = cast->add_targets();
-                target->set_object_id(oids.at(i));
-                target->set_group_index(static_cast<quint32>(groupIndex));
-                target->set_kind(ruledTargetRefKind(group, oids.at(i), localPlayerId));
-                if (i < damages.size()) {
-                    target->set_damage_amount(damages.at(i));
-                }
+            if (!ruledWriteSpellTargetGroup(targetData, groupIndex,
+                                            pendingRuledSpellCast.selectedTargetOidsByGroup.at(groupIndex),
+                                            pendingRuledSpellCast.selectedTargetDamagesByGroup.value(groupIndex),
+                                            localPlayerId, *cast->mutable_targets())) {
+                return std::nullopt;
             }
         }
     } else {
@@ -1619,17 +1613,10 @@ std::optional<ruled::v1::RuledCommand> RuledPaymentUi::buildCommand(RuledPlayerA
             auto *selectedMode = cast->add_selected_modes();
             selectedMode->set_mode_index(static_cast<quint32>(mode.modeIndex));
             for (int groupIndex = 0; groupIndex < mode.selectedTargetOidsByGroup.size(); ++groupIndex) {
-                const auto &oids = mode.selectedTargetOidsByGroup.at(groupIndex);
-                const auto &damages = mode.selectedTargetDamagesByGroup.value(groupIndex);
-                for (int i = 0; i < oids.size(); ++i) {
-                    auto *target = selectedMode->add_targets();
-                    target->set_object_id(oids.at(i));
-                    target->set_group_index(static_cast<quint32>(groupIndex));
-                    target->set_kind(
-                        ruledTargetRefKind(mode.targets.groups.value(groupIndex), oids.at(i), localPlayerId));
-                    if (i < damages.size()) {
-                        target->set_damage_amount(damages.at(i));
-                    }
+                if (!ruledWriteSpellTargetGroup(mode.targets, groupIndex, mode.selectedTargetOidsByGroup.at(groupIndex),
+                                                mode.selectedTargetDamagesByGroup.value(groupIndex), localPlayerId,
+                                                *selectedMode->mutable_targets())) {
+                    return std::nullopt;
                 }
             }
         }

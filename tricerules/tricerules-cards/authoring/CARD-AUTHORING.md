@@ -1890,14 +1890,15 @@ resolves among the permanents that match then (Crashing Wave).
 
 "Distribute N counters among one, two, or ... target creatures" is `DistributeCounters(counter: ...,
 count: N, subject: Chosen((kind: Creature)))`. The player divides the counters while choosing
-targets (CR 601.2d), so it is accepted only once, directly in the effect list of a nonmodal
-activated or triggered ability of a battlefield permanent, and its target group's `max` cannot
-exceed N. Spells, modes, Programs and nested instructions do not support it yet.
+targets (CR 601.2d), so it is accepted only once, directly in an effect list: an instant's or
+sorcery's `spell_effect` (Synchronized Charge, Biogenic Upgrade), one mode of a modal spell, or a
+nonmodal activated or triggered ability of a battlefield permanent. Its target group's `max` cannot
+exceed N. Modes of abilities, Programs and nested instructions do not support it yet.
 
 "Double the number of +1/+1 counters on ..." is `DoubleCounters(counter: Some(PlusOnePlusOne),
 subject: ...)`; omit `counter` to double every kind (Deepglow Skate). It may be the instruction of a
 `Conditional`. For "on those creatures", bind it to the distribution's target group, as Omnivorous
-Flytrap does with `effect_indices: [0, 1]`.
+Flytrap and Biogenic Upgrade do with `effect_indices: [0, 1]`.
 
 ### Endure
 
@@ -3885,6 +3886,12 @@ receipt's own type says what was done, so one gate serves every receipt-bearing 
   discarded, including one a replacement put into a hidden zone (CR 701.9c; The Ancient One). Use
   `Exact(1)`, `OptionalExact`, `UpTo` or `AnyNumber`: the receipt does not record how far a
   mandatory discard of several cards fell short, so those are rejected.
+
+"When you discard a nonland card this way" after an unrestricted discard uses
+`when: Some(DiscardedCard(card_type: Nonland))` on the same bound discard (Glacial Dragonhunt, Fiery
+Encore). It needs at least one discarded card of that type; a card put into a hidden zone unrevealed
+has no type and never matches. Don't filter the discard instead: the player may discard a land.
+Use a filtered `DiscardCard` cost only where the printed discard is itself restricted (Hypothesizzle).
 
 The reflexive child's amounts read a card receipt with `CardResultFilter` source `PerformedAction`,
 as a total count or a `CardResultCharacteristicSum`. A discard and a mill supply mana value, a

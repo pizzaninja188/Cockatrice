@@ -213,6 +213,8 @@ public:
     [[nodiscard]] bool spellDamageAllocationIsLegal() const;
     [[nodiscard]] int spellDamageAllocationAssignedTotal() const;
     [[nodiscard]] int spellDamageAllocationMaxTotal() const;
+    /// The pending spell's split is counters (Biogenic Upgrade), not damage.
+    [[nodiscard]] bool spellAllocationDividesCounters() const;
     bool tryBumpSpellDamageAllocationForCard(CardItem *card, int delta);
     bool tryBumpSpellDamageAllocationForPlayer(PlayerLogic *targetPlayer, int delta);
     void confirmSpellDamageAllocation();
