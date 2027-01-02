@@ -1,0 +1,22 @@
+// Oracle 9ce5cc2f-e223-4c3b-adc1-c0109fd31762; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 303.4, 605.1a, 613.1f and 701.16a; copy of Gift of Paradise with investigate.
+(
+  id: "weirding_wood",
+  name: "Weirding Wood",
+  face_id: "weirding_wood",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: AnyPermanent, permanent_types: [Land]))],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Investigate(count: 1)],
+  )],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([3]), definition: AttachedModifier(activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleFragment(line: 3, part: Quote(1)),
+    costs: [Tap],
+    effect: [ProduceMana(options: [(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)])],
+  )]))],
+)

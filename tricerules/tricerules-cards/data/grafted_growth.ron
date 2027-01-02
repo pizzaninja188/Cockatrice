@@ -1,0 +1,26 @@
+// Oracle c4525b1c-5c3d-494e-b660-ba5a5a28f621; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 303.4, 603.3d, 605.1a and 613.1f; copy of Gift of Paradise with an enters counter.
+(
+  id: "grafted_growth",
+  name: "Grafted Growth",
+  face_id: "grafted_growth",
+  mana_cost: "{2}{G}",
+  types: ["Enchantment", "Aura"],
+  spell_effect: [AuraAttach(target: (kind: AnyPermanent, permanent_types: [Land]))],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Chosen((any_of: Some([
+      (kind: Creature, controller: You),
+      (kind: AnyPermanent, required_subtypes: ["Vehicle"], controller: You),
+    ]))))],
+    targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature or Vehicle you control", effect_indices: [0])])),
+  )],
+  static_abilities: [(ability_id: "static_01", presentation: OracleLines([3]), definition: AttachedModifier(activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleFragment(line: 3, part: Quote(1)),
+    costs: [Tap],
+    effect: [ProduceMana(options: [(w: 2), (u: 2), (b: 2), (r: 2), (g: 2)])],
+  )]))],
+)

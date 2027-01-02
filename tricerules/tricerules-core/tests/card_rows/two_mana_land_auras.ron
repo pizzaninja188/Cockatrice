@@ -1,0 +1,57 @@
+// Auras granting an enchanted land "Add two mana of any one color" (#560).
+[
+  (
+    name: "weirding wood investigates and gives the land two mana of one color",
+    setup: [
+      Hand(card: "weirding_wood"),
+      Battlefield(card: "forest", name: "land"),
+      Battlefield(card: "grizzly_bears"),
+    ],
+    play: [
+      Rejected(Cast(card: "weirding_wood", targets: [Object("grizzly_bears")])),
+      Cast(card: "weirding_wood", targets: [Object("land")]),
+      ResolveAll,
+      Expect([Attached("weirding_wood", "land"), Tokens(0, "clue", 1), Tokens(1, "clue", 0)]),
+      Activate(source: "land", ability: 1, mana_option: 3),
+      Expect([Mana(0, "{R}{R}"), Tapped("land")]),
+    ],
+  ),
+  (
+    name: "grafted growth counters a creature you control and enchants any land",
+    setup: [
+      Hand(card: "grafted_growth"),
+      Battlefield(card: "forest", name: "land", player: 1),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "grizzly_bears", name: "theirs", player: 1),
+    ],
+    play: [
+      Cast(card: "grafted_growth", targets: [Object("land")]),
+      Pass,
+      Rejected(TriggerTargets([Object("theirs")])),
+      Rejected(TriggerTargets([Object("land")])),
+      TriggerTargets([Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([Attached("grafted_growth", "land"), Counters("grizzly_bears", PlusOnePlusOne, 1), Counters("theirs", PlusOnePlusOne, 0)]),
+      AdvanceTo(1, "Main1"),
+      Activate(source: "land", player: 1, ability: 1, mana_option: 0),
+      Expect([Mana(1, "{W}{W}")]),
+    ],
+  ),
+  (
+    name: "grafted growth can counter a noncreature vehicle you control",
+    setup: [
+      Hand(card: "grafted_growth"),
+      Battlefield(card: "forest", name: "land"),
+      Battlefield(card: "aradara_express"),
+    ],
+    play: [
+      Cast(card: "grafted_growth", targets: [Object("land")]),
+      Pass,
+      TriggerTargets([Object("aradara_express")]),
+      ResolveAll,
+      Expect([Counters("aradara_express", PlusOnePlusOne, 1)]),
+      Activate(source: "land", ability: 1, mana_option: 4),
+      Expect([Mana(0, "{G}{G}")]),
+    ],
+  ),
+]
