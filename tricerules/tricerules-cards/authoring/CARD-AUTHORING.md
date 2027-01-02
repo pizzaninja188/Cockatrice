@@ -2087,17 +2087,19 @@ tokenness are not characteristics. Devotion reads mana costs by controller (laye
 consumer is checked against every layer it writes (CR 613.8):
 
 - A read of layer R gating an effect that writes layer L is admitted when the engine has finished R
-  before it evaluates the condition: R earlier than L, and never past layer 5, the snapshot every
-  layer 6/7 condition reads. It is also admitted when R is L and the engine dependency-orders L.
+  before it evaluates the reading: R earlier than L and, for a condition, never past layer 5, the
+  snapshot every layer 6/7 condition reads. It is also admitted when R is L and the engine dependency-orders L.
   Only layer 4 is: type-changing effects, their conditions included, are ordered by CR 613.8a.
 - So a type change may be gated on devotion (Nylea, Purphoros) or on a count of creatures or
   artifacts, but not on colors. A color change may read types but not colors, and a name change may
-  read only mana value and control. CDAs, `CountScaledSelfPt` and other static P/T counts, and the
-  conditions of P/T or keyword changes may read everything through layer 5: plain creature and
-  permanent counts, distinct names, mana-value aggregates, and the per-player
-  `HasMoreThanController` / `HasFewerThanController` land and creature comparisons, quantified by
-  `ForPlayers` or counted by `PlayersMatching`. Keyword and power reads are rejected,
-  including `ControlsCreatureTiedForGreatestPower`.
+  read only mana value and control. The conditions of P/T or keyword changes may read everything
+  through layer 5: plain creature and permanent counts, distinct names, mana-value aggregates, and
+  the per-player `HasMoreThanController` / `HasFewerThanController` land and creature comparisons,
+  quantified by `ForPlayers` or counted by `PlayersMatching`. Their keyword and power reads are
+  rejected, including `ControlsCreatureTiedForGreatestPower`.
+- CDAs, `CountScaledSelfPt` and other static P/T counts are evaluated in layer 7, so they may also
+  read finished layer 6: `required_keywords: [Shadow]` counts the creatures that have shadow now,
+  granted or printed (Dauthi Warlord). Power and toughness reads are rejected.
 - A modifier is checked once per layer it writes (`StaticAbilityDef::condition_gated_layers`): an
   attached modifier that sets colors and grants a keyword is checked as a layer-5 and a layer-6
   writer.

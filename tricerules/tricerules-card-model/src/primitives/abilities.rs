@@ -5433,7 +5433,7 @@ pub enum StaticAbilityDef {
         can_attack_as_though_without_defender: bool,
     },
     /// CR 613 layer 7c: this permanent gets a signed amount for each element of a dependency-free
-    /// public count. Battlefield counts use pre-layer-7 type/subtype and physical-state facts;
+    /// public count. Battlefield counts use pre-layer-7 characteristics, current keywords included;
     /// graveyard card counts read derived graveyard characteristics, including CDA-defined power
     /// (Carrion Grub; CR 604.3).
     CountScaledSelfPt {

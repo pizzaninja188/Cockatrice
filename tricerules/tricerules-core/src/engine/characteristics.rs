@@ -749,11 +749,8 @@ impl CharacteristicsEvaluator<'_> {
         early_view: &EarlyLayerView,
     ) -> Option<Characteristics> {
         let object = self.state.objects.get(&oid)?;
-        let mut result = early_view.objects.get(&oid)?.characteristics.clone();
-
-        let pre_layer_6 = result.clone();
-        let layer_6_effects = self.ordered_layer_6_effects(oid, &pre_layer_6);
-        self.apply_layer_6_abilities(object, &mut result, &layer_6_effects);
+        let pre_layer_6 = early_view.objects.get(&oid)?.characteristics.clone();
+        let (mut result, layer_6_effects) = self.through_layer_6(object, &pre_layer_6);
         // Layer-7 scopes may inspect current keywords. Resolve their membership only after all
         // layer-6 additions/removals have been applied; a keyword grant in layer 6 and a P/T
         // modifier in layer 7 are in different layers, so this adds no 613.8 dependency.
@@ -766,6 +763,19 @@ impl CharacteristicsEvaluator<'_> {
         ));
         self.apply_layer_7_power_toughness(oid, object, &mut result, &ordered_effects, early_view);
         Some(result)
+    }
+
+    /// `object`'s characteristics with layer 6 applied to `pre_layer_6`, and the effects that
+    /// applied. Every scope and condition it evaluates reads at most layer 5.
+    fn through_layer_6(
+        &self,
+        object: &GameObject,
+        pre_layer_6: &Characteristics,
+    ) -> (Characteristics, Vec<&ContinuousEffect>) {
+        let effects = self.ordered_layer_6_effects(object.id, pre_layer_6);
+        let mut result = pre_layer_6.clone();
+        self.apply_layer_6_abilities(object, &mut result, &effects);
+        (result, effects)
     }
 
     fn duplicant_link_key(
@@ -814,20 +824,25 @@ impl CharacteristicsEvaluator<'_> {
             })
     }
 
-    /// A battlefield object's characteristics for a static count: the early-layer view when
-    /// one is being built, otherwise layers 1-5.
+    /// A battlefield object's characteristics for `count`, a static P/T count evaluated in layer
+    /// 7: layers 1-5, from the early-layer view when it holds the object, and then layer 6 when
+    /// the count reads abilities. Layer 6 never reads a layer-7 result, so a creature may count
+    /// itself (CR 613.1f, 613.4a).
     fn static_battlefield_characteristics(
         &self,
+        count: &CountExpression,
         early_view: Option<&EarlyLayerView>,
         oid: ObjectId,
     ) -> Option<Characteristics> {
-        early_view
-            .and_then(|view| {
-                view.objects
-                    .get(&oid)
-                    .map(|object| object.characteristics.clone())
-            })
-            .or_else(|| self.characteristics_through_layer_5(oid))
+        let pre_layer_6 = early_view
+            .and_then(|view| view.objects.get(&oid))
+            .map(|object| object.characteristics.clone())
+            .or_else(|| self.characteristics_through_layer_5(oid))?;
+        if !count.reads_battlefield_abilities() {
+            return Some(pre_layer_6);
+        }
+        let object = self.state.objects.get(&oid)?;
+        Some(self.through_layer_6(object, &pre_layer_6).0)
     }
 
     /// CR 109.5: the "you" of a static count. It is the current controller on the battlefield or
@@ -856,7 +871,8 @@ impl CharacteristicsEvaluator<'_> {
     }
 
     /// Evaluate a public, dependency-free count for a static P/T scaling modifier inside the
-    /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics, so a layer-7
+    /// layer pipeline. Battlefield counts use pre-layer-7 derived characteristics
+    /// ([`Self::static_battlefield_characteristics`]), so a layer-7
     /// effect cannot recurse into itself; graveyard counts read each card's derived
     /// characteristics in the graveyard, which validation keeps acyclic (CR 604.3, 613.8;
     /// `LayeredReads::validate_for`). Mirrors `CountExpression::validate_static_count`. A
@@ -888,7 +904,7 @@ impl CharacteristicsEvaluator<'_> {
             )),
             CountExpression::BattlefieldCreatures { .. } => {
                 battlefield_quantity_value(self.state, self.registry, expression, context, |oid| {
-                    self.static_battlefield_characteristics(early_view, oid)
+                    self.static_battlefield_characteristics(expression, early_view, oid)
                 })
             }
             // Registry admission keeps event-observed cohorts out of static readings.
@@ -900,7 +916,9 @@ impl CharacteristicsEvaluator<'_> {
                 context,
                 None,
                 super::history::CohortReaders {
-                    battlefield: |oid| self.static_battlefield_characteristics(early_view, oid),
+                    battlefield: |oid| {
+                        self.static_battlefield_characteristics(expression, early_view, oid)
+                    },
                     graveyard: |oid| self.static_graveyard_characteristics(early_view, oid),
                 },
             ),
@@ -5809,6 +5827,59 @@ mod tests {
         );
         assert_eq!(engine.effective_power(theirs), Some(2));
         assert_eq!(engine.effective_power(late), Some(2));
+    }
+
+    /// Issue #577: a layer-7 count reads keywords after layer 6, here a count-scaled modifier and a
+    /// characteristic-defining ability that see a static keyword grant come and go. The grant's
+    /// own recipients include both counting creatures, which must not recurse.
+    #[test]
+    fn issue_577_layer_7_counts_read_keywords_granted_in_layer_6() {
+        let mut engine = GameEngine::new_with_default_decks(
+            tricerules_cards::registry::global(),
+            577_001,
+            &[0, 1],
+            20,
+        )
+        .expect("new engine");
+        engine.registry = Box::leak(Box::new(
+            CardRegistry::from_chunks_and_tokens(
+                &[
+                    r#"(id: "modifier", name: "Modifier", face_id: "modifier", types: ["Creature"], power: 1, toughness: 1,
+                        static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                            definition: CountScaledSelfPt(count: BattlefieldCreatures(filter: (controllers: All, matching: (kind: Creature, required_keywords: [Flying]))), power_per_match: 1, toughness_per_match: 1))])"#,
+                    r#"(id: "definer", name: "Definer", face_id: "definer", types: ["Creature"],
+                        characteristic_defining_abilities: [(ability_id: "characteristic_01", presentation: Fallback,
+                            definition: CountScaledPowerToughness(count: Affine(constant: 1, terms: [(coefficient: 2, quantity: BattlefieldPermanents(filter: (controllers: All, matching: (kind: AnyPermanent, required_keywords: [Flying]))))]), power_per_match: 1, toughness_per_match: 1))])"#,
+                    r#"(id: "flyer", name: "Flyer", face_id: "flyer", types: ["Creature"], power: 1, toughness: 1, keywords: [Flying])"#,
+                    r#"(id: "granter", name: "Granter", face_id: "granter", types: ["Enchantment"],
+                        static_abilities: [(ability_id: "static_01", presentation: Fallback,
+                            definition: GrantKeywordToPermanents(filter: (kind: Creature, controller: You), keyword: Flying))])"#,
+                ],
+                &[],
+            )
+            .expect("keyword-count fixtures"),
+        ));
+        let modifier = insert_fixture(&mut engine, 0, "modifier", Zone::Battlefield);
+        engine.emit_static_abilities_on_enter(modifier);
+        let definer = insert_fixture(&mut engine, 0, "definer", Zone::Battlefield);
+        insert_fixture(&mut engine, 1, "flyer", Zone::Battlefield);
+        let powers = |engine: &GameEngine| {
+            (
+                engine.effective_power(modifier),
+                engine.effective_power(definer),
+            )
+        };
+        assert_eq!(powers(&engine), (Some(2), Some(3)), "one printed flyer");
+
+        let granter = insert_fixture(&mut engine, 0, "granter", Zone::Battlefield);
+        engine.emit_static_abilities_on_enter(granter);
+        assert_eq!(powers(&engine), (Some(4), Some(7)), "both counters now fly");
+
+        engine
+            .state
+            .continuous_effects
+            .retain(|effect| effect.source_id != Some(granter));
+        assert_eq!(powers(&engine), (Some(2), Some(3)));
     }
 
     /// Issue #342: a registry whose only cards are fixtures for public graveyard counts.
