@@ -1,0 +1,18 @@
+// Oracle 113d6c3c-3492-47aa-81d1-359d852d8d0a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "waveskimmer_aven",
+  name: "Waveskimmer Aven",
+  face_id: "waveskimmer_aven",
+  mana_cost: "{2}{G}{W}{U}",
+  types: ["Creature", "Bird", "Soldier"],
+  power: 2,
+  toughness: 4,
+  keywords: [Flying],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

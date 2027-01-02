@@ -1,0 +1,17 @@
+// Oracle 2b8ef83b-1a1d-4299-ab69-e9e296bb224d; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "akrasan_squire",
+  name: "Akrasan Squire",
+  face_id: "akrasan_squire",
+  mana_cost: "{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

@@ -1,0 +1,18 @@
+// Oracle e4b036ef-5319-4ccc-8777-7b1298119f90; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "knight_of_infamy",
+  name: "Knight of Infamy",
+  face_id: "knight_of_infamy",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  protections: [Color(White)],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

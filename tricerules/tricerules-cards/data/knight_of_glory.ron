@@ -1,0 +1,18 @@
+// Oracle 10b8fd4d-1696-4b0d-b791-7bd3de504457; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "knight_of_glory",
+  name: "Knight of Glory",
+  face_id: "knight_of_glory",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Knight"],
+  power: 2,
+  toughness: 1,
+  protections: [Color(Black)],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

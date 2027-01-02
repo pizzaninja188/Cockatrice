@@ -1,0 +1,18 @@
+// Oracle 7ef8df9f-3fab-44fd-b5a9-f57e54dbc38e; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "guardians_of_akrasa",
+  name: "Guardians of Akrasa",
+  face_id: "guardians_of_akrasa",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Human", "Soldier"],
+  power: 0,
+  toughness: 4,
+  keywords: [Defender],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

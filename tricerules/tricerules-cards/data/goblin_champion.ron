@@ -1,0 +1,18 @@
+// Oracle 414446e7-44fa-455c-8cf4-8afa170b6586; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "goblin_champion",
+  name: "Goblin Champion",
+  face_id: "goblin_champion",
+  mana_cost: "{R}",
+  types: ["Creature", "Goblin", "Warrior"],
+  power: 0,
+  toughness: 1,
+  keywords: [Haste],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

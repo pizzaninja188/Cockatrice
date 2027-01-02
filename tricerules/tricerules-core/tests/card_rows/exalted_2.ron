@@ -1,0 +1,187 @@
+// Creatures with exalted (queue q211-01).
+[
+  (
+    name: "akrasan squire attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "akrasan_squire")],
+    play: [
+      Attack(["akrasan_squire"]),
+      ResolveAll,
+      Expect([PowerToughness("akrasan_squire", 2, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("akrasan_squire", 1, 1)]),
+    ],
+  ),
+  (
+    name: "aven squire attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "aven_squire")],
+    play: [
+      Attack(["aven_squire"]),
+      ResolveAll,
+      Expect([PowerToughness("aven_squire", 2, 2), Has("aven_squire", Flying)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("aven_squire", 1, 1)]),
+    ],
+  ),
+  (
+    name: "knight of glory attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "knight_of_glory")],
+    play: [
+      Attack(["knight_of_glory"]),
+      ResolveAll,
+      Expect([PowerToughness("knight_of_glory", 3, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("knight_of_glory", 2, 1)]),
+    ],
+  ),
+  (
+    name: "sigiled behemoth attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "sigiled_behemoth")],
+    play: [
+      Attack(["sigiled_behemoth"]),
+      ResolveAll,
+      Expect([PowerToughness("sigiled_behemoth", 6, 5)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("sigiled_behemoth", 5, 4)]),
+    ],
+  ),
+  (
+    name: "goblin champion attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "goblin_champion")],
+    play: [
+      Attack(["goblin_champion"]),
+      ResolveAll,
+      Expect([PowerToughness("goblin_champion", 1, 2), Has("goblin_champion", Haste)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("goblin_champion", 0, 1)]),
+    ],
+  ),
+  (
+    name: "waveskimmer aven attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "waveskimmer_aven")],
+    play: [
+      Attack(["waveskimmer_aven"]),
+      ResolveAll,
+      Expect([PowerToughness("waveskimmer_aven", 3, 5), Has("waveskimmer_aven", Flying)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("waveskimmer_aven", 2, 4)]),
+    ],
+  ),
+  (
+    name: "guardians of akrasa cannot attack but its exalted pumps a lone attacker",
+    setup: [Battlefield(card: "guardians_of_akrasa"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Rejected(Attack(["guardians_of_akrasa"])),
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("guardians_of_akrasa", 0, 4), Has("guardians_of_akrasa", Defender)]),
+    ],
+  ),
+  (
+    name: "court archers attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "court_archers")],
+    play: [
+      Attack(["court_archers"]),
+      ResolveAll,
+      Expect([PowerToughness("court_archers", 2, 4), Has("court_archers", Reach)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("court_archers", 1, 3)]),
+    ],
+  ),
+  (
+    name: "servant of nefarox attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "servant_of_nefarox")],
+    play: [
+      Attack(["servant_of_nefarox"]),
+      ResolveAll,
+      Expect([PowerToughness("servant_of_nefarox", 4, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("servant_of_nefarox", 3, 1)]),
+    ],
+  ),
+  (
+    name: "ethercaste knight attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "ethercaste_knight")],
+    play: [
+      Attack(["ethercaste_knight"]),
+      ResolveAll,
+      Expect([PowerToughness("ethercaste_knight", 2, 4)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("ethercaste_knight", 1, 3)]),
+    ],
+  ),
+  (
+    name: "sigiled paladin attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "sigiled_paladin")],
+    play: [
+      Attack(["sigiled_paladin"]),
+      ResolveAll,
+      Expect([PowerToughness("sigiled_paladin", 3, 3), Has("sigiled_paladin", FirstStrike)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("sigiled_paladin", 2, 2)]),
+    ],
+  ),
+  (
+    name: "duskmantle prowler attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "duskmantle_prowler")],
+    play: [
+      Attack(["duskmantle_prowler"]),
+      ResolveAll,
+      Expect([PowerToughness("duskmantle_prowler", 3, 3), Has("duskmantle_prowler", Haste)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("duskmantle_prowler", 2, 2)]),
+    ],
+  ),
+  (
+    name: "outrider of jhess attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "outrider_of_jhess")],
+    play: [
+      Attack(["outrider_of_jhess"]),
+      ResolveAll,
+      Expect([PowerToughness("outrider_of_jhess", 3, 3)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("outrider_of_jhess", 2, 2)]),
+    ],
+  ),
+  (
+    name: "rhox charger attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "rhox_charger")],
+    play: [
+      Attack(["rhox_charger"]),
+      ResolveAll,
+      Expect([PowerToughness("rhox_charger", 4, 4), Has("rhox_charger", Trample)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("rhox_charger", 3, 3)]),
+    ],
+  ),
+  (
+    name: "knight of infamy attacking alone gets +1/+1 until end of turn",
+    setup: [Battlefield(card: "knight_of_infamy")],
+    play: [
+      Attack(["knight_of_infamy"]),
+      ResolveAll,
+      Expect([PowerToughness("knight_of_infamy", 3, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("knight_of_infamy", 2, 1)]),
+    ],
+  ),
+  (
+    name: "knight of glory cannot be targeted by murder",
+    setup: [Battlefield(card: "knight_of_glory", player: 1), Battlefield(card: "grizzly_bears", player: 1), Hand(card: "murder")],
+    play: [
+      Rejected(Cast(card: "murder", targets: [Object("knight_of_glory")])),
+      Cast(card: "murder", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("knight_of_glory", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "knight of infamy cannot be targeted by swords to plowshares",
+    setup: [Battlefield(card: "knight_of_infamy", player: 1), Battlefield(card: "grizzly_bears", player: 1), Hand(card: "swords_to_plowshares")],
+    play: [
+      Rejected(Cast(card: "swords_to_plowshares", targets: [Object("knight_of_infamy")])),
+      Cast(card: "swords_to_plowshares", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("knight_of_infamy", "Battlefield")]),
+    ],
+  ),
+]

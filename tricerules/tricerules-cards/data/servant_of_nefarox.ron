@@ -1,0 +1,17 @@
+// Oracle 8740b9be-3ab4-4bd1-8a89-a59397c59e82; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "servant_of_nefarox",
+  name: "Servant of Nefarox",
+  face_id: "servant_of_nefarox",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Cleric"],
+  power: 3,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)

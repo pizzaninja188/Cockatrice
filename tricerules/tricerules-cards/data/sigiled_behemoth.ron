@@ -1,0 +1,17 @@
+// Oracle 277ff122-2d6e-441e-9ec1-980cdb393982; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone).
+(
+  id: "sigiled_behemoth",
+  name: "Sigiled Behemoth",
+  face_id: "sigiled_behemoth",
+  mana_cost: "{4}{G}{W}",
+  types: ["Creature", "Beast"],
+  power: 5,
+  toughness: 4,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+)
