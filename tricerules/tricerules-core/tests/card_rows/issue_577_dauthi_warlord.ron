@@ -1,0 +1,37 @@
+// Dauthi Warlord: power equal to the number of creatures on the battlefield with shadow (#577).
+[
+  (
+    name: "dauthi warlord stops counting a creature that loses shadow until end of turn",
+    setup: [
+      Battlefield(card: "dauthi_warlord"),
+      Battlefield(card: "dauthi_marauder", player: 1),
+      Battlefield(card: "grizzly_bears", player: 1),
+      Hand(card: "merfolk_trickster"),
+    ],
+    play: [
+      Expect([PowerToughness("dauthi_warlord", 2, 1), Has("dauthi_warlord", Shadow)]),
+      Cast(card: "merfolk_trickster"),
+      Pass,
+      TriggerTargets([Object("dauthi_marauder")]),
+      ResolveAll,
+      Expect([Lacks("dauthi_marauder", Shadow), PowerToughness("dauthi_warlord", 1, 1)]),
+      AdvanceTo(1, "Main1"),
+      Expect([Has("dauthi_marauder", Shadow), PowerToughness("dauthi_warlord", 2, 1)]),
+    ],
+  ),
+  (
+    name: "dauthi warlord has 0 power while it has lost all abilities",
+    setup: [
+      Battlefield(card: "dauthi_warlord", player: 1),
+      Battlefield(card: "dauthi_marauder", player: 1),
+      Hand(card: "merfolk_trickster"),
+    ],
+    play: [
+      Cast(card: "merfolk_trickster"),
+      Pass,
+      TriggerTargets([Object("dauthi_warlord")]),
+      ResolveAll,
+      Expect([Lacks("dauthi_warlord", Shadow), PowerToughness("dauthi_warlord", 0, 1)]),
+    ],
+  ),
+]
