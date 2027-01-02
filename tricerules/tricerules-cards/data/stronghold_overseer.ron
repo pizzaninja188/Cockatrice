@@ -1,0 +1,15 @@
+// Oracle bb77b63f-e679-463c-b983-4f2a4ef7bafe; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 611.2c, 613.4c and 514.2.
+(
+  id: "stronghold_overseer",
+  name: "Stronghold Overseer",
+  face_id: "stronghold_overseer",
+  mana_cost: "{3}{B}{B}{B}",
+  types: ["Creature", "Demon"],
+  power: 5,
+  toughness: 5,
+  keywords: [Flying, Shadow],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Mana("{B}{B}")], effect: [PumpAll(filter: (matching: (kind: Creature, required_keywords: [Shadow])), power: 1, toughness: 0), PumpAll(filter: (matching: (kind: Creature, excluded_keywords: [Shadow])), power: -1, toughness: 0)]),
+  ],
+)

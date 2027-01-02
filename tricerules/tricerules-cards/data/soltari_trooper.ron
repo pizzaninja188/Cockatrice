@@ -1,0 +1,15 @@
+// Oracle 501109bb-3406-41d8-9433-a100e494f938; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 508.3a and 514.2.
+(
+  id: "soltari_trooper",
+  name: "Soltari Trooper",
+  face_id: "soltari_trooper",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Soltari", "Soldier"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverSelfAttacks(minimum_other_attackers: 0), effect: [PumpTarget(power: 1, toughness: 1, subject: Source)]),
+  ],
+)

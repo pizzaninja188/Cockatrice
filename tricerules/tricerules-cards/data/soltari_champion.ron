@@ -1,0 +1,15 @@
+// Oracle 765017e5-b43d-4c77-a9a9-0fcf0c0cd098; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 611.2c and 514.2.
+(
+  id: "soltari_champion",
+  name: "Soltari Champion",
+  face_id: "soltari_champion",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Soltari", "Soldier"],
+  power: 2,
+  toughness: 2,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverSelfAttacks(minimum_other_attackers: 0), effect: [PumpAll(filter: (controller: Some(YouControl), exclude_self: true), power: 1, toughness: 1)]),
+  ],
+)

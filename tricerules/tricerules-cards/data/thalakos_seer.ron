@@ -1,0 +1,15 @@
+// Oracle 1baec770-0785-4cbc-be18-83572fd8e9c1; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 603.6c and 603.10a.
+(
+  id: "thalakos_seer",
+  name: "Thalakos Seer",
+  face_id: "thalakos_seer",
+  mana_cost: "{U}{U}",
+  types: ["Creature", "Thalakos", "Wizard"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WhenSelfLeavesBattlefield, effect: [Draw(count: 1)]),
+  ],
+)

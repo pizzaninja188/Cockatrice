@@ -1,0 +1,15 @@
+// Oracle e91053ae-682a-4bbe-8394-fd65e626bacc; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 510.2, 101.4 and 701.9a.
+(
+  id: "stronghold_rats",
+  name: "Stronghold Rats",
+  face_id: "stronghold_rats",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Rat"],
+  power: 2,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverSelfDealsCombatDamageToPlayer, effect: [Discard(who: EachPlayer, quantity: Exact(1))]),
+  ],
+)

@@ -1,0 +1,15 @@
+// Oracle 5bf39f9e-4f06-4637-b0fc-5d21b926f6f4; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 603.10a and 700.4.
+(
+  id: "dauthi_ghoul",
+  name: "Dauthi Ghoul",
+  face_id: "dauthi_ghoul",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Dauthi", "Zombie"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverCreatureDies(filter: (required_keywords: [Shadow])), effect: [PutCounters(counter: PlusOnePlusOne, count: 1, subject: Source)]),
+  ],
+)

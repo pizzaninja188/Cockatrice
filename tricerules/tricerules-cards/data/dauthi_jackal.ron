@@ -1,0 +1,15 @@
+// Oracle 8847b057-8896-4c72-a11f-3c183b1cc60e; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 509.1g, 701.8 and 608.2b.
+(
+  id: "dauthi_jackal",
+  name: "Dauthi Jackal",
+  face_id: "dauthi_jackal",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Dauthi", "Jackal"],
+  power: 2,
+  toughness: 1,
+  keywords: [Shadow],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{B}{B}"), SacrificeSelf], effect: [Destroy(subject: Chosen((kind: Creature, combat_role: Blocking)))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target blocking creature", effect_indices: [0])]))),
+  ],
+)

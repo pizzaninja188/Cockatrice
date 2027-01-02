@@ -1,0 +1,15 @@
+// Oracle c8877da5-7008-4b47-955e-d205220c91e6; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 602.2, 701.9a and 400.7.
+(
+  id: "thalakos_scout",
+  name: "Thalakos Scout",
+  face_id: "thalakos_scout",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Thalakos", "Soldier", "Scout"],
+  power: 2,
+  toughness: 1,
+  keywords: [Shadow],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Discard], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

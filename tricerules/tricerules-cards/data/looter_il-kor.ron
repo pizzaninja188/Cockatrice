@@ -1,0 +1,15 @@
+// Oracle c87e3b1d-2d24-4f1c-84e8-1c21a347cdc2; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 120.3, 121.1 and 701.9a.
+(
+  id: "looter_il-kor",
+  name: "Looter il-Kor",
+  face_id: "looter_il_kor",
+  mana_cost: "{1}{U}",
+  types: ["Creature", "Kor", "Rogue"],
+  power: 1,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverSelfDealsDamageToOpponent, effect: [Draw(count: 1), Discard(who: Controller, quantity: Exact(1))]),
+  ],
+)

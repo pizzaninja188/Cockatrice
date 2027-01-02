@@ -1,0 +1,124 @@
+// Creatures with shadow and one further ability (queue q210-02).
+[
+  (
+    name: "soltari trooper gets +1/+1 when it attacks",
+    setup: [Battlefield(card: "soltari_trooper")],
+    play: [
+      Attack(["soltari_trooper"]),
+      ResolveAll,
+      Expect([PowerToughness("soltari_trooper", 2, 2), Has("soltari_trooper", Shadow)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("soltari_trooper", 1, 1)]),
+    ],
+  ),
+  (
+    name: "drifter il-dal stays when its upkeep cost is paid",
+    setup: [Battlefield(card: "drifter_il-dal")],
+    play: [
+      AdvanceTo(1, "Upkeep"),
+      Expect([StackSize(0)]),
+      AdvanceTo(0, "Upkeep"),
+      Pass,
+      ChooseBranch(0),
+      Pay("{U}"),
+      Expect([InZone("drifter_il-dal", "Battlefield"), Has("drifter_il-dal", Shadow)]),
+    ],
+  ),
+  (
+    name: "drifter il-dal is sacrificed when its upkeep cost is declined",
+    setup: [Battlefield(card: "drifter_il-dal")],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Pass,
+      Decline,
+      Expect([InZone("drifter_il-dal", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "thalakos seer draws when it leaves the battlefield",
+    setup: [Battlefield(card: "thalakos_seer"), Hand(card: "shock")],
+    play: [
+      Cast(card: "shock", targets: [Object("thalakos_seer")]),
+      ResolveAll,
+      Expect([InZone("thalakos_seer", "Graveyard"), LibraryLost(0, 1), LibraryLost(1, 0)]),
+    ],
+  ),
+  (
+    name: "dauthi ghoul grows only when a creature with shadow dies",
+    setup: [Battlefield(card: "dauthi_ghoul"), Battlefield(card: "dauthi_marauder", player: 1), Battlefield(card: "grizzly_bears", player: 1), Hand(card: "shock"), Hand(card: "shock", name: "second")],
+    play: [
+      Cast(card: "shock", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), Counters("dauthi_ghoul", PlusOnePlusOne, 0)]),
+      Cast(card: "second", targets: [Object("dauthi_marauder")]),
+      ResolveAll,
+      Expect([InZone("dauthi_marauder", "Graveyard"), Counters("dauthi_ghoul", PlusOnePlusOne, 1), PowerToughness("dauthi_ghoul", 2, 2)]),
+    ],
+  ),
+  (
+    name: "soltari champion pumps only its controller's other creatures",
+    setup: [Battlefield(card: "soltari_champion"), Battlefield(card: "grizzly_bears"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1)],
+    play: [
+      Attack(["soltari_champion"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("soltari_champion", 2, 2), PowerToughness("theirs", 2, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "looter il-kor loots when it damages an opponent",
+    setup: [Battlefield(card: "looter_il-kor"), Hand(card: "shock")],
+    play: [
+      Attack(["looter_il-kor"]),
+      Block([]),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Expect([Life(1, 19), LibraryLost(0, 1), InZone("shock", "Graveyard"), Has("looter_il-kor", Shadow)]),
+    ],
+  ),
+  (
+    name: "thalakos scout discards to return itself",
+    setup: [Battlefield(card: "thalakos_scout"), Hand(card: "shock")],
+    play: [
+      Activate(source: "thalakos_scout", costs: [(0, "shock")]),
+      ResolveAll,
+      Expect([InZone("thalakos_scout", "Hand"), InZone("shock", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "dauthi jackal destroys only a blocking creature",
+    setup: [Battlefield(card: "dauthi_jackal"), Battlefield(card: "grizzly_bears"), Battlefield(card: "grizzly_bears", name: "blocker", player: 1)],
+    play: [
+      Attack(["grizzly_bears"]),
+      Rejected(Activate(source: "dauthi_jackal", mana: "{B}{B}", targets: [Object("blocker")])),
+      Block([("grizzly_bears", "blocker")]),
+      Activate(source: "dauthi_jackal", mana: "{B}{B}", targets: [Object("blocker")]),
+      ResolveAll,
+      Expect([InZone("blocker", "Graveyard"), InZone("dauthi_jackal", "Graveyard"), InZone("grizzly_bears", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "stronghold rats make each player discard",
+    setup: [Battlefield(card: "stronghold_rats"), Hand(card: "shock"), Hand(card: "shock", name: "theirs", player: 1)],
+    play: [
+      Attack(["stronghold_rats"]),
+      Block([]),
+      Pass,
+      Pass,
+      Choose(["shock"]),
+      Choose(["theirs"]),
+      Expect([Life(1, 18), InZone("shock", "Graveyard"), InZone("theirs", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "stronghold overseer pumps shadow and shrinks the rest",
+    setup: [Battlefield(card: "stronghold_overseer"), Battlefield(card: "dauthi_marauder", player: 1), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Activate(source: "stronghold_overseer", mana: "{B}{B}"),
+      ResolveAll,
+      Expect([PowerToughness("stronghold_overseer", 6, 5), PowerToughness("dauthi_marauder", 4, 1), PowerToughness("grizzly_bears", 1, 2), Has("stronghold_overseer", Flying), Has("stronghold_overseer", Shadow)]),
+    ],
+  ),
+]

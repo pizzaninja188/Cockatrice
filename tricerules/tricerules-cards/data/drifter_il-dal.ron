@@ -1,0 +1,26 @@
+// Oracle dbe8ad46-d862-4ff6-bf17-238fb8341075; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.28 (shadow). CR 503.1a, 118.12 and 701.21a.
+(
+  id: "drifter_il-dal",
+  name: "Drifter il-Dal",
+  face_id: "drifter_il_dal",
+  mana_cost: "{U}",
+  types: ["Creature", "Human", "Wizard"],
+  power: 2,
+  toughness: 1,
+  keywords: [Shadow],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: AtBeginningOfUpkeep(),
+    program: Some((body: (steps: [
+      (id: "pay_or_sacrifice", kind: Choose(
+        choice: "pay_or_sacrifice",
+        chooser: Controller,
+        optional: true,
+        branches: [(branch_id: "pay_u", presentation: OracleLines([2]), cost: Mana("{U}"), body: ())],
+        otherwise: (steps: [(id: "sacrifice_source", kind: Perform(Sacrifice(subject: Source)))]),
+      )),
+    ]))),
+  )],
+)
