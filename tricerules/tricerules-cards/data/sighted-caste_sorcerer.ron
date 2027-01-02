@@ -1,0 +1,20 @@
+// Oracle f9921c9e-3248-488d-ad7b-8b064c5387e7; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone). CR 702.18.
+(
+  id: "sighted-caste_sorcerer",
+  name: "Sighted-Caste Sorcerer",
+  face_id: "sighted_caste_sorcerer",
+  mana_cost: "{1}{W}",
+  types: ["Creature", "Human", "Wizard", "Sorcerer"],
+  power: 1,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{U}")], effect: [GrantKeywords(subject: Source, keywords: [Shroud])]),
+  ],
+)

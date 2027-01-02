@@ -1,0 +1,22 @@
+// Oracle 34bd39ed-4058-4c65-ba5f-9ac5cf7c166a; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone). CR 603.6a and 119.3.
+(
+  id: "rhox_bodyguard",
+  name: "Rhox Bodyguard",
+  face_id: "rhox_bodyguard",
+  mana_cost: "{3}{G}{W}",
+  types: ["Creature", "Rhino", "Monk", "Soldier"],
+  power: 2,
+  toughness: 3,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  ), (
+    ability_id: "triggered_02",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [GainLife(amount: 3)],
+  )],
+)

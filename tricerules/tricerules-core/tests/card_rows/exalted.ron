@@ -1,0 +1,251 @@
+// Permanents with exalted (queue q209-02).
+[
+  (
+    name: "cathedral of war enters tapped, then gives a lone attacker +1/+1 and makes colorless mana",
+    setup: [Hand(card: "cathedral_of_war"), Battlefield(card: "grizzly_bears")],
+    play: [
+      PlayLand("cathedral_of_war"),
+      Expect([Tapped("cathedral_of_war")]),
+      Rejected(Activate(source: "cathedral_of_war")),
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3)]),
+      AdvanceTo(0, "Main1"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+      Activate(source: "cathedral_of_war"),
+      Expect([Mana(0, "{1}"), Tapped("cathedral_of_war")]),
+    ],
+  ),
+  (
+    name: "cathedral of war ignores two attackers",
+    setup: [Battlefield(card: "cathedral_of_war"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "noble hierarch gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "noble_hierarch"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("noble_hierarch", 0, 1)]),
+    ],
+  ),
+  (
+    name: "noble hierarch ignores two attackers",
+    setup: [Battlefield(card: "noble_hierarch"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "ignoble hierarch gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "ignoble_hierarch"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("ignoble_hierarch", 0, 1)]),
+    ],
+  ),
+  (
+    name: "ignoble hierarch ignores two attackers",
+    setup: [Battlefield(card: "ignoble_hierarch"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "qasali pridemage gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "qasali_pridemage"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("qasali_pridemage", 2, 2)]),
+    ],
+  ),
+  (
+    name: "qasali pridemage ignores two attackers",
+    setup: [Battlefield(card: "qasali_pridemage"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "duty-bound dead gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "duty-bound_dead"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("duty-bound_dead", 0, 2)]),
+    ],
+  ),
+  (
+    name: "duty-bound dead ignores two attackers",
+    setup: [Battlefield(card: "duty-bound_dead"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "sighted-caste sorcerer gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "sighted-caste_sorcerer"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("sighted-caste_sorcerer", 1, 1)]),
+    ],
+  ),
+  (
+    name: "sighted-caste sorcerer ignores two attackers",
+    setup: [Battlefield(card: "sighted-caste_sorcerer"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "frontline sage gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "frontline_sage"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("frontline_sage", 0, 1)]),
+    ],
+  ),
+  (
+    name: "frontline sage ignores two attackers",
+    setup: [Battlefield(card: "frontline_sage"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "rhox bodyguard gives a lone attacker +1/+1",
+    setup: [Battlefield(card: "rhox_bodyguard"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("rhox_bodyguard", 2, 3)]),
+    ],
+  ),
+  (
+    name: "rhox bodyguard ignores two attackers",
+    setup: [Battlefield(card: "rhox_bodyguard"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions")],
+    play: [
+      Attack(["grizzly_bears", "savannah_lions"]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 2, 2), PowerToughness("savannah_lions", 2, 1)]),
+    ],
+  ),
+  (
+    name: "noble hierarch taps for G",
+    setup: [Battlefield(card: "noble_hierarch")],
+    play: [
+      Activate(source: "noble_hierarch", mana_option: 0),
+      Expect([Mana(0, "{G}"), Tapped("noble_hierarch")]),
+    ],
+  ),
+  (
+    name: "noble hierarch taps for W",
+    setup: [Battlefield(card: "noble_hierarch")],
+    play: [
+      Activate(source: "noble_hierarch", mana_option: 1),
+      Expect([Mana(0, "{W}"), Tapped("noble_hierarch")]),
+    ],
+  ),
+  (
+    name: "noble hierarch taps for U",
+    setup: [Battlefield(card: "noble_hierarch")],
+    play: [
+      Activate(source: "noble_hierarch", mana_option: 2),
+      Expect([Mana(0, "{U}"), Tapped("noble_hierarch")]),
+    ],
+  ),
+  (
+    name: "ignoble hierarch taps for B",
+    setup: [Battlefield(card: "ignoble_hierarch")],
+    play: [
+      Activate(source: "ignoble_hierarch", mana_option: 0),
+      Expect([Mana(0, "{B}"), Tapped("ignoble_hierarch")]),
+    ],
+  ),
+  (
+    name: "ignoble hierarch taps for R",
+    setup: [Battlefield(card: "ignoble_hierarch")],
+    play: [
+      Activate(source: "ignoble_hierarch", mana_option: 1),
+      Expect([Mana(0, "{R}"), Tapped("ignoble_hierarch")]),
+    ],
+  ),
+  (
+    name: "ignoble hierarch taps for G",
+    setup: [Battlefield(card: "ignoble_hierarch")],
+    play: [
+      Activate(source: "ignoble_hierarch", mana_option: 2),
+      Expect([Mana(0, "{G}"), Tapped("ignoble_hierarch")]),
+    ],
+  ),
+  (
+    name: "qasali pridemage is sacrificed to destroy an artifact",
+    setup: [Battlefield(card: "qasali_pridemage"), Battlefield(card: "ornithopter", player: 1)],
+    play: [
+      Activate(source: "qasali_pridemage", mana: "{1}", targets: [Object("ornithopter")]),
+      ResolveAll,
+      Expect([InZone("qasali_pridemage", "Graveyard"), InZone("ornithopter", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "duty-bound dead regenerates",
+    setup: [Battlefield(card: "duty-bound_dead"), Hand(card: "lightning_bolt")],
+    play: [
+      Activate(source: "duty-bound_dead", mana: "{3}{B}"),
+      ResolveAll,
+      Cast(card: "lightning_bolt", targets: [Object("duty-bound_dead")]),
+      ResolveAll,
+      Expect([InZone("duty-bound_dead", "Battlefield"), Tapped("duty-bound_dead")]),
+    ],
+  ),
+  (
+    name: "sighted-caste sorcerer gains shroud",
+    setup: [Battlefield(card: "sighted-caste_sorcerer"), Hand(card: "lightning_bolt")],
+    play: [
+      Activate(source: "sighted-caste_sorcerer", mana: "{U}"),
+      ResolveAll,
+      Expect([Has("sighted-caste_sorcerer", Shroud)]),
+      Rejected(Cast(card: "lightning_bolt", targets: [Object("sighted-caste_sorcerer")])),
+    ],
+  ),
+  (
+    name: "frontline sage loots",
+    setup: [Battlefield(card: "frontline_sage"), Hand(card: "grizzly_bears")],
+    play: [
+      Activate(source: "frontline_sage", mana: "{U}"),
+      Pass,
+      Choose(["grizzly_bears"]),
+      Expect([InZone("grizzly_bears", "Graveyard"), LibraryLost(0, 1), HandChange(0, 0), Tapped("frontline_sage")]),
+    ],
+  ),
+  (
+    name: "rhox bodyguard gains three life on entering",
+    setup: [Hand(card: "rhox_bodyguard")],
+    play: [
+      Cast(card: "rhox_bodyguard"),
+      ResolveAll,
+      Expect([Life(0, 23), Life(1, 20)]),
+    ],
+  ),
+]

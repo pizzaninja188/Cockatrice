@@ -1,0 +1,20 @@
+// Oracle 10821e37-8a83-4d8e-a12f-249a10933a22; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone). CR 701.21a and 701.8.
+(
+  id: "qasali_pridemage",
+  name: "Qasali Pridemage",
+  face_id: "qasali_pridemage",
+  mana_cost: "{G}{W}",
+  types: ["Creature", "Cat", "Wizard"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{1}"), SacrificeSelf], effect: [Destroy(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Enchantment])))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target artifact or enchantment", effect_indices: [0])]))),
+  ],
+)

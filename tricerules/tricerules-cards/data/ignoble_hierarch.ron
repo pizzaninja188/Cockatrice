@@ -1,0 +1,20 @@
+// Oracle c8de43a3-ebd3-4000-b343-a6ffed11d34d; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone). CR 605.1a.
+(
+  id: "ignoble_hierarch",
+  name: "Ignoble Hierarch",
+  face_id: "ignoble_hierarch",
+  mana_cost: "{G}",
+  types: ["Creature", "Goblin", "Shaman"],
+  power: 0,
+  toughness: 1,
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([1]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Tap], effect: [ProduceMana(options: [(b: 1), (r: 1), (g: 1)])]),
+  ],
+)

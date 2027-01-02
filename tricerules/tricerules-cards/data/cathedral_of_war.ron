@@ -1,0 +1,19 @@
+// Oracle 5ff647e4-730a-498f-8f2c-5bd64d5a9780; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 702.83 (exalted) and 506.5 (attacks alone). CR 614.1c (enters tapped) and 605.1a.
+(
+  id: "cathedral_of_war",
+  name: "Cathedral of War",
+  face_id: "cathedral_of_war",
+  mana_cost: "",
+  types: ["Land"],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverControllerAttacks(min_attackers: Some(1), max_attackers: Some(1)),
+    effect: [PumpTarget(power: 1, toughness: 1, subject: TriggerObject)],
+  )],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Tap], effect: [ProduceMana(options: [(c: 1)])]),
+  ],
+  static_abilities: [(ability_id: "enters_tapped", presentation: OracleLines([1]), definition: EntersTapped(affected: Self_))],
+)
