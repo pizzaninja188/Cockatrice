@@ -1,0 +1,18 @@
+// Oracle 19f233b2-8be6-4172-abf9-b132fc3393d9; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.1f, 613.4c and 702.18 (shroud).
+(
+  id: "morphling",
+  name: "Morphling",
+  face_id: "morphling",
+  mana_cost: "{3}{U}{U}",
+  types: ["Creature", "Shapeshifter"],
+  power: 3,
+  toughness: 3,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{U}")], effect: [Untap(subject: Source)]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{U}")], effect: [GrantKeywords(subject: Source, keywords: [Flying])]),
+    (ability_id: "activated_03", presentation: OracleLines([3]), costs: [Mana("{U}")], effect: [GrantKeywords(subject: Source, keywords: [Shroud])]),
+    (ability_id: "activated_04", presentation: OracleLines([4]), costs: [Mana("{1}")], effect: [PumpTarget(power: 1, toughness: -1, subject: Source)]),
+    (ability_id: "activated_05", presentation: OracleLines([5]), costs: [Mana("{1}")], effect: [PumpTarget(power: -1, toughness: 1, subject: Source)]),
+  ],
+)

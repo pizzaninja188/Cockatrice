@@ -1,0 +1,12 @@
+// Oracle c2cc67bf-59c5-4e06-93a3-dcaa1bf276ba; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3 and 701.17 (mill).
+(
+  id: "sands_of_delirium",
+  name: "Sands of Delirium",
+  face_id: "sands_of_delirium",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{X}"), Tap], effect: [MillTargetPlayer(count: "X", target: (kind: AnyPlayer))]),
+  ],
+)

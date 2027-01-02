@@ -1,0 +1,17 @@
+// Oracle 18c65823-01ae-4314-a254-d89a1a362633; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c and 509.1b.
+(
+  id: "harbor_bandit",
+  name: "Harbor Bandit",
+  face_id: "harbor_bandit",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Rogue"],
+  power: 2,
+  toughness: 2,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: ConditionalSelfModifier(condition: Quantity(count: BattlefieldPermanents(filter: (controllers: Controller, matching: (kind: AnyPermanent, permanent_types: [Land], required_subtypes: ["Island"]))), min: Some(1)), delta_power: 1, delta_toughness: 1)),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{1}{U}")], effect: [ApplyCombatRestriction(scope: Source, restriction: (cant_be_blocked: true))]),
+  ],
+)

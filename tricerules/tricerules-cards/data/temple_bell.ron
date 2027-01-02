@@ -1,0 +1,12 @@
+// Oracle fc8032e9-c83a-4cf9-92e1-b1d2d9642695; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 101.4 (APNAP) and 121.1.
+(
+  id: "temple_bell",
+  name: "Temple Bell",
+  face_id: "temple_bell",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [Draw(who: EachPlayer, count: 1)]),
+  ],
+)

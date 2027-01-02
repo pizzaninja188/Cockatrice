@@ -1,0 +1,12 @@
+// Oracle b2c14195-2747-490e-99ef-5b71048ff51a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 701.26 (tap).
+(
+  id: "pacification_array",
+  name: "Pacification Array",
+  face_id: "pacification_array",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Mana("{2}"), Tap], effect: [Tap(subject: Chosen((kind: AnyPermanent, permanent_types: [Artifact, Creature])))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target artifact or creature", effect_indices: [0])])),),
+  ],
+)

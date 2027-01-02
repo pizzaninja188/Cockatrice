@@ -1,0 +1,15 @@
+// Oracle 326d9b5c-ac04-45b5-9a8c-a9be7d8cca1b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 112.6k (ability functions in the graveyard).
+(
+  id: "firewing_phoenix",
+  name: "Firewing Phoenix",
+  face_id: "firewing_phoenix",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Phoenix"],
+  power: 4,
+  toughness: 2,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), source_zone: Graveyard, costs: [Mana("{1}{R}{R}{R}")], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

@@ -1,0 +1,18 @@
+// Oracle 83b4acd0-751d-4882-a32d-6c089bc652ee; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.4h (snow mana) and 502.3.
+(
+  id: "phyrexian_ironfoot",
+  name: "Phyrexian Ironfoot",
+  face_id: "phyrexian_ironfoot",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Phyrexian", "Construct"],
+  supertypes: ["Snow"],
+  power: 3,
+  toughness: 4,
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: SelfDoesntUntapDuringUntapStep),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{1}{S}")], effect: [Untap(subject: Source)]),
+  ],
+)

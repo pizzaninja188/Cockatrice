@@ -1,0 +1,15 @@
+// Oracle e4f28144-71c8-4393-b383-047529fe8878; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 602.2 and 702.9.
+(
+  id: "ephemeron",
+  name: "Ephemeron",
+  face_id: "ephemeron",
+  mana_cost: "{4}{U}{U}",
+  types: ["Creature", "Illusion"],
+  power: 4,
+  toughness: 4,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Discard], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)

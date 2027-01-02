@@ -1,0 +1,16 @@
+// Oracle 1d05e441-84d4-482f-95a8-7842e776cad2; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c and 701.19 (regenerate).
+(
+  id: "hellkite_overlord",
+  name: "Hellkite Overlord",
+  face_id: "hellkite_overlord",
+  mana_cost: "{4}{B}{R}{R}{G}",
+  types: ["Creature", "Dragon"],
+  power: 8,
+  toughness: 8,
+  keywords: [Flying, Trample, Haste],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{R}")], effect: [PumpTarget(power: 1, toughness: 0, subject: Source)]),
+    (ability_id: "activated_02", presentation: OracleLines([3]), costs: [Mana("{B}{G}")], effect: [Regenerate(subject: Source)]),
+  ],
+)

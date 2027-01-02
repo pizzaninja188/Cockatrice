@@ -1,0 +1,15 @@
+// Oracle afc3a65e-7a7a-4bd9-bca4-aa762b9bbbcb; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 602.2 and 702.9.
+(
+  id: "skywing_aven",
+  name: "Skywing Aven",
+  face_id: "skywing_aven",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Bird", "Soldier"],
+  power: 2,
+  toughness: 1,
+  keywords: [Flying],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Discard], effect: [ReturnToOwnersHand(subject: Source)]),
+  ],
+)
