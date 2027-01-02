@@ -1,0 +1,13 @@
+// Oracle eeb07c8a-21d1-43fa-a5f3-ee3fe328a671; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12 (as-enters choice), 607.2d (linked type) and 613.4c.
+(
+  id: "rally_the_ranks",
+  name: "Rally the Ranks",
+  face_id: "rally_the_ranks",
+  mana_cost: "{1}{W}",
+  types: ["Enchantment"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type")),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: AnthemPt(filter: (controller: YouControl, matching: (kind: Creature, source_chosen_quality: Some("chosen_type"))), delta_power: 1, delta_toughness: 1)),
+  ],
+)

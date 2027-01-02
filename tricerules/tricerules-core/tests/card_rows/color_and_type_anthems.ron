@@ -1,0 +1,60 @@
+// Liege and chosen-creature-type anthems (queue q211-03).
+[
+  (
+    name: "boartusk liege pumps each of its colors and stacks on a two-color creature",
+    setup: [Battlefield(card: "raging_goblin"), Battlefield(card: "grizzly_bears"), Battlefield(card: "goblin_anarchomancer"), Battlefield(card: "raging_goblin", name: "theirs", player: 1), Hand(card: "boartusk_liege")],
+    play: [
+      Cast(card: "boartusk_liege", mana: "{1}{R}{G}{G}"),
+      ResolveAll,
+      Expect([PowerToughness("raging_goblin", 2, 2), PowerToughness("grizzly_bears", 3, 3), PowerToughness("goblin_anarchomancer", 4, 4), PowerToughness("theirs", 1, 1), PowerToughness("boartusk_liege", 3, 4), Has("boartusk_liege", Trample)]),
+    ],
+  ),
+  (
+    name: "thistledown liege pumps each of its colors and stacks on a two-color creature",
+    setup: [Battlefield(card: "savannah_lions"), Battlefield(card: "coral_merfolk"), Battlefield(card: "azorius_first-wing"), Battlefield(card: "savannah_lions", name: "theirs", player: 1), Hand(card: "thistledown_liege")],
+    play: [
+      Cast(card: "thistledown_liege", mana: "{1}{W}{U}{U}"),
+      ResolveAll,
+      Expect([PowerToughness("savannah_lions", 3, 2), PowerToughness("coral_merfolk", 3, 2), PowerToughness("azorius_first-wing", 4, 4), PowerToughness("theirs", 2, 1), PowerToughness("thistledown_liege", 1, 3), Has("thistledown_liege", Flash)]),
+    ],
+  ),
+  (
+    name: "glen elendra liege pumps each of its colors and stacks on a two-color creature",
+    setup: [Battlefield(card: "coral_merfolk"), Battlefield(card: "walking_corpse"), Battlefield(card: "bladestitched_skaab"), Battlefield(card: "coral_merfolk", name: "theirs", player: 1), Hand(card: "glen_elendra_liege")],
+    play: [
+      Cast(card: "glen_elendra_liege", mana: "{1}{U}{B}{B}"),
+      ResolveAll,
+      Expect([PowerToughness("coral_merfolk", 3, 2), PowerToughness("walking_corpse", 3, 3), PowerToughness("bladestitched_skaab", 4, 5), PowerToughness("theirs", 2, 1), PowerToughness("glen_elendra_liege", 2, 3), Has("glen_elendra_liege", Flying)]),
+    ],
+  ),
+  (
+    name: "rally the ranks pumps only your creatures of the chosen type",
+    setup: [Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1), Hand(card: "rally_the_ranks")],
+    play: [
+      Cast(card: "rally_the_ranks"),
+      Pass,
+      ChooseBranch(25),
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("savannah_lions", 2, 1), PowerToughness("theirs", 2, 2)]),
+    ],
+  ),
+  (
+    name: "instruments of war pumps only your creatures of the chosen type",
+    setup: [Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1), Hand(card: "instruments_of_war")],
+    play: [
+      Cast(card: "instruments_of_war"),
+      Pass,
+      ChooseBranch(25),
+      Expect([PowerToughness("grizzly_bears", 3, 3), PowerToughness("savannah_lions", 2, 1), PowerToughness("theirs", 2, 2), Has("instruments_of_war", Flash)]),
+    ],
+  ),
+  (
+    name: "obelisk of urd pumps only your creatures of the chosen type",
+    setup: [Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1), Hand(card: "obelisk_of_urd")],
+    play: [
+      Cast(card: "obelisk_of_urd"),
+      Pass,
+      ChooseBranch(25),
+      Expect([PowerToughness("grizzly_bears", 4, 4), PowerToughness("savannah_lions", 2, 1), PowerToughness("theirs", 2, 2)]),
+    ],
+  ),
+]

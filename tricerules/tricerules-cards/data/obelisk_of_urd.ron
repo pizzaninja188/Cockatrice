@@ -1,0 +1,14 @@
+// Oracle e2ef3a24-9e78-47fc-9192-049aa0ddb7a0; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12 (as-enters choice), 607.2d (linked type) and 613.4c.
+(
+  id: "obelisk_of_urd",
+  name: "Obelisk of Urd",
+  face_id: "obelisk_of_urd",
+  mana_cost: "{6}",
+  types: ["Artifact"],
+  keywords: [Convoke],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type")),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: AnthemPt(filter: (controller: YouControl, matching: (kind: Creature, source_chosen_quality: Some("chosen_type"))), delta_power: 2, delta_toughness: 2)),
+  ],
+)

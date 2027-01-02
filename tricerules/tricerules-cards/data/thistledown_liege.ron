@@ -1,0 +1,16 @@
+// Oracle 7b07356f-9c3f-4875-939e-aa64eb6b5ce2; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c; the two abilities are separate and cumulative.
+(
+  id: "thistledown_liege",
+  name: "Thistledown Liege",
+  face_id: "thistledown_liege",
+  mana_cost: "{1}{W/U}{W/U}{W/U}",
+  types: ["Creature", "Kithkin", "Knight"],
+  power: 1,
+  toughness: 3,
+  keywords: [Flash],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AnthemPt(filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, is_color: Some(White))), delta_power: 1, delta_toughness: 1)),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: AnthemPt(filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, is_color: Some(Blue))), delta_power: 1, delta_toughness: 1)),
+  ],
+)

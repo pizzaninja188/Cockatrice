@@ -1,0 +1,14 @@
+// Oracle 8be46af9-1b70-4da9-b16d-869c3831dc99; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12 (as-enters choice), 607.2d (linked type) and 613.4c.
+(
+  id: "instruments_of_war",
+  name: "Instruments of War",
+  face_id: "instruments_of_war",
+  mana_cost: "{4}",
+  types: ["Artifact"],
+  keywords: [Flash],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AsEntersChoose(quality: CreatureType, link_id: "chosen_type")),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: AnthemPt(filter: (controller: YouControl, matching: (kind: Creature, source_chosen_quality: Some("chosen_type"))), delta_power: 1, delta_toughness: 1)),
+  ],
+)

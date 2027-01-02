@@ -1,0 +1,16 @@
+// Oracle 946bba74-0951-408c-b06f-167739b10934; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 613.4c; the two abilities are separate and cumulative.
+(
+  id: "glen_elendra_liege",
+  name: "Glen Elendra Liege",
+  face_id: "glen_elendra_liege",
+  mana_cost: "{1}{U/B}{U/B}{U/B}",
+  types: ["Creature", "Faerie", "Knight"],
+  power: 2,
+  toughness: 3,
+  keywords: [Flying],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AnthemPt(filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, is_color: Some(Blue))), delta_power: 1, delta_toughness: 1)),
+    (ability_id: "static_02", presentation: OracleLines([3]), definition: AnthemPt(filter: (controller: YouControl, exclude_self: true, matching: (kind: Creature, is_color: Some(Black))), delta_power: 1, delta_toughness: 1)),
+  ],
+)
