@@ -566,6 +566,9 @@ mod issue_553_library_arrangement;
 #[path = "scenario/issue_564_untap_symbol.rs"]
 mod issue_564_untap_symbol;
 
+#[path = "scenario/issue_574_discard_type_gates.rs"]
+mod issue_574_discard_type_gates;
+
 #[path = "scenario/issue_63_attachment_event_triggers.rs"]
 mod issue_63_attachment_event_triggers;
 
