@@ -1,0 +1,12 @@
+// Oracle 8164b1e8-3350-465e-8a17-75f57d326344; source/rulings checked 2027-01-02 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 107.3a (X is announced as the spell is cast) and 119.3 (life loss and gain). A player can lose
+// more life than they have, and the gain is the sum over opponents (2011-01-01 ruling).
+(
+  id: "exsanguinate",
+  name: "Exsanguinate",
+  face_id: "exsanguinate",
+  mana_cost: "{X}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [EachOpponentLosesLifeYouGainEqual(amount: "X")],
+)
