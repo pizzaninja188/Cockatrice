@@ -1,0 +1,38 @@
+// Fast // Furious (#576): each half is cast on its own.
+[
+  (
+    name: "fast discards a chosen card, then draws two",
+    setup: [Hand(card: "fast_furious"), Hand(card: "sol_ring"), Hand(card: "island")],
+    play: [
+      Cast(card: "fast_furious"),
+      Pass,
+      Expect([LibraryLost(0, 0)]),
+      Rejected(Choose([])),
+      Rejected(Choose(["sol_ring", "island"])),
+      Choose(["sol_ring"]),
+      Expect([
+        StackSize(0), InZone("sol_ring", "Graveyard"), InZone("island", "Hand"), LibraryLost(0, 2),
+        LibraryLost(1, 0), InZone("fast_furious", "Graveyard"),
+      ]),
+    ],
+  ),
+  (
+    name: "furious deals 3 damage to each creature without flying, whoever controls it",
+    setup: [
+      Hand(card: "fast_furious"), Hand(card: "sol_ring"), Battlefield(card: "hill_giant"),
+      Battlefield(card: "grizzly_bears", player: 1), Battlefield(card: "craw_wurm", player: 1),
+      Battlefield(card: "ornithopter", player: 1), Battlefield(card: "ajani_steadfast", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "fast_furious", face: 1, mana: "{2}{R}")),
+      Cast(card: "fast_furious", face: 1),
+      ResolveAll,
+      Expect([
+        InZone("hill_giant", "Graveyard"), InZone("grizzly_bears", "Graveyard"),
+        InZone("craw_wurm", "Battlefield"), InZone("ornithopter", "Battlefield"),
+        Counters("ajani_steadfast", Loyalty, 4), Life(0, 20), Life(1, 20),
+        InZone("sol_ring", "Hand"), LibraryLost(0, 0), InZone("fast_furious", "Graveyard"),
+      ]),
+    ],
+  ),
+]
