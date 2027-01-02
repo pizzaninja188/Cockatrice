@@ -1,0 +1,124 @@
+// Melee, freerunning and mayhem cards (queue q211-02).
+[
+  (
+    name: "deputized protester gets +1/+1 for the one opponent it attacked",
+    setup: [Battlefield(card: "deputized_protester")],
+    play: [
+      Attack(["deputized_protester"]),
+      ResolveAll,
+      Expect([PowerToughness("deputized_protester", 3, 2), Has("deputized_protester", Menace)]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 17)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("deputized_protester", 2, 1)]),
+    ],
+  ),
+  (
+    name: "wings of the guard gets +1/+1 for the one opponent it attacked",
+    setup: [Battlefield(card: "wings_of_the_guard")],
+    play: [
+      Attack(["wings_of_the_guard"]),
+      ResolveAll,
+      Expect([PowerToughness("wings_of_the_guard", 2, 2), Has("wings_of_the_guard", Flying)]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 18)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("wings_of_the_guard", 1, 1)]),
+    ],
+  ),
+  (
+    name: "menagerie liberator gets +1/+1 for the one opponent it attacked",
+    setup: [Battlefield(card: "menagerie_liberator")],
+    play: [
+      Attack(["menagerie_liberator"]),
+      ResolveAll,
+      Expect([PowerToughness("menagerie_liberator", 4, 3), Has("menagerie_liberator", Trample)]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 16)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("menagerie_liberator", 3, 2)]),
+    ],
+  ),
+  (
+    name: "ferocious colonist gets +1/+1 for the one opponent it attacked",
+    setup: [Battlefield(card: "ferocious_colonist")],
+    play: [
+      Attack(["ferocious_colonist"]),
+      ResolveAll,
+      Expect([PowerToughness("ferocious_colonist", 1, 2), Has("ferocious_colonist", DoubleStrike)]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 18)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("ferocious_colonist", 0, 1)]),
+    ],
+  ),
+  (
+    name: "merciless harlequin draws a card and loses 1 life as it enters",
+    setup: [Hand(card: "merciless_harlequin")],
+    play: [
+      Cast(card: "merciless_harlequin"),
+      ResolveAll,
+      Expect([HandChange(0, 0), LibraryLost(0, 1), Life(0, 19), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "brotherhood ambushers is an ordinary creature for its mana cost",
+    setup: [Hand(card: "brotherhood_ambushers")],
+    play: [
+      Rejected(Cast(card: "brotherhood_ambushers", mana: "{3}{B}")),
+      Cast(card: "brotherhood_ambushers"),
+      ResolveAll,
+      Expect([PowerToughness("brotherhood_ambushers", 6, 3)]),
+    ],
+  ),
+  (
+    name: "eagle vision draws three cards",
+    setup: [Hand(card: "eagle_vision")],
+    play: [
+      Cast(card: "eagle_vision"),
+      ResolveAll,
+      Expect([HandChange(0, 2), LibraryLost(0, 3)]),
+    ],
+  ),
+  (
+    name: "restart sequence returns your creature card to the battlefield",
+    setup: [Hand(card: "restart_sequence"), Graveyard(card: "grizzly_bears"), Graveyard(card: "savannah_lions", player: 1)],
+    play: [
+      Rejected(Cast(card: "restart_sequence", targets: [Object("savannah_lions")])),
+      Cast(card: "restart_sequence", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Battlefield"), InZone("savannah_lions", "Graveyard")]),
+    ],
+  ),
+  (
+    name: "sadistic slash gives -5/-5 until end of turn",
+    setup: [Hand(card: "sadistic_slash"), Battlefield(card: "abomination,_world_ravager", player: 1)],
+    play: [
+      Cast(card: "sadistic_slash", targets: [Object("abomination,_world_ravager")]),
+      ResolveAll,
+      Expect([PowerToughness("abomination,_world_ravager", 5, 5), Has("abomination,_world_ravager", Menace), Has("abomination,_world_ravager", Trample)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("abomination,_world_ravager", 10, 10)]),
+    ],
+  ),
+  (
+    name: "swarm being of bees can be a flying creature with flash",
+    setup: [Hand(card: "swarm,_being_of_bees")],
+    play: [
+      Cast(card: "swarm,_being_of_bees"),
+      ResolveAll,
+      Expect([InZone("swarm,_being_of_bees", "Battlefield"), Has("swarm,_being_of_bees", Flying), Has("swarm,_being_of_bees", Flash)]),
+    ],
+  ),
+  (
+    name: "raging goblinoids can attack the turn it is cast",
+    setup: [Hand(card: "raging_goblinoids")],
+    play: [
+      Cast(card: "raging_goblinoids"),
+      ResolveAll,
+      Attack(["raging_goblinoids"]),
+      AdvanceTo(0, "Main2"),
+      Expect([Life(1, 15)]),
+    ],
+  ),
+]

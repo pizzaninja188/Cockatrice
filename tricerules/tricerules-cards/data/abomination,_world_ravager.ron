@@ -1,0 +1,14 @@
+// Oracle e0b12c48-7234-40b5-a84c-6901d2b4e5b0; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.187b (mayhem).
+(
+  id: "abomination,_world_ravager",
+  name: "Abomination, World Ravager",
+  face_id: "abomination_world_ravager",
+  mana_cost: "{7}{R}",
+  types: ["Creature", "Gamma", "Berserker", "Villain"],
+  supertypes: ["Legendary"],
+  power: 10,
+  toughness: 10,
+  keywords: [Menace, Trample],
+  mayhem_cost: Some("{4}{R}"),
+)

@@ -1,0 +1,19 @@
+// Oracle 84fb1c2f-cf1b-4166-834f-a887aa182d09; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.49 (ninjutsu).
+(
+  id: "blade-blizzard_kitsune",
+  name: "Blade-Blizzard Kitsune",
+  face_id: "blade_blizzard_kitsune",
+  mana_cost: "{2}{W}",
+  types: ["Creature", "Fox", "Ninja"],
+  power: 2,
+  toughness: 2,
+  keywords: [DoubleStrike],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    source_zone: Hand,
+    costs: [Mana("{3}{W}"), ReturnUnblockedAttacker],
+    effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking],
+  )],
+)

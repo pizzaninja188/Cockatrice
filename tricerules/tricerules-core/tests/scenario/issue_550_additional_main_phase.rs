@@ -1111,3 +1111,64 @@ fn issue_550_another_alternative_cost_replaces_only_the_mana_of_a_real_retrace_c
         assert_eq!(game.state.objects[&land].zone, zone, "{card}");
     }
 }
+
+#[test]
+fn printed_freerunning_cards_cast_for_their_own_cost_after_assassin_damage() {
+    // CR 702.173a. Each is offered only after an Assassin's combat damage, for exactly its cost.
+    for (card, name, cost) in [
+        ("merciless_harlequin", "Merciless Harlequin", "{1}{B}"),
+        ("brotherhood_ambushers", "Brotherhood Ambushers", "{3}{B}"),
+        ("restart_sequence", "Restart Sequence", "{1}{B}"),
+        ("eagle_vision", "Eagle Vision", "{1}{U}"),
+    ] {
+        let mut game = engine(702_173);
+        let assassin = inject_creature_on_battlefield(&mut game, 0, "hookblade_veteran");
+        let bears = inject_graveyard_card(&mut game, 0, "grizzly_bears");
+        game.state.players[0].hand.clear();
+        let oid = inject_card_into_hand(&mut game, 0, card);
+        assert!(!offers_alternative_cost(&mut game, name), "{card}");
+
+        advance_to(&mut game, TurnStep::BeginCombat);
+        attack_with(&mut game, &[assassin]);
+        advance_to(&mut game, TurnStep::Main2);
+        assert!(offers_alternative_cost(&mut game, name), "{card}");
+        game.state.players[0].mana_pool = Default::default();
+        give_mana(&mut game, 0, gift_for(cost));
+        let life_before = life(&game, 0);
+        let targets = if card == "restart_sequence" {
+            target_object(bears)
+        } else {
+            vec![]
+        };
+        game.apply_scenario_command(
+            0,
+            &RuledCommand {
+                cmd: Some(Cmd::CastSpell(CastSpell {
+                    source: Some(hand_cast_source(0)),
+                    cast_method: CastMethod::AlternativeCost as i32,
+                    targets,
+                    ..Default::default()
+                })),
+            },
+        )
+        .unwrap_or_else(|error| panic!("{card}: {error:?}"));
+        let pool = game.state.players[0].mana_pool.unrestricted();
+        assert_eq!((pool.black, pool.blue, pool.colorless), (0, 0, 0), "{card}");
+        resolve_entire_stack_two_player(&mut game);
+        match card {
+            "merciless_harlequin" => {
+                // Its enters trigger: draw a card and lose 1 life.
+                resolve_entire_stack_two_player(&mut game);
+                assert_eq!(life(&game, 0), life_before - 1);
+                assert_eq!(game.state.players[0].hand.len(), 1);
+            }
+            "brotherhood_ambushers" => {
+                assert_eq!(game.state.objects[&oid].zone, Zone::Battlefield);
+            }
+            "restart_sequence" => {
+                assert_eq!(game.state.objects[&bears].zone, Zone::Battlefield);
+            }
+            _ => assert_eq!(game.state.players[0].hand.len(), 3),
+        }
+    }
+}

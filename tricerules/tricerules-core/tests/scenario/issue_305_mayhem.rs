@@ -821,3 +821,41 @@ fn issue_369_each_castable_face_uses_its_own_mana_cost_until_the_turn_ends() {
     advance_to_main1_of(&mut e, 0);
     assert_eq!(faces(&mut e, second), []);
 }
+
+/// CR 702.187b for the printed-mayhem cards: each is castable for exactly its mayhem cost once
+/// discarded. Sadistic Slash's -5/-5 kills a 5/5; the creatures enter the battlefield.
+#[test]
+fn printed_mayhem_cards_cast_from_the_graveyard_for_their_own_cost() {
+    for (card, cost) in [
+        ("sadistic_slash", "{1}{B}"),
+        ("swarm,_being_of_bees", "{B}"),
+        ("raging_goblinoids", "{2}{R}"),
+        ("abomination,_world_ravager", "{4}{R}"),
+    ] {
+        let mut e = engine(702_187);
+        let victim = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 5, 5);
+        let oid = inject_card_into_hand(&mut e, 0, card);
+        discard_as_cost(&mut e, oid);
+        resolve_entire_stack_two_player(&mut e);
+        assert_eq!(offers(&mut e, 0, oid)[0].cost, cost, "{card}");
+        e.state.players[0].mana_pool = Default::default();
+        give_mana(&mut e, 0, gift_for(cost));
+        let targets = if card == "sadistic_slash" {
+            target_object(victim)
+        } else {
+            vec![]
+        };
+        let command = mayhem(&e, oid, targets);
+        cast(&mut e, 0, command).unwrap_or_else(|error| panic!("{card}: {error:?}"));
+        let pool = e.state.players[0].mana_pool.unrestricted();
+        assert_eq!((pool.black, pool.red, pool.colorless), (0, 0, 0), "{card}");
+        resolve_entire_stack_two_player(&mut e);
+        let (zone, victim_zone) = if card == "sadistic_slash" {
+            (Zone::Graveyard, Zone::Graveyard)
+        } else {
+            (Zone::Battlefield, Zone::Battlefield)
+        };
+        assert_eq!(e.state.objects[&oid].zone, zone, "{card}");
+        assert_eq!(e.state.objects[&victim].zone, victim_zone, "{card}");
+    }
+}

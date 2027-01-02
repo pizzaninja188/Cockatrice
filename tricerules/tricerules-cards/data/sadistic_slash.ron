@@ -1,0 +1,12 @@
+// Oracle 0e471b6d-4ba4-46aa-a802-81e401cbfa56; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.187b (mayhem).
+(
+  id: "sadistic_slash",
+  name: "Sadistic Slash",
+  face_id: "sadistic_slash",
+  mana_cost: "{3}{B}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(power: -5, toughness: -5, subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])])),
+  mayhem_cost: Some("{1}{B}"),
+)

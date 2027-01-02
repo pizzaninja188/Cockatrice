@@ -1,0 +1,18 @@
+// Oracle 09947592-1730-4c1c-bfa5-be53a68d6919; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.121 (melee counts opponents attacked this combat as it resolves).
+(
+  id: "deputized_protester",
+  name: "Deputized Protester",
+  face_id: "deputized_protester",
+  mana_cost: "{2}{R}",
+  types: ["Creature", "Human", "Warrior"],
+  power: 2,
+  toughness: 1,
+  keywords: [Menace],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [PumpTarget(power: 0, toughness: 0, subject: Source, scale: Some((basis: Amount(Count(OpponentsAttacked(window: ThisCombat))), power_per_unit: 1, toughness_per_unit: 1)))],
+  )],
+)

@@ -1,0 +1,18 @@
+// Oracle 10e0ccdf-9a31-402a-9fbf-f501ce63fa52; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.173 (freerunning).
+(
+  id: "merciless_harlequin",
+  name: "Merciless Harlequin",
+  face_id: "merciless_harlequin",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Human", "Assassin"],
+  power: 2,
+  toughness: 1,
+  alternative_cost: Some((mana_cost: "{1}{B}", condition: Some(Freerunning))),
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WhenSelfEntersBattlefield,
+    effect: [Draw(count: 1), LoseLife(amount: Fixed(1))],
+  )],
+)

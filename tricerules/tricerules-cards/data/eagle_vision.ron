@@ -1,0 +1,11 @@
+// Oracle f96f1b4c-f06a-4374-8d8f-aaa06c6108c3; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.173 (freerunning).
+(
+  id: "eagle_vision",
+  name: "Eagle Vision",
+  face_id: "eagle_vision",
+  mana_cost: "{4}{U}",
+  types: ["Sorcery"],
+  alternative_cost: Some((mana_cost: "{1}{U}", condition: Some(Freerunning))),
+  spell_effect: [Draw(count: 3)],
+)

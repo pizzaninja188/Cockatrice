@@ -1,0 +1,19 @@
+// Oracle 3a3f0bf4-7a02-4a57-8a18-ff22f012e0ef; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.49 (ninjutsu).
+(
+  id: "mukotai_ambusher",
+  name: "Mukotai Ambusher",
+  face_id: "mukotai_ambusher",
+  mana_cost: "{3}{B}",
+  types: ["Artifact", "Creature", "Rat", "Ninja"],
+  power: 3,
+  toughness: 2,
+  keywords: [Lifelink],
+  activated_abilities: [(
+    ability_id: "activated_01",
+    presentation: OracleLines([1]),
+    source_zone: Hand,
+    costs: [Mana("{1}{B}"), ReturnUnblockedAttacker],
+    effect: [PutAbilitySourceOntoBattlefieldTappedAndAttacking],
+  )],
+)

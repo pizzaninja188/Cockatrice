@@ -1,0 +1,18 @@
+// Oracle fd549938-8919-45ac-bf52-92492d9d1d49; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.121 (melee counts opponents attacked this combat as it resolves).
+(
+  id: "ferocious_colonist",
+  name: "Ferocious Colonist",
+  face_id: "ferocious_colonist",
+  mana_cost: "{1}{R}",
+  types: ["Creature", "Klingon", "Citizen"],
+  power: 0,
+  toughness: 1,
+  keywords: [DoubleStrike],
+  triggered_abilities: [(
+    ability_id: "triggered_01",
+    presentation: OracleLines([2]),
+    trigger: WheneverSelfAttacks(minimum_other_attackers: 0),
+    effect: [PumpTarget(power: 0, toughness: 0, subject: Source, scale: Some((basis: Amount(Count(OpponentsAttacked(window: ThisCombat))), power_per_unit: 1, toughness_per_unit: 1)))],
+  )],
+)

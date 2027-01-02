@@ -1,0 +1,14 @@
+// Oracle 10c8cf3b-2530-49e7-b38e-95cdaae8a6e7; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.187b (mayhem).
+(
+  id: "swarm,_being_of_bees",
+  name: "Swarm, Being of Bees",
+  face_id: "swarm_being_of_bees",
+  mana_cost: "{2}{B}",
+  types: ["Creature", "Insect", "Villain"],
+  supertypes: ["Legendary"],
+  power: 2,
+  toughness: 2,
+  keywords: [Flash, Flying],
+  mayhem_cost: Some("{B}"),
+)

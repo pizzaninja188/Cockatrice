@@ -479,3 +479,67 @@ fn kaito_minus_two_taps_and_places_two_stun_counters_on_one_target() {
         2
     );
 }
+
+#[test]
+fn printed_ninjutsu_creatures_replace_an_unblocked_attacker_and_deal_its_damage() {
+    // CR 702.49a-c. Expected values are the printed cost, power and keywords.
+    for (card, cost, defender_life, own_life) in [
+        ("dokuchi_shadow-walker", "{3}{B}", 15, 20),
+        ("mukotai_ambusher", "{1}{B}", 17, 23),
+        ("blade-blizzard_kitsune", "{3}{W}", 16, 20),
+        ("ninja_of_the_new_moon", "{3}{B}", 14, 20),
+    ] {
+        let mut engine = engine_at_attack(
+            702_049,
+            Some([
+                deck_with("island", &[card, "grizzly_bears"]),
+                deck_with("island", &[]),
+            ]),
+        );
+        ensure_card_in_hand(&mut engine, 0, card);
+        ensure_card_in_hand(&mut engine, 0, "grizzly_bears");
+        let attacker = put_creature_on_battlefield(&mut engine, 0, "grizzly_bears");
+        let ninja = engine.state.players[0].hand[hand_index_for_card(&engine, 0, card)];
+        engine
+            .apply_scenario_command(0, &declare_attackers(vec![attacker]))
+            .expect("declare attacker");
+        give_mana(&mut engine, 0, gift_for(cost));
+        let early = ninjutsu_command(&engine, ninja, attacker);
+        assert!(
+            engine.apply_scenario_command(0, &early).is_err(),
+            "{card}: nothing is unblocked before blockers are declared"
+        );
+        pass_both_players(&mut engine);
+        engine.state.players[0].mana_pool = Default::default();
+        give_mana(&mut engine, 0, gift_for(cost));
+        let activate = ninjutsu_command(&engine, ninja, attacker);
+        engine
+            .apply_scenario_command(0, &activate)
+            .unwrap_or_else(|error| panic!("{card}: {error:?}"));
+        let pool = engine.state.players[0].mana_pool.unrestricted();
+        assert_eq!(
+            (pool.white, pool.black, pool.colorless),
+            (0, 0, 0),
+            "{card}: exact cost"
+        );
+        assert_eq!(
+            engine.state.objects[&attacker].zone,
+            tricerules_core::Zone::Hand
+        );
+        pass_both_players(&mut engine);
+        assert_eq!(
+            engine.state.objects[&ninja].zone,
+            tricerules_core::Zone::Battlefield,
+            "{card}"
+        );
+        assert!(engine.state.objects[&ninja].tapped, "{card}");
+        for _ in 0..8 {
+            if engine.state.turn_step == tricerules_core::TurnStep::Main2 {
+                break;
+            }
+            pass_both_players(&mut engine);
+        }
+        assert_eq!(engine.state.players[1].life, defender_life, "{card}");
+        assert_eq!(engine.state.players[0].life, own_life, "{card}");
+    }
+}

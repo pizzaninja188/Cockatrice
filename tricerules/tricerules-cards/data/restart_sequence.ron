@@ -1,0 +1,11 @@
+// Oracle c415bfdd-3d42-4f94-9f93-7e310becbc8b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.173 (freerunning).
+(
+  id: "restart_sequence",
+  name: "Restart Sequence",
+  face_id: "restart_sequence",
+  mana_cost: "{3}{B}",
+  types: ["Sorcery"],
+  alternative_cost: Some((mana_cost: "{1}{B}", condition: Some(Freerunning))),
+  spell_effect: [MoveGraveyardCards(filter: (card: Some((card_type: Some(Creature)))), destination: Battlefield(tapped: false))],
+)

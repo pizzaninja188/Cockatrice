@@ -1,0 +1,13 @@
+// Oracle c807b53f-2917-41a0-812c-57240b623365; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.187b (mayhem).
+(
+  id: "raging_goblinoids",
+  name: "Raging Goblinoids",
+  face_id: "raging_goblinoids",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Goblin", "Berserker", "Villain"],
+  power: 5,
+  toughness: 4,
+  keywords: [Haste],
+  mayhem_cost: Some("{2}{R}"),
+)
