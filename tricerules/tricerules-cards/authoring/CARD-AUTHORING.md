@@ -223,7 +223,10 @@ it matches or not (Raiyuu).
 it" is `WheneverSelfBecomesBlocked` with a `PumpTarget` whose `scale` has the basis
 `Amount(Count(CreaturesBlocking(object: Source)))` (Rabid Elephant). The blockers still in combat are
 counted as the ability resolves. "Beyond the first" is an `Affine` with `constant: -1`. `TriggerObject`
-counts the blockers of the creature a trigger observed; no other object is admitted. Use
+counts the blockers of the creature a trigger observed, under the same trigger limits as
+`ObjectCharacteristic`; no other object is admitted. A creature that has left combat or the battlefield
+counts zero, so never use it for "when it dies, ... for each creature that was blocking it". No trigger
+yet observes another creature becoming blocked ("whenever a creature you control becomes blocked"). Use
 `WheneverSelfBecomesBlockedByCreature` for "becomes blocked by a creature", which triggers per blocker.
 
 "Only land creatures can attack during that combat phase" is `only_attackers: Some((kind: Creature,

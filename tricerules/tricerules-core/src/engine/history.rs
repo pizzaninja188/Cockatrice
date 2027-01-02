@@ -4377,6 +4377,26 @@ mod tests {
         engine.state.combat = Some(combat);
         assert_eq!(engine.resolve_amount(&amount, context), 2);
         assert_eq!(engine.resolve_amount(&beyond_first, context), 1);
+        // "As long as two or more creatures are blocking it" follows the same live count.
+        engine.state.continuous_effects.push(ContinuousEffect {
+            trigger_grant_origin: None,
+            source_id: Some(source),
+            affected: AffectedScope::Single(source),
+            kind: ContinuousEffectKind::PtModify {
+                delta_power: 5,
+                delta_toughness: 0,
+            },
+            condition: Some(GameCondition::Quantity {
+                count: CountExpression::CreaturesBlocking {
+                    object: ConditionObjectRef::Source,
+                },
+                min: Some(2),
+                max: None,
+            }),
+            duration: EffectDuration::WhileSourceOnBattlefield,
+            timestamp: 1,
+        });
+        assert_eq!(engine.effective_power(source), Some(7));
 
         let observed = TriggerContext {
             observed_object: engine.trigger_object_ref(other),
@@ -4403,6 +4423,7 @@ mod tests {
 
         engine.remove_combat_participants(&blockers[..1], &mut Vec::new());
         assert_eq!(engine.resolve_amount(&amount, context), 1);
+        assert_eq!(engine.effective_power(source), Some(2));
         *engine
             .state
             .zone_change_generation

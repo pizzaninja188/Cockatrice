@@ -207,7 +207,7 @@ pub enum CountExpression {
     /// a blocker that has left combat is not counted. Zero once that exact permanent has itself
     /// left combat or the battlefield. `Source` is the ability's own creature (Rabid Elephant,
     /// Elvish Berserker; less the first, rampage), `TriggerObject` the creature its event
-    /// observed.
+    /// observed. There is no last-known count, so a departure trigger's object always reads zero.
     CreaturesBlocking { object: ConditionObjectRef },
     /// Twenty-Toed Toad: the total of every counter kind on the original source incarnation,
     /// using last-known counters if it has departed.
