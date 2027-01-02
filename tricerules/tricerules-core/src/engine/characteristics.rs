@@ -1170,8 +1170,16 @@ impl CharacteristicsEvaluator<'_> {
                     )
                 }),
             )),
+            CountExpression::CreaturesBlocking {
+                object: ConditionObjectRef::Source,
+            } => Some(super::history::creatures_blocking_count(
+                self.state,
+                context.source_object_id,
+                context.source_zone_change,
+            )),
             // A continuous characteristic has no stack-bound object to read.
-            CountExpression::ObjectCharacteristic { .. } => None,
+            CountExpression::ObjectCharacteristic { .. }
+            | CountExpression::CreaturesBlocking { .. } => None,
             CountExpression::Affine { constant, terms } => {
                 let mut total = i64::from(*constant);
                 for term in terms {

@@ -219,6 +219,16 @@ melee), and `AffectedCreatureAttacksThisTurn` is an `AnthemPt` count of each cre
 Some(1), max_attackers: Some(1), attacker_filter: ...)`: the maximum counts every attacker, whether
 it matches or not (Raiyuu).
 
+"Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking
+it" is `WheneverSelfBecomesBlocked` with a `PumpTarget` whose `scale` has the basis
+`Amount(Count(CreaturesBlocking(object: Source)))` (Rabid Elephant). The blockers still in combat are
+counted as the ability resolves. "Beyond the first" is an `Affine` with `constant: -1`. `TriggerObject`
+counts the blockers of the creature a trigger observed, under the same trigger limits as
+`ObjectCharacteristic`; no other object is admitted. A creature that has left combat or the battlefield
+counts zero, so never use it for "when it dies, ... for each creature that was blocking it". No trigger
+yet observes another creature becoming blocked ("whenever a creature you control becomes blocked"). Use
+`WheneverSelfBecomesBlockedByCreature` for "becomes blocked by a creature", which triggers per blocker.
+
 "Only land creatures can attack during that combat phase" is `only_attackers: Some((kind: Creature,
 permanent_types: [Land]))` on `AdditionalCombatPhase` (Bumi, Unleashed). It restricts declaring
 attackers in the added phase alone (CR 508.1c). The filter reads each creature's own characteristics,

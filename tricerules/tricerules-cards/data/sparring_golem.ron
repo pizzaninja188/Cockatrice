@@ -1,0 +1,32 @@
+// Oracle c54879da-0f1d-4ad0-b082-95f0e4d35685; checked 2027-01-01 against the local Scryfall bulk file.
+// The card has no ruling.
+// CR 509.3c (one occurrence however many creatures block it), 608.2h (the blockers are counted once,
+// as the ability resolves), 611.2a/514.2 (until end of turn) and 613.4c (layer 7c).
+(
+  id: "sparring_golem",
+  name: "Sparring Golem",
+  face_id: "sparring_golem",
+  mana_cost: "{3}",
+  types: ["Artifact", "Creature", "Golem"],
+  power: 2,
+  toughness: 2,
+  triggered_abilities: [
+    (
+      ability_id: "triggered_01",
+      presentation: OracleLines([1]),
+      trigger: WheneverSelfBecomesBlocked,
+      effect: [
+        PumpTarget(
+          power: 0,
+          toughness: 0,
+          scale: Some((
+            basis: Amount(Count(CreaturesBlocking(object: Source))),
+            power_per_unit: 1,
+            toughness_per_unit: 1,
+          )),
+          subject: Source,
+        ),
+      ],
+    ),
+  ],
+)
