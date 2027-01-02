@@ -1,0 +1,93 @@
+// "Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature
+// blocking it." Elvish Berserker, Sparring Golem, Gang of Elk and Rabid Elephant (#572).
+[
+  (
+    name: "elvish berserker gets +1/+1 for its one blocker until end of turn",
+    setup: [Battlefield(card: "elvish_berserker"), Battlefield(card: "ornithopter", player: 1)],
+    play: [
+      Attack(["elvish_berserker"]),
+      Block([("elvish_berserker", "ornithopter")]),
+      Expect([StackSize(1), PowerToughness("elvish_berserker", 1, 1)]),
+      ResolveAll,
+      Expect([PowerToughness("elvish_berserker", 2, 2), PowerToughness("ornithopter", 0, 2)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("elvish_berserker", 1, 1)]),
+    ],
+  ),
+  (
+    name: "sparring golem triggers once and counts both its blockers, not another attacker's",
+    setup: [
+      Battlefield(card: "sparring_golem"), Battlefield(card: "grizzly_bears"),
+      Battlefield(name: "first", card: "ornithopter", player: 1),
+      Battlefield(name: "second", card: "ornithopter", player: 1),
+      Battlefield(name: "elsewhere", card: "ornithopter", player: 1),
+    ],
+    play: [
+      Attack(["sparring_golem", "grizzly_bears"]),
+      Block([("sparring_golem", "first"), ("sparring_golem", "second"), ("grizzly_bears", "elsewhere")]),
+      Expect([StackSize(1)]),
+      ResolveAll,
+      Expect([PowerToughness("sparring_golem", 4, 4), PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "gang of elk gets nothing when unblocked",
+    setup: [
+      Battlefield(card: "gang_of_elk"), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "ornithopter", player: 1),
+    ],
+    play: [
+      Attack(["gang_of_elk", "grizzly_bears"]),
+      Block([("grizzly_bears", "ornithopter")]),
+      Expect([StackSize(0), PowerToughness("gang_of_elk", 5, 4)]),
+    ],
+  ),
+  (
+    name: "gang of elk gets +2/+2 for each of two blockers",
+    setup: [
+      Battlefield(card: "gang_of_elk"),
+      Battlefield(name: "first", card: "ornithopter", player: 1),
+      Battlefield(name: "second", card: "ornithopter", player: 1),
+    ],
+    play: [
+      Attack(["gang_of_elk"]),
+      Block([("gang_of_elk", "first"), ("gang_of_elk", "second")]),
+      ResolveAll,
+      Expect([PowerToughness("gang_of_elk", 9, 8)]),
+    ],
+  ),
+  (
+    name: "rabid elephant counts blockers as its ability resolves and keeps that bonus",
+    setup: [
+      Battlefield(card: "rabid_elephant"),
+      Hand(name: "in response", card: "lightning_bolt"), Hand(name: "afterwards", card: "lightning_bolt"),
+      Battlefield(name: "first", card: "ornithopter", player: 1),
+      Battlefield(name: "second", card: "ornithopter", player: 1),
+      Battlefield(name: "third", card: "ornithopter", player: 1),
+    ],
+    play: [
+      Attack(["rabid_elephant"]),
+      Block([("rabid_elephant", "first"), ("rabid_elephant", "second"), ("rabid_elephant", "third")]),
+      Cast(card: "in response", targets: [Object("first")]),
+      ResolveAll,
+      Expect([InZone("first", "Graveyard"), PowerToughness("rabid_elephant", 7, 8)]),
+      Cast(card: "afterwards", targets: [Object("second")]),
+      ResolveAll,
+      Expect([InZone("second", "Graveyard"), PowerToughness("rabid_elephant", 7, 8)]),
+    ],
+  ),
+  (
+    name: "rabid elephant gets nothing once its only blocker is gone",
+    setup: [
+      Battlefield(card: "rabid_elephant"), Hand(card: "lightning_bolt"),
+      Battlefield(card: "ornithopter", player: 1),
+    ],
+    play: [
+      Attack(["rabid_elephant"]),
+      Block([("rabid_elephant", "ornithopter")]),
+      Cast(card: "lightning_bolt", targets: [Object("ornithopter")]),
+      ResolveAll,
+      Expect([StackSize(0), PowerToughness("rabid_elephant", 3, 4)]),
+    ],
+  ),
+]
