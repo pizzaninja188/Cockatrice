@@ -9132,7 +9132,7 @@ mod attached_subject_tests {
         engine.state.stack.push(quantity_item(
             archive,
             vec![SpellEffectKind::EachOpponentLosesLifeYouGainEqual {
-                amount: i32::MAX as u32,
+                amount: Amount::Fixed(i32::MAX as u32),
             }],
         ));
         let pass = RuledCommand {
@@ -10857,7 +10857,9 @@ mod attached_subject_tests {
                 3,
             ),
             (
-                SpellEffectKind::EachOpponentLosesLifeYouGainEqual { amount: 3 },
+                SpellEffectKind::EachOpponentLosesLifeYouGainEqual {
+                    amount: Amount::Fixed(3),
+                },
                 vec![],
                 3,
             ),

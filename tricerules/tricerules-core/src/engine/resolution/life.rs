@@ -258,15 +258,16 @@ pub(super) fn lose_life(
 }
 
 /// Shared fixed loss funnel for ordinary effects and resolution-time opponent-round settlement.
+/// Returns the life actually lost, for "life lost this way".
 pub(in crate::engine) fn apply_life_loss(
     engine: &mut GameEngine,
     events: &mut Vec<rv1::RuledEvent>,
     player: PlayerId,
     amount: u32,
     reason: &str,
-) -> Result<(), EngineError> {
+) -> Result<u32, EngineError> {
     if amount == 0 {
-        return Ok(());
+        return Ok(0);
     }
     // CR 800.4a: a player who left while the ability was resolving loses nothing.
     let Some(index) = engine
@@ -274,11 +275,9 @@ pub(in crate::engine) fn apply_life_loss(
         .player_idx(player)
         .filter(|index| !engine.state.players[*index].has_lost)
     else {
-        return Ok(());
+        return Ok(0);
     };
-    let amount_signed =
-        i32::try_from(amount).map_err(|_| EngineError::LifeNumericRange("life loss amount"))?;
-    let delta = -amount_signed;
+    let delta = crate::engine::life_numeric::loss_delta(amount)?;
     crate::engine::history::commit_life_change_checked(&mut engine.state, index, delta)?;
     events.push(rv1::RuledEvent {
         ev: Some(rv1::ruled_event::Ev::LifeChanged(rv1::LifeChanged {
@@ -288,7 +287,7 @@ pub(in crate::engine) fn apply_life_loss(
         })),
     });
     events.push(ev_log(format!("P{player} loses {amount} life ({reason}).")));
-    Ok(())
+    Ok(amount)
 }
 
 fn revealed_card_mana_value(previous: &dyn ResolutionFacts) -> Result<u32, EngineError> {
@@ -387,39 +386,25 @@ pub(super) fn each_opponent_loses_life_you_gain_equal(
     let SpellEffectKind::EachOpponentLosesLifeYouGainEqual { amount } = effect else {
         return Err(EngineError::Illegal("resolution dispatch mismatch"));
     };
+    let opponents = player_recipients(cx, PlayerRecipient::EachOpponent);
+    let amount = cx.engine.resolve_amount(
+        &amount,
+        AmountContext::for_stack_item(cx.top, cx.controller)
+            .with_previous_effect_result(cx.previous_effect_result),
+    );
     let engine = &mut *cx.engine;
     let events = &mut *cx.events;
-    let controller = cx.controller;
     let spell_label = cx.spell_label;
 
-    let opps: Vec<(usize, PlayerId)> = engine
-        .state
-        .players
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| engine.state.are_opponents(p.id, controller) && !p.has_lost)
-        .map(|(i, p)| (i, p.id))
-        .collect();
     let mut total_lost: u32 = 0;
-    for (pi, pid) in opps {
-        let delta = crate::engine::life_numeric::loss_delta(amount)?;
-        crate::engine::history::commit_life_change_checked(&mut engine.state, pi, delta)?;
+    for opponent in opponents {
+        let lost = apply_life_loss(engine, events, opponent, amount, spell_label)?;
         total_lost = total_lost
-            .checked_add(amount)
+            .checked_add(lost)
             .ok_or(EngineError::LifeNumericRange("opponent drain sum"))?;
-        events.push(rv1::RuledEvent {
-            ev: Some(rv1::ruled_event::Ev::LifeChanged(rv1::LifeChanged {
-                player_id: pid,
-                new_total: engine.state.players[pi].life,
-                delta,
-            })),
-        });
-        events.push(ev_log(format!(
-            "P{pid} loses {amount} life ({spell_label})."
-        )));
     }
     // One event, not one per opponent: the card gains "that much life" as a single amount.
-    apply_life_gain(engine, events, controller, total_lost, spell_label)?;
+    apply_life_gain(engine, events, cx.controller, total_lost, spell_label)?;
 
     Ok(EffectOutcome::Continue)
 }

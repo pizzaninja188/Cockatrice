@@ -1,0 +1,15 @@
+// Each opponent loses an announced X and the caster gains that much (#575). The scenario
+// archive_three_player_exsanguinate_... covers several opponents.
+[
+  (
+    name: "exsanguinate drains for the announced X and needs two black mana besides",
+    setup: [Hand(card: "exsanguinate")],
+    play: [
+      Rejected(Cast(card: "exsanguinate", mana: "{2}{B}{B}", x: 3)),
+      Rejected(Cast(card: "exsanguinate", mana: "{4}{B}", x: 3)),
+      Cast(card: "exsanguinate", mana: "{3}{B}{B}", x: 3),
+      ResolveAll,
+      Expect([Life(0, 23), Life(1, 17), InZone("exsanguinate", "Graveyard")]),
+    ],
+  ),
+]

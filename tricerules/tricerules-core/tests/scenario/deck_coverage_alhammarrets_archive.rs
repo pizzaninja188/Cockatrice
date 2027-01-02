@@ -137,6 +137,52 @@ fn archive_three_player_blood_tithe_doubles_one_aggregate_gain() {
     );
 }
 
+/// Every drained opponent loses the announced X, and the controller gains the sum as one event.
+/// A player can lose more life than they have (2011-01-01 ruling).
+#[test]
+fn archive_three_player_exsanguinate_doubles_one_aggregate_gain_of_announced_x() {
+    for (x, lives) in [(0, [20, 1, 20]), (2, [28, -1, 18])] {
+        let mut engine = setup(104_813);
+        let archive = paid(&mut engine, "alhammarrets_archive");
+        resolve(&mut engine, archive);
+        engine.state.players[1].life = 1;
+        let spell = inject_card_into_hand(&mut engine, 0, "exsanguinate");
+        give_mana(
+            &mut engine,
+            4,
+            ManaGift {
+                b: 2,
+                c: x,
+                ..Default::default()
+            },
+        );
+        let slot = engine.state.players[0]
+            .hand
+            .iter()
+            .position(|id| *id == spell)
+            .unwrap();
+        engine
+            .apply_scenario_command(4, &cast_spell_x(slot, vec![], x))
+            .unwrap();
+        let events = resolve(&mut engine, spell);
+        let life = engine.state.players.iter().map(|p| p.life);
+        assert_eq!(life.collect::<Vec<_>>(), lives, "X = {x}");
+        let changes = events
+            .iter()
+            .filter_map(|event| match event.ev.as_ref() {
+                Some(Ev::LifeChanged(change)) => Some((change.player_id, change.delta)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let expected: &[_] = if x == 0 {
+            &[]
+        } else {
+            &[(9, -2), (27, -2), (4, 8)]
+        };
+        assert_eq!(changes, expected, "X = {x}");
+    }
+}
+
 #[test]
 fn archive_first_own_draw_exception_later_draws_and_insight_ordering() {
     for prefer in ["Alhammarret's Archive", "Teferi's Ageless Insight"] {
