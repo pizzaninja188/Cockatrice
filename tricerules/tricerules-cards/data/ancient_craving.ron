@@ -1,0 +1,10 @@
+// Oracle 78725353-9274-420a-b722-add0f43c444e; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 121.1, 119.3 and 608.2c.
+(
+  id: "ancient_craving",
+  name: "Ancient Craving",
+  face_id: "ancient_craving",
+  mana_cost: "{3}{B}",
+  types: ["Sorcery"],
+  spell_effect: [Draw(count: 3), LoseLife(amount: Fixed(3))],
+)

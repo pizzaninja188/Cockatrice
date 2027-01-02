@@ -1,0 +1,11 @@
+// Oracle 70f3d545-d114-485d-8d8b-4a93b2393c41; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 121.1 and 119.3.
+(
+  id: "harrowing_journey",
+  name: "Harrowing Journey",
+  face_id: "harrowing_journey",
+  mana_cost: "{4}{B}",
+  types: ["Sorcery"],
+  spell_effect: [TargetPlayerDraws(count: 3, target: (kind: AnyPlayer)), TargetPlayerLosesLife(amount: 3, target: (kind: AnyPlayer))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player", effect_indices: [0, 1])])),
+)

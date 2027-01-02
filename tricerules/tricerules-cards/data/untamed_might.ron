@@ -1,0 +1,11 @@
+// Oracle 4b6dd710-f7f2-4fc8-9b66-b48c7737b135; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3 and 613.4c.
+(
+  id: "untamed_might",
+  name: "Untamed Might",
+  face_id: "untamed_might",
+  mana_cost: "{X}{G}",
+  types: ["Instant"],
+  spell_effect: [PumpTarget(power: 0, toughness: 0, scale: Some((basis: Amount("X"), power_per_unit: 1, toughness_per_unit: 1)), subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])])),
+)

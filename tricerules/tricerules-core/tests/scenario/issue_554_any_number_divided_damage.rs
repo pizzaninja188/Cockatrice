@@ -393,3 +393,54 @@ fn issue_554_violent_eruption_divides_its_damage_when_cast_for_its_madness_cost(
     assert_eq!(e.state.players[0].life, caster_life - 1);
     assert_eq!(e.state.objects[&card].zone, Zone::Graveyard);
 }
+
+#[test]
+fn rolling_thunder_divides_the_announced_x_among_its_targets() {
+    let mut e = engine(554_500);
+    let doomed = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
+    let survivor = inject_creature_with_stats(&mut e, 1, "grizzly_bears", 9, 9);
+    let opponent_life = e.state.players[1].life;
+    let spell = inject_card_into_hand(&mut e, 0, "rolling_thunder");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            r: 2,
+            c: 5,
+            ..Default::default()
+        },
+    );
+    let slot = hand_index_for_card(&e, 0, "rolling_thunder");
+
+    for targets in [
+        vec![creature_share(doomed, 4)],
+        vec![creature_share(doomed, 6)],
+        vec![creature_share(doomed, 5), creature_share(survivor, 0)],
+    ] {
+        assert!(e
+            .apply_scenario_command(0, &cast_spell_x(slot, targets, 5))
+            .is_err());
+        assert_eq!(e.state.objects[&spell].zone, Zone::Hand);
+    }
+    e.apply_scenario_command(
+        0,
+        &cast_spell_x(
+            slot,
+            vec![
+                creature_share(doomed, 2),
+                creature_share(survivor, 2),
+                player_share(1, 1),
+            ],
+            5,
+        ),
+    )
+    .expect("X = 5 divided as 2, 2 and 1");
+    // Ruling: the division stands, and an illegal target's share is not dealt or moved.
+    e.state.players[1].battlefield.retain(|&id| id != doomed);
+    e.state.objects.get_mut(&doomed).unwrap().zone = Zone::Graveyard;
+    resolve_entire_stack_two_player(&mut e);
+
+    assert_eq!(e.state.objects[&survivor].damage, 2);
+    assert_eq!(e.state.players[1].life, opponent_life - 1);
+    assert_eq!(e.state.objects[&spell].zone, Zone::Graveyard);
+}

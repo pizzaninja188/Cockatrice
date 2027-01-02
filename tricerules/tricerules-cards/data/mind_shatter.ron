@@ -1,0 +1,10 @@
+// Oracle 26809033-a823-4251-887e-0410a545f993; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3 and 701.9b (random discard).
+(
+  id: "mind_shatter",
+  name: "Mind Shatter",
+  face_id: "mind_shatter",
+  mana_cost: "{X}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [ChooseHandCards(action: Discard, count: "X", target: (kind: AnyPlayer), chooser: Random)],
+)

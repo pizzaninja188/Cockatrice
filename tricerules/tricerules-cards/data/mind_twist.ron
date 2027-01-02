@@ -1,0 +1,10 @@
+// Oracle 78f9c223-9982-4282-a496-a6f892f0a5bf; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3 and 701.9b (random discard).
+(
+  id: "mind_twist",
+  name: "Mind Twist",
+  face_id: "mind_twist",
+  mana_cost: "{X}{B}",
+  types: ["Sorcery"],
+  spell_effect: [ChooseHandCards(action: Discard, count: "X", target: (kind: AnyPlayer), chooser: Random)],
+)

@@ -1,0 +1,11 @@
+// Oracle f1c26b25-371e-4fbf-a43d-7fd59a364d3a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 115.3 (two different targets) and 120.
+(
+  id: "arc_trail",
+  name: "Arc Trail",
+  face_id: "arc_trail",
+  mana_cost: "{1}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageTarget(amount: 2, target: (kind: AnyTarget)), DamageTarget(amount: 1, target: (kind: AnyTarget))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose any target to be dealt 2 damage", effect_indices: [0]), (min: 1, max: 1, prompt: "Choose any other target to be dealt 1 damage", effect_indices: [1], distinct_from: [0])])),
+)

@@ -1,0 +1,16 @@
+// Oracle afaef788-34d1-460b-b884-9d7ae6ddeb18; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 118.8, 119.4, 608.2h and 611.2c.
+(
+  id: "toxic_deluge",
+  name: "Toxic Deluge",
+  face_id: "toxic_deluge",
+  mana_cost: "{2}{B}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [PayXLife(option_id: "pay_x_life", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [PumpAll(power: 0, toughness: 0, scale: Some((basis: Amount("X"), power_per_unit: -1, toughness_per_unit: -1)))],
+)

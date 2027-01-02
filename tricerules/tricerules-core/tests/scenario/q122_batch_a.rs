@@ -1201,3 +1201,38 @@ fn q122_combat_pump_cards_do_not_pump_off_combat() {
         "the printed 3/3 body"
     );
 }
+
+#[test]
+fn culling_the_weak_sacrifices_a_creature_as_a_cost_and_adds_four_black() {
+    let mut e = engine(122_010_160, &[], &["grizzly_bears"]);
+    inject_card_into_hand(&mut e, 0, "culling_the_weak");
+    give_mana(
+        &mut e,
+        0,
+        ManaGift {
+            b: 1,
+            ..Default::default()
+        },
+    );
+    let theirs = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
+    let artifact = inject_permanent_on_battlefield(&mut e, 0, "bone_saw");
+    let fodder = inject_creature_on_battlefield(&mut e, 0, "grizzly_bears");
+    let hand = hand_index_for_card(&e, 0, "culling_the_weak");
+    for wrong in [theirs, artifact] {
+        assert!(e
+            .apply_scenario_command(
+                0,
+                &cast_spell_with_costs(hand, Vec::new(), sacrifice(wrong))
+            )
+            .is_err());
+    }
+    e.apply_scenario_command(
+        0,
+        &cast_spell_with_costs(hand, Vec::new(), sacrifice(fodder)),
+    )
+    .expect("sacrificing your own creature pays the cost");
+    assert!(e.state.players[0].graveyard.contains(&fodder));
+    assert_eq!(first_player_mana(&e), (0, 0, 0, 0, 0, 0));
+    pass_both_players(&mut e);
+    assert_eq!(first_player_mana(&e), (0, 0, 4, 0, 0, 0));
+}

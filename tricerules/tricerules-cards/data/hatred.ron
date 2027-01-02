@@ -1,0 +1,17 @@
+// Oracle 40601061-1b25-4db8-8b99-33324ce945cf; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 118.8, 119.4 and 613.4c.
+(
+  id: "hatred",
+  name: "Hatred",
+  face_id: "hatred",
+  mana_cost: "{3}{B}{B}",
+  types: ["Instant"],
+  cast_cost_groups: [(
+    group_id: "additional_cost",
+    presentation: OracleLines([1]),
+    min: 1,
+    options: [PayXLife(option_id: "pay_x_life", presentation: OracleLines([1]))],
+  )],
+  spell_effect: [PumpTarget(power: 0, toughness: 0, scale: Some((basis: Amount("X"), power_per_unit: 1, toughness_per_unit: 0)), subject: Chosen((kind: Creature)))],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0])])),
+)

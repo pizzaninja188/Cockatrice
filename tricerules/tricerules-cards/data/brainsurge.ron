@@ -1,0 +1,21 @@
+// Oracle 46c727cb-1f47-4775-8af4-0230ef53966b; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 121.1 and 608.2c.
+(
+  id: "brainsurge",
+  name: "Brainsurge",
+  face_id: "brainsurge",
+  mana_cost: "{2}{U}",
+  types: ["Instant"],
+  spell_program: Some((body: (
+    steps: [
+      (id: "draw_four", kind: Perform(Draw(count: 4))),
+      (id: "choose_put_back", bind: ["chosen"], kind: Perform(SelectHandCards(
+        count: 2,
+        ordered: true,
+        prompt: "Brainsurge: choose cards from your hand to put on top of your library (last chosen on top)."
+      ))),
+      (id: "put_back", input: Some("chosen"), kind: Perform(PutSelectedHandCardsOnLibraryTop))
+    ],
+    yields: []
+  ))),
+)

@@ -1,0 +1,10 @@
+// Oracle be78a76c-e126-4f09-9e8e-b773a437cfeb; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 122.1.
+(
+  id: "strength_of_the_pack",
+  name: "Strength of the Pack",
+  face_id: "strength_of_the_pack",
+  mana_cost: "{4}{G}{G}",
+  types: ["Sorcery"],
+  spell_effect: [PutCountersAll(counter: PlusOnePlusOne, count: 2, filter: (controller: Some(YouControl)))],
+)

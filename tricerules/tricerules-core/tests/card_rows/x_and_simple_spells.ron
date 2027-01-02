@@ -1,0 +1,148 @@
+// Draw, damage, pump and X spells (queue q212-02).
+[
+  (
+    name: "harrowing journey makes the target player draw three and lose 3 life",
+    setup: [Hand(card: "harrowing_journey")],
+    play: [
+      Cast(card: "harrowing_journey", targets: [Player(1)]),
+      ResolveAll,
+      Expect([HandChange(1, 3), HandChange(0, -1), Life(1, 17), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "ancient craving draws 3 and loses 3 life",
+    setup: [Hand(card: "ancient_craving")],
+    play: [
+      Cast(card: "ancient_craving"),
+      ResolveAll,
+      Expect([HandChange(0, 2), LibraryLost(0, 3), Life(0, 17), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "ambitions cost draws 3 and loses 3 life",
+    setup: [Hand(card: "ambitions_cost")],
+    play: [
+      Cast(card: "ambitions_cost"),
+      ResolveAll,
+      Expect([HandChange(0, 2), LibraryLost(0, 3), Life(0, 17), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "succumb to temptation draws 2 and loses 2 life",
+    setup: [Hand(card: "succumb_to_temptation")],
+    play: [
+      Cast(card: "succumb_to_temptation"),
+      ResolveAll,
+      Expect([HandChange(0, 1), LibraryLost(0, 2), Life(0, 18), Life(1, 20)]),
+    ],
+  ),
+  (
+    name: "strength of the pack puts two counters on each of your creatures only",
+    setup: [Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions"), Battlefield(card: "grizzly_bears", name: "theirs", player: 1), Hand(card: "strength_of_the_pack")],
+    play: [
+      Cast(card: "strength_of_the_pack"),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 4, 4), PowerToughness("savannah_lions", 4, 3), PowerToughness("theirs", 2, 2), Counters("grizzly_bears", PlusOnePlusOne, 2)]),
+    ],
+  ),
+  (
+    name: "brainsurge draws four then puts two hand cards on the library",
+    setup: [Hand(card: "brainsurge"), Hand(card: "grizzly_bears"), Hand(card: "savannah_lions")],
+    play: [
+      Cast(card: "brainsurge"),
+      Pass,
+      Choose(["grizzly_bears", "savannah_lions"]),
+      Expect([InZone("grizzly_bears", "Library"), InZone("savannah_lions", "Library"), HandChange(0, 1), LibraryLost(0, 2)]),
+    ],
+  ),
+  (
+    name: "arc trail deals 2 to one target and 1 to another",
+    setup: [Hand(card: "arc_trail"), Battlefield(card: "grizzly_bears", player: 1)],
+    play: [
+      Rejected(Cast(card: "arc_trail", targets: [Player(1), Group(1, Player(1))])),
+      Cast(card: "arc_trail", targets: [Object("grizzly_bears"), Group(1, Player(1))]),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), Life(1, 19)]),
+    ],
+  ),
+  (
+    name: "mind twist makes the target player discard 2 cards at random",
+    setup: [Hand(card: "mind_twist")],
+    play: [
+      Cast(card: "mind_twist", targets: [Player(1)], x: 2, mana: "{2}{B}"),
+      ResolveAll,
+      Expect([HandChange(1, -2), HandChange(0, -1)]),
+    ],
+  ),
+  (
+    name: "mind shatter makes the target player discard 3 cards at random",
+    setup: [Hand(card: "mind_shatter")],
+    play: [
+      Cast(card: "mind_shatter", targets: [Player(1)], x: 3, mana: "{3}{B}{B}"),
+      ResolveAll,
+      Expect([HandChange(1, -3), HandChange(0, -1)]),
+    ],
+  ),
+  (
+    name: "untamed might gives +X/+X until end of turn",
+    setup: [Hand(card: "untamed_might"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "untamed_might", targets: [Object("grizzly_bears")], x: 3, mana: "{3}{G}"),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 5, 5)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "forced march destroys every creature with mana value X or less",
+    setup: [Hand(card: "forced_march"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions", player: 1), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Cast(card: "forced_march", x: 2, mana: "{2}{B}{B}{B}"),
+      ResolveAll,
+      Expect([InZone("grizzly_bears", "Graveyard"), InZone("savannah_lions", "Graveyard"), InZone("hill_giant", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "ghitu fire deals X damage at sorcery speed",
+    setup: [Hand(card: "ghitu_fire")],
+    play: [
+      Cast(card: "ghitu_fire", targets: [Player(1)], x: 3, mana: "{3}{R}"),
+      ResolveAll,
+      Expect([Life(1, 17)]),
+    ],
+  ),
+  (
+    name: "ghitu fire has flash only for 2 more mana",
+    setup: [Hand(card: "ghitu_fire")],
+    play: [
+      AdvanceTo(0, "Upkeep"),
+      Rejected(Cast(card: "ghitu_fire", x: 2, mana: "{R}{R}{R}", targets: [Player(1)])),
+      Cast(card: "ghitu_fire", targets: [Player(1)], x: 2, mana: "{R}{R}{R}{R}{R}", costs: [(0, 0, [])]),
+      ResolveAll,
+      Expect([Life(1, 18)]),
+    ],
+  ),
+  (
+    name: "toxic deluge pays X life and gives all creatures -X/-X",
+    setup: [Hand(card: "toxic_deluge"), Battlefield(card: "grizzly_bears"), Battlefield(card: "savannah_lions", player: 1), Battlefield(card: "hill_giant", player: 1)],
+    play: [
+      Cast(card: "toxic_deluge", x: 2, costs: [(0, 0, [])]),
+      ResolveAll,
+      Expect([Life(0, 18), Life(1, 20), InZone("grizzly_bears", "Graveyard"), InZone("savannah_lions", "Graveyard"), PowerToughness("hill_giant", 1, 1)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("hill_giant", 3, 3)]),
+    ],
+  ),
+  (
+    name: "hatred pays X life for +X/+0",
+    setup: [Hand(card: "hatred"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Cast(card: "hatred", targets: [Object("grizzly_bears")], x: 5, costs: [(0, 0, [])]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 7, 2), Life(0, 15)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+]

@@ -1,0 +1,11 @@
+// Oracle 6385fd0d-256d-4400-9319-afa8170024db; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 118.8 (additional cost) and 106.4.
+(
+  id: "culling_the_weak",
+  name: "Culling the Weak",
+  face_id: "culling_the_weak",
+  mana_cost: "{B}",
+  types: ["Instant"],
+  additional_costs: [SacrificePermanent(filter: (kind: Creature, controller: You))],
+  spell_effect: [AddMana(amount: (b: 4), retention: EndOfStep)],
+)

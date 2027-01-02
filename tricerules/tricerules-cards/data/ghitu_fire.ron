@@ -1,0 +1,18 @@
+// Oracle c15ae9d8-b423-4628-ad88-3f44515e0c77; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3, 601.3b (flash for an additional cost) and 120.
+(
+  id: "ghitu_fire",
+  name: "Ghitu Fire",
+  face_id: "ghitu_fire",
+  mana_cost: "{X}{R}",
+  types: ["Sorcery"],
+  cast_cost_groups: [(
+    group_id: "flash",
+    presentation: OracleLines([1]),
+    min: 0,
+    max: 1,
+    options: [Mana(option_id: "pay", kind: AdditionalPayment, cost: "{2}")],
+  )],
+  instant_speed_cast_cost: Some((group_id: "flash", option_id: "pay", expected_selected: true)),
+  spell_effect: [DamageTarget(amount: "X", target: (kind: AnyTarget))],
+)

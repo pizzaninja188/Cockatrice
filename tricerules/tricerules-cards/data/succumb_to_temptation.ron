@@ -1,0 +1,10 @@
+// Oracle c8e21bc4-ea57-46d6-9e7e-ad95e17ea0fd; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 121.1, 119.3 and 608.2c.
+(
+  id: "succumb_to_temptation",
+  name: "Succumb to Temptation",
+  face_id: "succumb_to_temptation",
+  mana_cost: "{1}{B}{B}",
+  types: ["Instant"],
+  spell_effect: [Draw(count: 2), LoseLife(amount: Fixed(2))],
+)

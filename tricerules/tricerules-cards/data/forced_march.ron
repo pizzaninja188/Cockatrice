@@ -1,0 +1,10 @@
+// Oracle 457dc141-bc72-42ad-b482-c78183462e34; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3, 202.3 and 701.8.
+(
+  id: "forced_march",
+  name: "Forced March",
+  face_id: "forced_march",
+  mana_cost: "{X}{B}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [DestroyAll(kind: (kind: Creature), mana_value_x: Some(AtMost))],
+)

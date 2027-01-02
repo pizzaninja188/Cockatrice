@@ -1,0 +1,10 @@
+// Oracle 84de4fec-2f38-4293-93d3-b3882c5aac14; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 121.1, 119.3 and 608.2c.
+(
+  id: "ambitions_cost",
+  name: "Ambition's Cost",
+  face_id: "ambition_s_cost",
+  mana_cost: "{3}{B}",
+  types: ["Sorcery"],
+  spell_effect: [Draw(count: 3), LoseLife(amount: Fixed(3))],
+)
