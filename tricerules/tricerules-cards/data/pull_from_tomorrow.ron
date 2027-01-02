@@ -1,0 +1,10 @@
+// Oracle b1a23235-3076-475c-a68a-db29cf2a9dba; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 107.3, 121.1 and 701.9a.
+(
+  id: "pull_from_tomorrow",
+  name: "Pull from Tomorrow",
+  face_id: "pull_from_tomorrow",
+  mana_cost: "{X}{U}{U}",
+  types: ["Instant"],
+  spell_effect: [Draw(count: "X"), Discard(quantity: Exact(1))],
+)

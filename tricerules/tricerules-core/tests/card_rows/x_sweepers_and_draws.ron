@@ -1,0 +1,50 @@
+// Announced-X sweepers, a target-player draw and loss, and draw then discard (queue q208-03).
+[
+  (
+    name: "earthquake damages each creature without flying and each player",
+    setup: [
+      Hand(card: "earthquake"),
+      Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "grizzly_bears", name: "theirs", player: 1),
+      Battlefield(card: "wind_drake", player: 1),
+    ],
+    play: [
+      Cast(card: "earthquake", x: 2, mana: "{R}{R}{R}"),
+      ResolveAll,
+      Expect([Life(0, 18), Life(1, 18), InZone("grizzly_bears", "Graveyard"), InZone("theirs", "Graveyard"), InZone("wind_drake", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "fault line deals exactly x at instant speed",
+    setup: [
+      Hand(card: "fault_line"),
+      Battlefield(card: "trained_armodon"),
+      Battlefield(card: "wind_drake", player: 1),
+    ],
+    play: [
+      Attack(["trained_armodon"]),
+      Cast(card: "fault_line", x: 2, mana: "{R}{R}{R}{R}"),
+      ResolveAll,
+      Expect([Life(0, 18), Life(1, 18), InZone("trained_armodon", "Battlefield"), InZone("wind_drake", "Battlefield")]),
+    ],
+  ),
+  (
+    name: "damnable pact makes the target player draw x and lose x",
+    setup: [Hand(card: "damnable_pact")],
+    play: [
+      Cast(card: "damnable_pact", x: 3, mana: "{B}{B}{B}{B}{B}", targets: [Player(1)]),
+      ResolveAll,
+      Expect([LibraryLost(1, 3), HandChange(1, 3), Life(1, 17), LibraryLost(0, 0), Life(0, 20)]),
+    ],
+  ),
+  (
+    name: "pull from tomorrow draws x then discards one",
+    setup: [Hand(card: "pull_from_tomorrow"), Hand(card: "grizzly_bears")],
+    play: [
+      Cast(card: "pull_from_tomorrow", x: 3, mana: "{U}{U}{U}{U}{U}"),
+      Pass,
+      Choose(["grizzly_bears"]),
+      Expect([LibraryLost(0, 3), HandChange(0, 1), InZone("grizzly_bears", "Graveyard")]),
+    ],
+  ),
+]

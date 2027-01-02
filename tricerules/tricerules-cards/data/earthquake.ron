@@ -1,0 +1,10 @@
+// Oracle 9a40614b-50a3-422c-849e-53c8b7d3d204; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 107.3 (announced X), 120.2b and 702.9a.
+(
+  id: "earthquake",
+  name: "Earthquake",
+  face_id: "earthquake",
+  mana_cost: "{X}{R}",
+  types: ["Sorcery"],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature, excluded_keywords: [Flying]), and_players: Some(All))],
+)

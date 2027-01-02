@@ -1,0 +1,10 @@
+// Oracle ed743b88-0866-4f88-9f30-d49d2cf36b99; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 107.3 (announced X), 120.2b and 702.9a.
+(
+  id: "fault_line",
+  name: "Fault Line",
+  face_id: "fault_line",
+  mana_cost: "{X}{R}{R}",
+  types: ["Instant"],
+  spell_effect: [DamageAll(amount: "X", kind: (kind: Creature, excluded_keywords: [Flying]), and_players: Some(All))],
+)

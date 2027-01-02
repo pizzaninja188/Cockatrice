@@ -1,0 +1,14 @@
+// Oracle 28dd0ae4-fc56-4abf-af24-6c6c8d0a10cd; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// CR 107.3, 115.1, 121.1 and 119.3.
+(
+  id: "damnable_pact",
+  name: "Damnable Pact",
+  face_id: "damnable_pact",
+  mana_cost: "{X}{B}{B}",
+  types: ["Sorcery"],
+  spell_effect: [
+    TargetPlayerDraws(count: "X", target: (kind: AnyPlayer)),
+    TargetPlayerLosesLife(amount: "X", target: (kind: AnyPlayer)),
+  ],
+  targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target player", effect_indices: [0, 1])])),
+)
