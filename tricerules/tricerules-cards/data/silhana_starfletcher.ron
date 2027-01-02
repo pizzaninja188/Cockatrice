@@ -1,0 +1,18 @@
+// Oracle 3b4b6af2-f929-4082-a5ae-61a4e074bf14; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12, 607.2d and 702.17 (reach).
+(
+  id: "silhana_starfletcher",
+  name: "Silhana Starfletcher",
+  face_id: "silhana_starfletcher",
+  mana_cost: "{2}{G}",
+  types: ["Creature", "Elf", "Druid", "Archer"],
+  power: 1,
+  toughness: 3,
+  keywords: [Reach],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([2]), definition: AsEntersChoose(quality: Color, link_id: "chosen_color")),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Tap], effect: [ProduceManaOfChosenColor(link_id: "chosen_color")]),
+  ],
+)

@@ -1,0 +1,15 @@
+// Oracle a24f4198-2412-4b73-8e20-4ced3a826301; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.36 (fear) and 701.23 (search).
+(
+  id: "rathi_intimidator",
+  name: "Rathi Intimidator",
+  face_id: "rathi_intimidator",
+  mana_cost: "{1}{B}{B}",
+  types: ["Creature", "Phyrexian", "Horror", "Mercenary"],
+  power: 2,
+  toughness: 1,
+  keywords: [Fear],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{2}"), Tap], effect: [SearchLibrary(filter: Some((card_type: Some(NonlandPermanent), required_subtypes: ["Mercenary"], max_mana_value: Some(2))), destination: Battlefield(tapped: false))]),
+  ],
+)

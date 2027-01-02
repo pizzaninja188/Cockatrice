@@ -1,0 +1,14 @@
+// Oracle 6f18ea44-3efa-4a45-abc6-86a0627e40f2; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 122.1, 605.1a and 106.
+(
+  id: "fungal_reaches",
+  name: "Fungal Reaches",
+  face_id: "fungal_reaches",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [ProduceMana(options: [(c: 1)])]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{1}"), Tap], effect: [PutCounters(subject: Source, counter: Storage, count: 1)]),
+    (ability_id: "activated_03", presentation: OracleLines([3]), costs: [Mana("{1}"), RemoveXStorageCountersFromSource], effect: [ProduceSplitManaFromRemovedStorageCounters(first_color: Red, second_color: Green)]),
+  ],
+)

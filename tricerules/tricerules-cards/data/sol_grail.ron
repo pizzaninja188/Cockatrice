@@ -1,0 +1,15 @@
+// Oracle 0396ef40-3774-4684-9971-160aaccf6ac6; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12 (as-enters choice), 607.2d and 605.1a.
+(
+  id: "sol_grail",
+  name: "Sol Grail",
+  face_id: "sol_grail",
+  mana_cost: "{3}",
+  types: ["Artifact"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AsEntersChoose(quality: Color, link_id: "chosen_color")),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Tap], effect: [ProduceManaOfChosenColor(link_id: "chosen_color")]),
+  ],
+)

@@ -1,0 +1,15 @@
+// Oracle a2f3139e-80f6-43fb-bdb7-d45d6eb2a652; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 702.36 (fear) and 701.23 (search).
+(
+  id: "cateran_enforcer",
+  name: "Cateran Enforcer",
+  face_id: "cateran_enforcer",
+  mana_cost: "{3}{B}{B}",
+  types: ["Creature", "Horror", "Mercenary"],
+  power: 4,
+  toughness: 3,
+  keywords: [Fear],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{4}"), Tap], effect: [SearchLibrary(filter: Some((card_type: Some(NonlandPermanent), required_subtypes: ["Mercenary"], max_mana_value: Some(4))), destination: Battlefield(tapped: false))]),
+  ],
+)

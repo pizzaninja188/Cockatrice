@@ -1,0 +1,14 @@
+// Oracle 33587cb2-0fd3-4e4c-bc5e-e7299cc9dab5; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 122.1, 605.1a and 106.
+(
+  id: "molten_slagheap",
+  name: "Molten Slagheap",
+  face_id: "molten_slagheap",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [ProduceMana(options: [(c: 1)])]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{1}"), Tap], effect: [PutCounters(subject: Source, counter: Storage, count: 1)]),
+    (ability_id: "activated_03", presentation: OracleLines([3]), costs: [Mana("{1}"), RemoveXStorageCountersFromSource], effect: [ProduceSplitManaFromRemovedStorageCounters(first_color: Black, second_color: Red)]),
+  ],
+)

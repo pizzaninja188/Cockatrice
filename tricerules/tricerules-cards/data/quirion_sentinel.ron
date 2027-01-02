@@ -1,0 +1,14 @@
+// Oracle 70bb2690-653b-4787-bdd1-d1739a8ae545; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.6a and 106.4 (a triggered ability, not a mana ability).
+(
+  id: "quirion_sentinel",
+  name: "Quirion Sentinel",
+  face_id: "quirion_sentinel",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Elf", "Druid"],
+  power: 2,
+  toughness: 1,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WhenSelfEntersBattlefield, effect: [AddChosenMana(options: [(w: 1), (u: 1), (b: 1), (r: 1), (g: 1)], retention: EndOfStep)]),
+  ],
+)

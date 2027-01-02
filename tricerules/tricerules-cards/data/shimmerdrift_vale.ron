@@ -1,0 +1,17 @@
+// Oracle 2ac34f3e-822d-4fde-99ca-a31c4d9503fd; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.1d, 614.12, 607.2d and 605.1a.
+(
+  id: "shimmerdrift_vale",
+  name: "Shimmerdrift Vale",
+  face_id: "shimmerdrift_vale",
+  mana_cost: "",
+  types: ["Land"],
+  supertypes: ["Snow"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: EntersTapped(affected: Self_)),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: AsEntersChoose(quality: Color, link_id: "chosen_color")),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Tap], effect: [ProduceManaOfChosenColor(link_id: "chosen_color")]),
+  ],
+)

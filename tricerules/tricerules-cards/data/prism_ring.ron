@@ -1,0 +1,15 @@
+// Oracle 129ee7d6-e3df-40ef-9502-7aad10183031; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.12, 607.2d and 603.2.
+(
+  id: "prism_ring",
+  name: "Prism Ring",
+  face_id: "prism_ring",
+  mana_cost: "{1}",
+  types: ["Artifact"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: AsEntersChoose(quality: Color, link_id: "chosen_color")),
+  ],
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([2]), trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (source_chosen_quality: Some("chosen_color"))), effect: [GainLife(amount: 1)]),
+  ],
+)

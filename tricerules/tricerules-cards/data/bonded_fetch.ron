@@ -1,0 +1,15 @@
+// Oracle 79d34537-4633-4728-a1b3-5822119f0c84; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 602.2, 702.3, 702.10 and 608.2c.
+(
+  id: "bonded_fetch",
+  name: "Bonded Fetch",
+  face_id: "bonded_fetch",
+  mana_cost: "{2}{U}",
+  types: ["Creature", "Homunculus"],
+  power: 0,
+  toughness: 2,
+  keywords: [Defender, Haste],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Tap], effect: [], program: Some((body: (steps: [(id: "draw_cards", kind: Perform(Draw(count: 1))), (id: "discard_cards", kind: Perform(Discard(quantity: Exact(1))))])))),
+  ],
+)

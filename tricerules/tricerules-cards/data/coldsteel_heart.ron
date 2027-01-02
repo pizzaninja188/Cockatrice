@@ -1,0 +1,17 @@
+// Oracle 21d700e8-0255-418e-96a0-6fe05b3f836d; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 614.1d, 614.12, 607.2d and 605.1a.
+(
+  id: "coldsteel_heart",
+  name: "Coldsteel Heart",
+  face_id: "coldsteel_heart",
+  mana_cost: "{2}",
+  types: ["Artifact"],
+  supertypes: ["Snow"],
+  static_abilities: [
+    (ability_id: "static_01", presentation: OracleLines([1]), definition: EntersTapped(affected: Self_)),
+    (ability_id: "static_02", presentation: OracleLines([2]), definition: AsEntersChoose(quality: Color, link_id: "chosen_color")),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([3]), costs: [Tap], effect: [ProduceManaOfChosenColor(link_id: "chosen_color")]),
+  ],
+)

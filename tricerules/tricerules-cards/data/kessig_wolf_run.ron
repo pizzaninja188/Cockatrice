@@ -1,0 +1,13 @@
+// Oracle c6911265-54ef-4c16-bcf2-1ffb24b7d426; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 107.3, 602.2 and 613.4c.
+(
+  id: "kessig_wolf_run",
+  name: "Kessig Wolf Run",
+  face_id: "kessig_wolf_run",
+  mana_cost: "",
+  types: ["Land"],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [ProduceMana(options: [(c: 1)])]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Mana("{X}{R}{G}"), Tap], effect: [PumpTarget(power: 0, toughness: 0, scale: Some((basis: Amount("X"), power_per_unit: 1, toughness_per_unit: 0)), subject: Chosen((kind: Creature))), GrantKeywords(subject: Chosen((kind: Creature)), keywords: [Trample])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target creature", effect_indices: [0, 1])]))),
+  ],
+)

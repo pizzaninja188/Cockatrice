@@ -1,0 +1,15 @@
+// Oracle c1e456b6-5d2b-4c42-9464-54a8f9f8f3ba; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 605.1a and 602.5 (activation condition).
+(
+  id: "whisperer_of_the_wilds",
+  name: "Whisperer of the Wilds",
+  face_id: "whisperer_of_the_wilds",
+  mana_cost: "{1}{G}",
+  types: ["Creature", "Human", "Shaman"],
+  power: 0,
+  toughness: 2,
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([1]), costs: [Tap], effect: [ProduceMana(options: [(g: 1)])]),
+    (ability_id: "activated_02", presentation: OracleLines([2]), costs: [Tap], conditions: [Quantity(count: BattlefieldMaximum(filter: (controllers: Controller, matching: (kind: Creature)), characteristic: Power), min: Some(4))], effect: [ProduceMana(options: [(g: 2)])]),
+  ],
+)

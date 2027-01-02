@@ -1,0 +1,17 @@
+// Oracle e95f22dd-b89a-4836-86ad-5a9a1627af38; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 603.4 (intervening if), 106.4 and 602.2.
+(
+  id: "famished_foragers",
+  name: "Famished Foragers",
+  face_id: "famished_foragers",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Vampire"],
+  power: 4,
+  toughness: 3,
+  triggered_abilities: [
+    (ability_id: "triggered_01", presentation: OracleLines([1]), trigger: WhenSelfEntersBattlefield, intervening_if: Some(ForPlayers(players: Relative(Opponents), quantifier: Any, predicate: LifeChangedThisTurn(change: Loss))), effect: [AddMana(amount: (r: 3), retention: EndOfStep)]),
+  ],
+  activated_abilities: [
+    (ability_id: "activated_01", presentation: OracleLines([2]), costs: [Mana("{2}{R}"), Discard], effect: [Draw(count: 1)]),
+  ],
+)

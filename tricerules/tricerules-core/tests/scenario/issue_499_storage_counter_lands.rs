@@ -30,7 +30,7 @@ struct StorageLand {
     second_color: Color,
 }
 
-const STORAGE_LANDS: [StorageLand; 3] = [
+const STORAGE_LANDS: [StorageLand; 5] = [
     StorageLand {
         id: "dreadship_reef",
         name: "Dreadship Reef",
@@ -48,6 +48,18 @@ const STORAGE_LANDS: [StorageLand; 3] = [
         name: "Saltcrusted Steppe",
         first_color: Color::Green,
         second_color: Color::White,
+    },
+    StorageLand {
+        id: "molten_slagheap",
+        name: "Molten Slagheap",
+        first_color: Color::Black,
+        second_color: Color::Red,
+    },
+    StorageLand {
+        id: "fungal_reaches",
+        name: "Fungal Reaches",
+        first_color: Color::Red,
+        second_color: Color::Green,
     },
 ];
 
