@@ -730,8 +730,9 @@ mod tests {
     }
 
     /// Issue #534: battlefield counts share the object predicate, so a continuous consumer must
-    /// reject counts that read keywords (layer 6) or power/toughness (layer 7), while resolution-
-    /// time consumers keep reading them.
+    /// reject counts that read power/toughness (layer 7), and a continuous-effect condition also
+    /// those that read keywords (layer 6), while resolution-time consumers keep reading them. A
+    /// layer-7 count is evaluated after layer 6, so it may read keywords (#577).
     #[test]
     fn issue_534_continuous_battlefield_counts_reject_layered_predicates() {
         let card = |types: &str, body: &str| {
@@ -754,9 +755,9 @@ mod tests {
             "(controllers: Controller, matching: (kind: AnyPermanent, power: Some(AtLeast(4))))";
         for (label, body, reason) in [
             (
-                "static scaling by a keyword creature count",
-                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldCreatures(filter: {flyers}), power_per_match: 1, toughness_per_match: 0))],"),
-                "static P/T modifier cannot read battlefield abilities or keywords (layer 6)",
+                "characteristic-defining ability counting big permanents",
+                format!("characteristic_defining_abilities: [(ability_id: \"characteristic_01\", presentation: Fallback, definition: CountScaledPowerToughness(count: BattlefieldPermanents(filter: {big}), power_per_match: 1, toughness_per_match: 0))],"),
+                "a characteristic-defining ability cannot read battlefield power or toughness (layer 7)",
             ),
             (
                 "static scaling by a power permanent count",
@@ -784,6 +785,21 @@ mod tests {
                 .expect_err(label)
                 .to_string();
             assert!(error.contains(reason), "{label}: unexpected rejection: {error}");
+        }
+
+        for (label, body) in [
+            (
+                "static scaling by a keyword creature count",
+                format!("static_abilities: [(ability_id: \"static_01\", presentation: Fallback, definition: CountScaledSelfPt(count: BattlefieldCreatures(filter: {flyers}), power_per_match: 1, toughness_per_match: 0))],"),
+            ),
+            (
+                "characteristic-defining ability counting a keyword",
+                format!("characteristic_defining_abilities: [(ability_id: \"characteristic_01\", presentation: Fallback, definition: CountScaledPowerToughness(count: BattlefieldCreatures(filter: {flyers}), power_per_match: 1, toughness_per_match: 0))],"),
+            ),
+        ] {
+            let source = card("\"Creature\"", &body);
+            super::from_chunks(&[source.as_str()])
+                .unwrap_or_else(|error| panic!("{label} should load: {error}"));
         }
 
         // A resolution-time count still reads current keywords (Winged Words-style).

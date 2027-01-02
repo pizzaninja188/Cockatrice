@@ -119,10 +119,7 @@ pub fn prepare(
     }
     let sources = oracle_cards(bulk)?;
     let registry = load_registry(&package.join("data"), &[])?;
-    let by_name: BTreeMap<_, _> = sources
-        .iter()
-        .filter_map(|c| c["name"].as_str().map(|n| (n, c)))
-        .collect();
+    let implemented = implemented_sources(&sources, &registry);
     let paths: BTreeMap<_, _> = ron_files(&package.join("data"))?
         .into_iter()
         .filter(|p| {
@@ -147,8 +144,8 @@ pub fn prepare(
     let candidates: Vec<_> = registry
         .definitions()
         .filter_map(|card| {
-            by_name
-                .get(card.name.as_str())
+            implemented
+                .get(&card.id)
                 .map(|source| (card, *source, oracle_words(source)))
         })
         .collect();
@@ -172,8 +169,9 @@ pub fn prepare(
     if let Some(corpus) = corpus {
         dependencies.push(corpus.to_path_buf());
     }
-    for name in names {
-        let source = exact_source(&sources, &name)?;
+    for selector in names {
+        let source = exact_source(&sources, &selector)?;
+        let name = str_field(source, "name").to_owned();
         let oracle_id = source["oracle_id"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -190,6 +188,15 @@ pub fn prepare(
         } else {
             None
         };
+        // Another card with this name may be the implemented one.
+        let registered = registry
+            .id_for_name(&name)
+            .and_then(|id| registry.get(id))
+            .is_some_and(|card| {
+                card.oracle_id
+                    .as_ref()
+                    .is_none_or(|pin| pin.as_str() == oracle_id)
+            });
         let mut analogues = Vec::new();
         let target_words = oracle_words(source);
         for (card, from, words) in &candidates {
@@ -222,7 +229,7 @@ pub fn prepare(
             crate::external_oracle_lines(value["oracle_text"].as_str().unwrap_or("")).into_iter().enumerate()
                 .map(move |(line,text)| json!({"face":face,"face_name":value["name"],"line":line+1,"text":text}))
         }).collect();
-        cards.push(json!({"id":crate::slugify(&name),"name":name,"oracle_id":oracle_id,"decks":decks,"source":source,"oracle_lines":lines,"registered":registry.id_for_name(&name).is_some(),"route":"unassessed","unresolved":["review all faces and clauses, current rulings, costs, targets, choices, tokens and presentation","check simultaneous events, timestamps, face changes, pending resolution and client limits where relevant"],"analogues":analogues}));
+        cards.push(json!({"id":crate::slugify(&name),"name":name,"oracle_id":oracle_id,"decks":decks,"source":source,"oracle_lines":lines,"registered":registered,"route":"unassessed","unresolved":["review all faces and clauses, current rulings, costs, targets, choices, tokens and presentation","check simultaneous events, timestamps, face changes, pending resolution and client limits where relevant"],"analogues":analogues}));
     }
     let packet = json!({"version":1,"semantic_approval":false,"bulk_sha256":hash_file(bulk)?,"cards":cards,"meaning":"Derived preparation only; registration, similarity and freshness are not complete-card proof."});
     fs::create_dir(&out).map_err(|e| e.to_string())?;

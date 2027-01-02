@@ -1,0 +1,26 @@
+// Oracle 42bb6537-fa54-43b7-84f2-dea41adc35fd; source/rulings checked 2027-01-02 against the
+// pinned Scryfall bulk SHA-256 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6.
+// CR 604.3/208.2a/613.4a (power-only characteristic-defining ability, which reads shadow after
+// layer 6 has settled, CR 613.1f) and 702.28b (shadow). "On the battlefield" counts every player's
+// creatures, itself included while it has shadow.
+(
+  id: "dauthi_warlord",
+  name: "Dauthi Warlord",
+  face_id: "dauthi_warlord",
+  mana_cost: "{1}{B}",
+  types: ["Creature", "Dauthi", "Soldier"],
+  toughness: 1,
+  keywords: [Shadow],
+  characteristic_defining_abilities: [(
+    ability_id: "characteristic_01",
+    presentation: OracleLines([2]),
+    definition: CountScaledPowerToughness(
+      count: BattlefieldCreatures(filter: (
+        controllers: All,
+        matching: (kind: Creature, required_keywords: [Shadow]),
+      )),
+      power_per_match: 1,
+      toughness_per_match: 0,
+    ),
+  )],
+)

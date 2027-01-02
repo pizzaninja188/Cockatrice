@@ -1,0 +1,39 @@
+// Oracle 62411ced-843e-4b63-bdf6-dafb2ac27047 (Modern Horizons 2); source/rulings checked 2027-01-02
+// against the pinned Scryfall bulk SHA-256
+// 1cee09ee1ac70977c46171f4abf5cdfe170ab43bc32232af9138404e27524ce6. The Unknown Event playtest card
+// 298a6369-1c1f-4d75-aa97-69c56323c122 shares the name, so the identity is pinned. CR 709 (split
+// cards), 701.9 (discard), 121.1 (draw), 608.2c (instructions in written order), 120.3 (damage) and
+// 702.9 (flying). The rulings are the seven shared 2022-12-08 split-card rulings; neither half has
+// fuse or aftermath. Copy of Romantic Rendezvous's discard, then draw, and Rough's sweep of
+// creatures without flying.
+(
+  id: "fast_furious",
+  name: "Fast // Furious",
+  oracle_id: "62411ced-843e-4b63-bdf6-dafb2ac27047",
+  layout: Split,
+  faces: [
+    (
+      name: "Fast",
+      face_id: "fast",
+      mana_cost: "{2}{R}",
+      types: ["Instant"],
+      spell_program: Some((
+        body: (
+          steps: [
+            (id: "discard_card", kind: Perform(Discard(quantity: Exact(1)))),
+            (id: "draw_cards", kind: Perform(Draw(count: 2))),
+          ],
+        ),
+      )),
+    ),
+    (
+      name: "Furious",
+      face_id: "furious",
+      mana_cost: "{3}{R}{R}",
+      types: ["Sorcery"],
+      spell_effect: [
+        DamageAll(amount: 3, kind: (kind: Creature, excluded_keywords: [Flying])),
+      ],
+    ),
+  ],
+)

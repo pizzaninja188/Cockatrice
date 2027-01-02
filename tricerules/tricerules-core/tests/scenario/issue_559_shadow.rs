@@ -509,3 +509,36 @@ fn issue_559_dauthi_slayer_attacks_each_combat_if_able() {
         .attacking
         .contains(&slayer));
 }
+
+/// Dauthi Warlord (#577): its power counts creatures with shadow under every player's control, as
+/// layer 6 leaves them (CR 613.1f, 613.4a). Granted shadow counts, lost shadow doesn't, and the
+/// ability works in every zone (CR 604.3), where the card itself isn't on the battlefield to count.
+#[test]
+fn issue_577_dauthi_warlord_counts_current_shadow_in_every_zone() {
+    let mut e = engine(577_000, &["dauthi_warlord"], &[]);
+    let in_hand = inject_card_into_hand(&mut e, 0, "dauthi_warlord");
+    printed_creature(&mut e, 0, "dauthi_marauder");
+    printed_creature(&mut e, 1, SHADOW_BLOCKER);
+    let bears = inject_creature_on_battlefield(&mut e, 1, "grizzly_bears");
+    assert_eq!(e.effective_power(in_hand), Some(2), "the two with shadow");
+
+    let warlord = move_ready_to_battlefield(&mut e, 0, "dauthi_warlord");
+    assert_eq!(e.effective_power(warlord), Some(3), "it counts itself");
+    assert_eq!(e.effective_toughness(warlord), Some(1));
+    assert_eq!(e.effective_power(in_hand), Some(3));
+
+    add_shadow_counter(&mut e, bears);
+    assert_eq!(e.effective_power(warlord), Some(4), "granted shadow counts");
+    assert_eq!(
+        published_object(&mut e, 0, warlord).power,
+        4,
+        "clients are sent the same value"
+    );
+
+    e.state
+        .objects
+        .get_mut(&bears)
+        .expect("bears")
+        .set_counter(CounterKind::Keyword(Keyword::Shadow), 0);
+    assert_eq!(e.effective_power(warlord), Some(3));
+}

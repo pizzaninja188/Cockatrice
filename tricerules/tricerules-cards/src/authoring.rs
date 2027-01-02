@@ -1,5 +1,7 @@
 //! Offline tools only. Similarity, drafts and research freshness never confer admission.
-use crate::{card_def::RawCardDefinition, CardFaceId, CardRegistry, Color, Layout, ManaCost};
+use crate::{
+    card_def::RawCardDefinition, CardFaceId, CardRegistry, Color, Layout, ManaCost, OracleId,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -311,24 +313,90 @@ pub fn oracle_cards(path: &Path) -> Result<Vec<Value>, String> {
     Ok(cards)
 }
 
-/// The one card with this name. A same-name token or other non-game object, such as the printed
-/// copy of an offspring creature, is never the card's source.
-pub fn exact_source<'a>(cards: &'a [Value], name: &str) -> Result<&'a Value, String> {
+/// Whether an author's card selector is an Oracle ID rather than an exact name. Every command that
+/// selects a source card accepts both: a name is enough until two game records share it.
+pub(crate) fn is_oracle_id(selector: &str) -> bool {
+    OracleId::new(selector).is_ok()
+}
+
+/// The one card with this exact name or Oracle ID. A same-name token or other non-game object,
+/// such as the printed copy of an offspring creature, is never the card's source.
+pub fn exact_source<'a>(cards: &'a [Value], selector: &str) -> Result<&'a Value, String> {
+    let field = if is_oracle_id(selector) {
+        "oracle_id"
+    } else {
+        "name"
+    };
     let selected: Vec<_> = cards
         .iter()
-        .filter(|c| c["name"].as_str() == Some(name))
+        .filter(|c| c[field].as_str() == Some(selector))
         .filter(|c| !crate::is_non_game_layout(str_field(c, "layout")))
         .collect();
     if selected.len() != 1 {
-        return Err(format!(
-            "expected one exact Oracle identity for {name}, got {}",
-            selected.len()
-        ));
+        let ids: Vec<_> = selected.iter().map(|c| str_field(c, "oracle_id")).collect();
+        return Err(if ids.is_empty() {
+            format!("no game card has the exact name or Oracle ID {selector}")
+        } else {
+            format!(
+                "{selector} names {} game cards; select one by Oracle ID: {}",
+                ids.len(),
+                ids.join(", ")
+            )
+        });
     }
     Ok(selected[0])
 }
 
-pub fn clone_draft(text: &str, source: &Value) -> Result<String, String> {
+/// Whether another game record shares this one's name or card ID, so that a definition of it has
+/// to pin its Oracle ID.
+pub fn needs_oracle_id_pin(cards: &[Value], source: &Value) -> bool {
+    let name = str_field(source, "name");
+    let (normalized, id) = (normalize_name(name), crate::slugify(name));
+    cards.iter().any(|card| {
+        let other = str_field(card, "name");
+        str_field(card, "oracle_id") != str_field(source, "oracle_id")
+            && !crate::is_non_game_layout(str_field(card, "layout"))
+            && (normalize_name(other) == normalized || crate::slugify(other) == id)
+    })
+}
+
+/// The source record of every implemented card that has exactly one: the record its definition
+/// pins, or the only game record with its name.
+pub fn implemented_sources<'a>(
+    cards: &'a [Value],
+    registry: &CardRegistry,
+) -> BTreeMap<String, &'a Value> {
+    let mut found: BTreeMap<String, Option<&Value>> = BTreeMap::new();
+    for card in cards {
+        if crate::is_non_game_layout(str_field(card, "layout")) {
+            continue;
+        }
+        let Some(definition) = registry
+            .get(&crate::slugify(str_field(card, "name")))
+            .filter(|definition| definition.name == str_field(card, "name"))
+        else {
+            continue;
+        };
+        if definition
+            .oracle_id
+            .as_ref()
+            .is_some_and(|pin| pin.as_str() != str_field(card, "oracle_id"))
+        {
+            continue;
+        }
+        found
+            .entry(definition.id.clone())
+            .and_modify(|source| *source = None)
+            .or_insert(Some(card));
+    }
+    found
+        .into_iter()
+        .filter_map(|(id, source)| Some((id, source?)))
+        .collect()
+}
+
+/// `pinned` writes the source's Oracle ID into the draft; see [`needs_oracle_id_pin`].
+pub fn clone_draft(text: &str, source: &Value, pinned: bool) -> Result<String, String> {
     let mut raw = raw_card(text)?;
     if raw.layout != Layout::Normal || source_layout(source)?.layout != Layout::Normal {
         return Err("clone supports single-face cards only; use scaffold for other layouts".into());
@@ -339,6 +407,10 @@ pub fn clone_draft(text: &str, source: &Value) -> Result<String, String> {
     }
     raw.name = name.into();
     raw.id = crate::slugify(name);
+    // The analogue's own pin never applies to the new card.
+    raw.oracle_id = pinned
+        .then(|| OracleId::new(str_field(source, "oracle_id")))
+        .transpose()?;
     let face_id = name
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|s| !s.is_empty())
@@ -504,6 +576,66 @@ mod tests {
         assert!(exact_source(&[card.clone(), card], "Fixture").is_err());
     }
 
+    const LEGAL: &str = "f0ee45b5-697b-48f8-b1a6-cb3ae75e4a29";
+    const PLAYTEST: &str = "0e99efaf-6402-44c5-ae8b-1f5bb1b68333";
+
+    fn artifact(oracle_id: &str, name: &str, mana_cost: &str) -> Value {
+        json!({"name": name, "oracle_id": oracle_id, "layout": "normal",
+            "mana_cost": mana_cost, "type_line": "Artifact"})
+    }
+
+    #[test]
+    fn an_oracle_id_selects_one_of_two_same_name_records_for_a_pinned_clone() {
+        let cards = [
+            artifact(PLAYTEST, "Fixture", "{1}"),
+            artifact(LEGAL, "Fixture", "{2}"),
+        ];
+        assert!(exact_source(&cards, "Fixture").unwrap_err().contains(LEGAL));
+        let source = exact_source(&cards, LEGAL).unwrap();
+        assert_eq!(source["mana_cost"], "{2}");
+        // The analogue is itself pinned, to an identity the clone must not keep.
+        let analogue = format!(
+            r#"(id:"old",name:"Old",face_id:"old",oracle_id:"{PLAYTEST}",mana_cost:"{{1}}",types:["Artifact"])"#
+        );
+        let pin = |cards: &[Value]| {
+            let draft = clone_draft(&analogue, source, needs_oracle_id_pin(cards, source)).unwrap();
+            let resolved = draft
+                .lines()
+                .filter(|line| !line.contains("_unresolved"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            raw_card(&resolved).unwrap().oracle_id
+        };
+        assert_eq!(pin(&cards), Some(OracleId::new(LEGAL).unwrap()));
+        assert_eq!(pin(&cards[1..]), None);
+        // A different name with the same card ID collides too; a same-name token does not.
+        assert!(pin(&[artifact(PLAYTEST, "Fix'ture", "{1}")]).is_some());
+        let mut token = cards[0].clone();
+        token["layout"] = json!("token");
+        assert_eq!(pin(&[token]), None);
+    }
+
+    #[test]
+    fn an_implemented_cards_source_is_the_record_its_definition_pins() {
+        let cards = [
+            artifact(LEGAL, "Fixture", "{2}"),
+            artifact(PLAYTEST, "Fixture", "{1}"),
+        ];
+        let registry = |pin: &str| {
+            crate::registry::from_authoring_draft(&format!(
+                r#"(id:"fixture",name:"Fixture",face_id:"fixture",{pin}mana_cost:"{{2}}",types:["Artifact"])"#
+            ))
+            .unwrap()
+        };
+        let pinned = registry(&format!("oracle_id:{LEGAL:?},"));
+        assert_eq!(implemented_sources(&cards, &pinned)["fixture"], &cards[0]);
+        assert!(implemented_sources(&cards, &registry("")).is_empty());
+        assert_eq!(
+            implemented_sources(&cards[1..], &registry(""))["fixture"],
+            &cards[1]
+        );
+    }
+
     /// The Scryfall spelling that carries each [`Layout`]. The exhaustive match fails to compile
     /// when a new layout is added, forcing a classification arm (issue #557: `prepare` was
     /// missed when `Layout::Preparation` shipped).
@@ -646,12 +778,12 @@ mod tests {
         let raw =
             r#"(id:"bears",name:"Bears",face_id:"bears",types:["Creature"],power:2,toughness:2)"#;
         let mut source = json!({"name":"Target", "oracle_id":"target", "layout":"transform", "mana_cost":"{G}", "type_line":"Creature", "power":"*","toughness":"2"});
-        assert!(clone_draft(raw, &source)
+        assert!(clone_draft(raw, &source, false)
             .unwrap_err()
             .contains("single-face"));
         source["layout"] = json!("normal");
         source["color_indicator"] = json!(["U", "R"]);
-        let draft = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source, false).unwrap();
         assert!(draft.contains("// Source power: \"*\""), "{draft}");
         assert!(draft.contains("power: None"), "{draft}");
         assert!(draft.contains("toughness: Some(2)"), "{draft}");
@@ -673,7 +805,7 @@ mod tests {
     fn clone_resets_review_and_preserves_copied_mechanics() {
         let raw = r#"(id:"divination",name:"Divination",face_id:"divination",mana_cost:"{2}{U}",types:["Sorcery"],spell_effect:[Draw(count:2)])"#;
         let source = serde_json::json!({"name":"Test Draw", "oracle_id":"test-id", "layout":"normal", "mana_cost":"{3}{U}", "type_line":"Sorcery", "oracle_text":"Draw three cards."});
-        let draft = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source, false).unwrap();
         assert!(draft.contains("MECHANICS UNRESOLVED"));
         assert!(crate::registry::from_authoring_draft(&draft).is_err());
         let reviewed = draft
@@ -703,7 +835,7 @@ mod tests {
         let raw = r#"(id:"divination",name:"Divination",face_id:"divination",mana_cost:"{2}{U}",types:["Sorcery"],spell_effect:[Draw(count:2)])"#;
         let source = serde_json::json!({"name":"Test Draw", "oracle_id":"test-id", "layout":"normal", "mana_cost":"{3}{U}", "type_line":"Sorcery", "oracle_text":"Draw three cards."});
         let original = raw_card(raw).unwrap();
-        let draft = clone_draft(raw, &source).unwrap();
+        let draft = clone_draft(raw, &source, false).unwrap();
 
         assert!(draft.contains("// MECHANICS UNRESOLVED"));
         assert!(draft.contains("// AUTHORING_SCAFFOLD"));

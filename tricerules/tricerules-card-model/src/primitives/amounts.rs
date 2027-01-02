@@ -323,8 +323,8 @@ impl LayeredReads {
     }
 
     /// A battlefield reading of layer R gating an effect in layer L is admitted when the engine
-    /// has finished R before it evaluates the condition (R before L, and at most layer 5, the
-    /// snapshot every layer 6/7 condition reads), or when R is L itself and the engine
+    /// has finished R before it evaluates the reading
+    /// ([`StaticReadConsumer::last_finished_layer`]), or when R is L itself and the engine
     /// dependency-orders L (CR 613.8; only types today, so devotion- or creature-count-gated
     /// type changes are evaluated correctly).
     ///
@@ -393,15 +393,21 @@ impl StaticReadConsumer {
 
     /// The last layer the engine has finished when it evaluates this reading. Early-layer (1-5)
     /// effects match scopes and conditions against the in-progress early view, so everything
-    /// before their own layer. Layer 6 and 7 conditions, CDAs and count-scaled modifiers read
-    /// the finished layer-1-5 snapshot. Layer 6 scopes match against that same snapshot, and
-    /// layer 7 scopes against the finished layer-6 result (`tricerules-core`'s
-    /// `ordered_layer_6_effects` / `ordered_layer_7_effects`).
+    /// before their own layer. Layer 6 and 7 conditions read the finished layer-1-5 snapshot.
+    /// Layer 6 scopes match against that same snapshot, and layer 7 scopes against the finished
+    /// layer-6 result (`tricerules-core`'s `ordered_layer_6_effects` / `ordered_layer_7_effects`).
+    /// CDAs and count-scaled modifiers also count against the finished layer 6
+    /// (`static_battlefield_characteristics`): no layer-6 effect reads past layer 5, so every
+    /// object's abilities are settled before any layer-7 count.
     fn last_finished_layer(self) -> Option<CharacteristicLayer> {
         let writes = self.writes();
         match self {
-            Self::LayeredEffectScope { .. } => writes.previous(),
-            _ => writes.previous().min(Some(CharacteristicLayer::Color)),
+            Self::CharacteristicDefining
+            | Self::BattlefieldPtModifier
+            | Self::LayeredEffectScope { .. } => writes.previous(),
+            Self::LayeredEffectCondition { .. } => {
+                writes.previous().min(Some(CharacteristicLayer::Color))
+            }
         }
     }
 
@@ -572,6 +578,11 @@ impl CountExpression {
                 .fold(LayeredReads::default(), LayeredReads::union),
             _ => LayeredReads::default(),
         }
+    }
+
+    /// Whether counting battlefield objects needs their abilities or keywords (layer 6).
+    pub fn reads_battlefield_abilities(&self) -> bool {
+        self.layered_reads().battlefield >= Some(CharacteristicLayer::Ability)
     }
 
     pub(crate) fn validate(&self) -> Result<(), String> {

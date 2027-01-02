@@ -26554,17 +26554,20 @@ fn issue_549_layered_read_admission_matrix() {
             );
         }
     }
-    // CDAs and P/T modifiers write layer 7 and so keep the #543 ceiling of layer 5.
+    // CDAs and P/T modifiers count in layer 7, after layer 6 is finished (#577).
     for consumer in [
         StaticReadConsumer::CharacteristicDefining,
         StaticReadConsumer::BattlefieldPtModifier,
     ] {
-        assert!(LayeredReads::battlefield(Some(Color))
-            .validate_for(consumer)
-            .is_ok());
-        assert!(LayeredReads::battlefield(Some(Ability))
-            .validate_for(consumer)
-            .is_err());
+        for read in layers {
+            assert_eq!(
+                LayeredReads::battlefield(Some(read))
+                    .validate_for(consumer)
+                    .is_ok(),
+                read < PowerToughness,
+                "{consumer:?} reading {read:?}"
+            );
+        }
     }
     // Recipient scopes are matched against each layer's own input, so a layer-7 scope may
     // also read the finished layer 6 (a P/T anthem for creatures with flying).

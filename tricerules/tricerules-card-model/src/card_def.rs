@@ -298,10 +298,11 @@ pub enum CharacteristicDefiningAbility {
     /// contributes defined colors to the object's layer-5 characteristics and Commander identity.
     DefinesColors { colors: Vec<Color> },
     /// CR 208.2a / 604.3 / 613.4a: define one or both P/T components from a live public count in
-    /// every zone. Battlefield counts use pre-layer-7 derived characteristics; graveyard card
-    /// counts read derived graveyard characteristics, but never graveyard power or toughness,
-    /// which a CDA could define in terms of itself. Lumbering Worldwagon defines only power;
-    /// Zendikar Incarnate defines both power and toughness.
+    /// every zone. Battlefield counts use pre-layer-7 derived characteristics, current keywords
+    /// included (Dauthi Warlord); graveyard card counts read derived graveyard characteristics,
+    /// but never graveyard power or toughness, which a CDA could define in terms of itself.
+    /// Lumbering Worldwagon defines only power; Zendikar Incarnate defines both power and
+    /// toughness.
     CountScaledPowerToughness {
         count: CountExpression,
         power_per_match: i32,

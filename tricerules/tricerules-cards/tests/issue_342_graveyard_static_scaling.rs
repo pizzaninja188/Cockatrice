@@ -177,13 +177,13 @@ fn issue_342_affine_static_scaling_rejects_unsafe_leaves() {
 }
 
 #[test]
-fn issue_342_keyword_dependent_creature_scopes_stay_out_of_static_scaling() {
+fn issue_342_power_dependent_creature_scopes_stay_out_of_static_scaling() {
     let card = self_scaling(
-        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])))",
+        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, power: Some(AtLeast(4)))))",
     );
     assert!(
         registry_with(&card).is_err(),
-        "a keyword-dependent creature scope would need CR 613 dependency ordering"
+        "a power-dependent creature scope would need CR 613 dependency ordering"
     );
 }
 
@@ -235,6 +235,7 @@ fn issue_368_anthems_scale_by_static_counts_only() {
             (coefficient: 1, quantity: BattlefieldPermanents(filter: (controllers: Controller))), \
             (coefficient: 1, quantity: GraveyardCards(owners: Controller))])",
         "ControllerSpeed",
+        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])))",
     ] {
         let card = anthem(&format!(
             "delta_power: 1, delta_toughness: 0, count: Some({count})"
@@ -245,7 +246,7 @@ fn issue_368_anthems_scale_by_static_counts_only() {
         "CreatureDeathsThisTurn",
         "SourcePower",
         "AttachedObjectCounterCount",
-        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, required_keywords: [Flying])))",
+        "BattlefieldCreatures(filter: (controllers: Controller, matching: (kind: Creature, power: Some(AtLeast(4)))))",
         "Affine(constant: 0, terms: [(coefficient: 1, quantity: SourcePower)])",
     ] {
         let card = anthem(&format!(

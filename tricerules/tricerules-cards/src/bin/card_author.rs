@@ -122,7 +122,13 @@ fn run() -> Result<Value, String> {
             .map_err(|error| format!("failed to load embedded card registry: {error}"))?;
         let mut existing = scaffold::ExistingCards::default();
         for definition in registry.definitions() {
-            existing.ids.insert(definition.id.clone());
+            existing.cards.insert(
+                definition.id.clone(),
+                scaffold::ExistingCard {
+                    name: definition.name.clone(),
+                    oracle_id: definition.oracle_id.clone(),
+                },
+            );
             existing
                 .names
                 .extend(definition.deck_input_names().map(normalize_name));
@@ -358,7 +364,10 @@ fn run() -> Result<Value, String> {
                 .id_for_name(source["name"].as_str().unwrap())
                 .is_some()
         {
-            return Err("target is already implemented; refusing clone collision".into());
+            return Err(
+                "the target's name or card ID is already implemented; refusing clone collision"
+                    .into(),
+            );
         }
         // Ids may keep `"`/`:`; output files use the portable stem (`kongming,_sleeping_dragon`).
         let new_stem = tricerules_cards::portable_file_stem(&new_id);
@@ -380,8 +389,15 @@ fn run() -> Result<Value, String> {
         let draft = clone_draft(
             &fs::read_to_string(path).map_err(|e| e.to_string())?,
             source,
+            needs_oracle_id_pin(&sources, source),
         )?;
-        let from_source = exact_source(&sources, &registry.get(id).unwrap().name)?;
+        let from = registry.get(id).unwrap();
+        let from_source = exact_source(
+            &sources,
+            from.oracle_id
+                .as_ref()
+                .map_or(from.name.as_str(), |pin| pin.as_str()),
+        )?;
         // A new directory prevents overwriting a user's edited draft or partial prior output.
         fs::create_dir(&out).map_err(|e| e.to_string())?;
         new_file(&out.join(format!("{new_stem}.draft.ron")), &draft)?;
@@ -434,16 +450,13 @@ fn run() -> Result<Value, String> {
         .unwrap_or_default();
     let query_words = words(query);
     let oracle_words = source.map(|c| words(&oracle_text(c))).unwrap_or_default();
-    let by_name: BTreeMap<_, _> = sources
-        .iter()
-        .filter_map(|c| c["name"].as_str().map(|n| (n, c)))
-        .collect();
+    let implemented = implemented_sources(&sources, &registry);
     let mut results = Vec::new();
     for card in registry.definitions() {
         let typed = serde_json::to_value(&card.faces).map_err(|e| e.to_string())?;
         let structure = features(&typed);
-        let oracle = by_name
-            .get(card.name.as_str())
+        let oracle = implemented
+            .get(&card.id)
             .map(|c| oracle_text(c))
             .unwrap_or_default();
         let text_score = similarity(
