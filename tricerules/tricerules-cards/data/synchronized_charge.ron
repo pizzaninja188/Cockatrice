@@ -1,0 +1,24 @@
+// Oracle faa0055b-c1d2-4ce7-875f-41b4be8030bd; Oracle text and rulings fetched from Scryfall 2027-01-01.
+// CR 601.2d (the division is announced with the targets, at least one counter each), 608.2b (an
+// illegal target's share is lost; 2025-04-04 ruling), 608.2c (the grant counts the new counters),
+// 611.2c (it affects only the creatures that match as the spell resolves) and 702.180 (harmonize).
+(
+  id: "synchronized_charge",
+  name: "Synchronized Charge",
+  face_id: "synchronized_charge",
+  mana_cost: "{1}{G}",
+  harmonize_cost: Some("{4}{G}"),
+  types: ["Sorcery"],
+  spell_effect: [
+    DistributeCounters(
+      counter: PlusOnePlusOne,
+      count: 2,
+      subject: Chosen((kind: Creature, controller: You)),
+    ),
+    GrantKeywordsAll(
+      filter: (controller: YouControl, matching: (kind: Creature, requires_any_counter: true)),
+      keywords: [Vigilance, Trample],
+    ),
+  ],
+  targeting: Some((groups: [(min: 1, max: 2, effect_indices: [0])])),
+)

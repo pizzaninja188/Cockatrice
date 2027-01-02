@@ -1,0 +1,72 @@
+// Spells that distribute counters among their targets (#573). Each target gets at least one.
+[
+  (
+    name: "synchronized charge splits two counters and grants only creatures with counters",
+    setup: [
+      Hand(card: "synchronized_charge"), Battlefield(card: "hill_giant"), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "ornithopter"), Battlefield(card: "hill_giant", name: "theirs", player: 1),
+    ],
+    play: [
+      Rejected(Cast(card: "synchronized_charge", targets: [])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Object("hill_giant")])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Counters(1, Object("hill_giant"))])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Counters(3, Object("hill_giant"))])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Counters(2, Object("hill_giant")), Object("grizzly_bears")])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Counters(1, Object("hill_giant")), Counters(1, Object("grizzly_bears")), Counters(1, Object("ornithopter"))])),
+      Rejected(Cast(card: "synchronized_charge", targets: [Counters(2, Object("theirs"))])),
+      Cast(card: "synchronized_charge", targets: [Counters(1, Object("hill_giant")), Counters(1, Object("grizzly_bears"))]),
+      ResolveAll,
+      Expect([
+        PowerToughness("hill_giant", 4, 4), PowerToughness("grizzly_bears", 3, 3), PowerToughness("ornithopter", 0, 2),
+        Has("hill_giant", Vigilance), Has("hill_giant", Trample), Has("grizzly_bears", Vigilance), Has("grizzly_bears", Trample),
+        Lacks("ornithopter", Vigilance), Lacks("ornithopter", Trample), Lacks("theirs", Trample),
+        InZone("synchronized_charge", "Graveyard"),
+      ]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([Lacks("hill_giant", Vigilance), Lacks("hill_giant", Trample), PowerToughness("hill_giant", 4, 4)]),
+    ],
+  ),
+  (
+    name: "synchronized charge grants an untargeted creature that has any counter, not an opponent's",
+    setup: [
+      Hand(card: "synchronized_charge"), Hand(card: "biogenic_upgrade"), Battlefield(card: "hill_giant"), Battlefield(card: "grizzly_bears"),
+      Battlefield(card: "hill_giant", name: "theirs", player: 1),
+    ],
+    play: [
+      Cast(card: "biogenic_upgrade", targets: [Counters(2, Object("grizzly_bears")), Counters(1, Object("theirs"))]), ResolveAll,
+      Cast(card: "synchronized_charge", targets: [Counters(2, Object("hill_giant"))]), ResolveAll,
+      Expect([
+        PowerToughness("hill_giant", 5, 5), PowerToughness("grizzly_bears", 6, 6), PowerToughness("theirs", 5, 5),
+        Has("hill_giant", Trample), Has("grizzly_bears", Trample), Has("grizzly_bears", Vigilance), Lacks("theirs", Trample),
+      ]),
+    ],
+  ),
+  (
+    name: "biogenic upgrade doubles the counters on one, two or three creatures",
+    setup: [
+      Hand(card: "biogenic_upgrade", name: "first"), Hand(card: "biogenic_upgrade", name: "second"), Hand(card: "biogenic_upgrade", name: "third"),
+      Battlefield(card: "hill_giant"), Battlefield(card: "grizzly_bears", player: 1), Battlefield(card: "ornithopter"),
+    ],
+    play: [
+      Rejected(Cast(card: "first", targets: [Counters(2, Object("hill_giant")), Counters(1, Object("grizzly_bears")), Object("ornithopter")])),
+      Cast(card: "first", targets: [Counters(1, Object("hill_giant")), Counters(1, Object("grizzly_bears")), Counters(1, Object("ornithopter"))]), ResolveAll,
+      Expect([Counters("hill_giant", PlusOnePlusOne, 2), Counters("grizzly_bears", PlusOnePlusOne, 2), Counters("ornithopter", PlusOnePlusOne, 2)]),
+      Cast(card: "second", targets: [Counters(2, Object("hill_giant")), Counters(1, Object("grizzly_bears"))]), ResolveAll,
+      Expect([Counters("hill_giant", PlusOnePlusOne, 8), Counters("grizzly_bears", PlusOnePlusOne, 6), Counters("ornithopter", PlusOnePlusOne, 2)]),
+      Cast(card: "third", targets: [Counters(3, Object("ornithopter"))]), ResolveAll,
+      Expect([Counters("hill_giant", PlusOnePlusOne, 8), Counters("grizzly_bears", PlusOnePlusOne, 6), Counters("ornithopter", PlusOnePlusOne, 10)]),
+    ],
+  ),
+  (
+    name: "biogenic upgrade loses the share of a creature that left",
+    setup: [
+      Hand(card: "biogenic_upgrade"), Hand(card: "unsummon"),
+      Battlefield(card: "hill_giant"), Battlefield(card: "grizzly_bears", player: 1),
+    ],
+    play: [
+      Cast(card: "biogenic_upgrade", targets: [Counters(2, Object("hill_giant")), Counters(1, Object("grizzly_bears"))]),
+      Cast(card: "unsummon", targets: [Object("hill_giant")]), ResolveAll,
+      Expect([InZone("hill_giant", "Hand"), Counters("grizzly_bears", PlusOnePlusOne, 2)]),
+    ],
+  ),
+]
