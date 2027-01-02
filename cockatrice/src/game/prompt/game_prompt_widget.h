@@ -195,7 +195,7 @@ public slots:
     void setFirstStrikeDamageStepActive(bool active);
     void setMultiTargetSelectionCount(int selected, int minTargets, int maxTargets);
     /// Spell damage allocation mode (multi-target DamageTargets). `active` false clears the mode.
-    void setSpellDamageAllocationStatus(bool active, int assigned, int total);
+    void setSpellDamageAllocationStatus(bool active, int assigned, int total, bool counters = false);
     void setLandTapUndoAvailable(bool available);
     // Targeting sources — wired straight to the PlayerActions signals that raise/drop them.
     void setSpellCastPending(bool pending);

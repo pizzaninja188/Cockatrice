@@ -2,36 +2,7 @@
 use super::*;
 
 impl GameEngine {
-    /// The flat effects and targeting of the one ability captured by a stack item, and whether
-    /// it is a direct ability: nonmodal, not a Program, with a battlefield source.
-    pub(super) fn captured_ability_effects(
-        item: &crate::state::StackItem,
-    ) -> Option<(
-        &[SpellEffectKind],
-        Option<&tricerules_card_model::primitives::TargetingDef>,
-        bool,
-    )> {
-        use tricerules_card_model::primitives::AbilitySourceZone::Battlefield;
-        match (&item.activated_ability, &item.triggered_ability) {
-            (Some(ability), None) if !item.is_triggered => Some((
-                &ability.effect,
-                ability.targeting.as_ref(),
-                ability.program.is_none()
-                    && ability.modal.is_none()
-                    && ability.source_zone == Battlefield,
-            )),
-            (None, Some(ability)) if item.is_triggered => Some((
-                &ability.effect,
-                ability.targeting.as_ref(),
-                ability.program.is_none()
-                    && ability.modal.is_none()
-                    && ability.source_zone == Battlefield,
-            )),
-            _ => None,
-        }
-    }
-
-    /// Recognize a begun `DoubleCounters` instruction of a direct ability, so it still finishes
+    /// Recognize a begun `DoubleCounters` instruction of a flat effect list, so it still finishes
     /// for the surviving permanents after a player leaves (CR 608.2m, 800.4a).
     pub(in crate::engine) fn begun_double_counter_placement(
         &self,
@@ -48,13 +19,12 @@ impl GameEngine {
         let Some(PendingReplacementEvent::Counters(batch)) = replacement else {
             return false;
         };
-        let Some((effects, _, true)) = Self::captured_ability_effects(&stack.item) else {
-            return false;
-        };
+        let effects = self.build_resolution_effects(&stack.item).0;
         let Some(mut effect) = stack
             .resume_effect_index()
             .and_then(|next| next.checked_sub(1))
             .and_then(|leaf| effects.get(leaf as usize))
+            .map(|entry| &entry.effect)
         else {
             return false;
         };
@@ -93,55 +63,37 @@ impl GameEngine {
             EngineError::Illegal("distributed counters do not match the captured frame or history")
         };
         let frame = parked.ok_or_else(invalid)?;
-        // Activated and triggered abilities announce the same division; exactly one is captured.
-        let (effects, targeting, direct) =
-            Self::captured_ability_effects(&frame.item).ok_or_else(invalid)?;
         if frame.item.id != *stack_id
             || frame.item.controller != *controller
             || frame.program().is_some()
-            || !frame.item.chosen_modes.is_empty()
-            || !direct
             || frame.resume_effect_index() != leaf_index.checked_add(1)
             || *total == 0
         {
             return Err(invalid());
         }
-        let Some(SpellEffectKind::DistributeCounters {
+        // The flattened list covers spells, their chosen modes and abilities alike, and binds the
+        // leaf to the targets announced for its own list.
+        let effects = self.build_resolution_effects(&frame.item).0;
+        let leaf = effects.get(*leaf_index as usize).ok_or_else(invalid)?;
+        if !matches!(&leaf.effect, SpellEffectKind::DistributeCounters {
             counter: authored_counter,
             count,
-            subject,
-        }) = effects.get(*leaf_index as usize)
-        else {
-            return Err(invalid());
-        };
-        if authored_counter != counter
-            || count != total
-            || !matches!(subject, tricerules_card_model::primitives::EffectSubject::Chosen(filter) if filter.kind == tricerules_card_model::primitives::TargetKind::Creature)
-            || effects
-                .iter()
-                .filter(|effect| matches!(effect, SpellEffectKind::DistributeCounters { .. }))
-                .count()
-                != 1
+            subject: tricerules_card_model::primitives::EffectSubject::Chosen(filter),
+        } if authored_counter == counter
+            && count == total
+            && filter.kind == tricerules_card_model::primitives::TargetKind::Creature)
+            || leaf.target_groups() != [*group_index]
         {
             return Err(invalid());
         }
-        let schema = tricerules_card_model::primitives::TargetSchema::compile(effects, targeting)
-            .map_err(|_| invalid())?;
-        let actual_group = schema
-            .groups
-            .iter()
-            .position(|group| {
-                group.bindings.iter().any(|binding| {
-                    binding.effect_index == *leaf_index as usize && binding.role_index == 0
-                })
-            })
-            .ok_or_else(invalid)?;
-        if actual_group != *group_index as usize {
-            return Err(invalid());
-        }
+        // A modal spell announces each mode's targets separately, in that mode's own groups.
+        let announced = match leaf.mode_position {
+            Some(position) => &frame.item.chosen_modes[position].targets,
+            None => &frame.item.targets,
+        };
         let mut receipts = BTreeMap::new();
         let mut remaining_total = 0u32;
-        for target in &frame.item.targets {
+        for target in announced {
             if target.group_index != *group_index {
                 if target.counter_amount != 0 {
                     return Err(invalid());

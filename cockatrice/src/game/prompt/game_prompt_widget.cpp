@@ -670,14 +670,17 @@ void GamePromptWidget::setMultiTargetSelectionCount(int selected, int minTargets
     refreshTargetingPromptText();
 }
 
-void GamePromptWidget::setSpellDamageAllocationStatus(bool active, int assigned, int total)
+void GamePromptWidget::setSpellDamageAllocationStatus(bool active, int assigned, int total, bool counters)
 {
     spellDamageAllocationMode = active;
     if (active) {
         const bool legal = (total > 0 && assigned == total);
-        setPromptText(tr("Assign %1 damage — %2/%3 assigned. "
-                         "Click targets to add, right-click to reduce.")
-                          .arg(total).arg(assigned).arg(total));
+        const QString text = counters ? tr("Distribute %1 counters — %2/%3 assigned. "
+                                           "Click targets to add, right-click to reduce.")
+                                      : tr("Assign %1 damage — %2/%3 assigned. "
+                                           "Click targets to add, right-click to reduce.");
+        setPromptText(text.arg(total).arg(assigned).arg(total));
+        confirmSpellDamageButton->setText(counters ? tr("Confirm Counters") : tr("Confirm Damage"));
         confirmSpellDamageButton->setEnabled(legal);
         emit primaryActionAvailabilityChanged();
     }

@@ -383,14 +383,14 @@ fn target_variants(
                     .iter_mut()
                     .filter(|t| t.group_index == allocation.group_index)
                     .collect();
-                if group.is_empty() || allocation.fixed_total < group.len() as u32 {
-                    return None;
+                // An optional group may be empty, and then nothing is divided (CR 107.1c).
+                if !group.is_empty() {
+                    let extra = allocation.fixed_total.checked_sub(group.len() as u32)?;
+                    for target in &mut group {
+                        target.counter_amount = 1;
+                    }
+                    group[0].counter_amount += extra;
                 }
-                let extra = allocation.fixed_total - group.len() as u32;
-                for target in &mut group {
-                    target.counter_amount = 1;
-                }
-                group[0].counter_amount += extra;
             }
             Some(selected)
         })

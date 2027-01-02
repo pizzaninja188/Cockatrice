@@ -723,6 +723,7 @@ QJsonValue value(const PendingRuledSpellCast &v)
     result.insert("fixedDamage", value(v.fixedDamage));
     result.insert("isDamageTargets", value(v.isDamageTargets));
     result.insert("inDamageAllocationMode", value(v.inDamageAllocationMode));
+    result.insert("dividesCounters", value(v.dividesCounters));
     result.insert("damageAllocationTotal", value(v.damageAllocationTotal));
     result.insert("targetDamageAllocations", value(v.targetDamageAllocations));
     result.insert("xPips", value(v.xPips));

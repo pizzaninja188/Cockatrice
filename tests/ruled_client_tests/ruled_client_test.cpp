@@ -10911,6 +10911,106 @@ TEST(RuledPendingTargetProgressionTest, DamagePreparationPreservesAutomaticAndIn
     EXPECT_TRUE(spell.selectedTargetDamages.isEmpty());
 }
 
+TEST(RuledPendingTargetProgressionTest, SpellAndModeSplitCountersAndSubmitThemWithExactGenerations)
+{
+    for (const bool modal : {false, true}) {
+        FakeHost host;
+        RuledClientState state(&host);
+        RuledSpellTargetData offer;
+        offer.counterAllocation = RuledCounterAllocationData{3, 1, true};
+        RuledTargetGroupData other;
+        other.validPermanentIds = {7};
+        RuledTargetGroupData divided;
+        divided.groupIndex = 1;
+        divided.maxTargets = 3;
+        divided.validPermanentIds = {101, 205, 309};
+        divided.validPermanentGenerations = {{101, 4}, {205, 0}, {309, 6}};
+        offer.groups = {other, divided};
+
+        RuledPendingCast pending;
+        auto &spell = pending.spell;
+        spell.valid = true;
+        spell.handIndex = 6;
+        // A damage mode collected earlier must not leak its division into the counters.
+        spell.damageDivision = ruled::v1::DAMAGE_DIVISION_PER_TARGET;
+        if (modal) {
+            PendingRuledSpellCast::SelectedMode mode;
+            mode.modeIndex = 2;
+            mode.targets = offer;
+            spell.selectedModes = {mode};
+            spell.activeModePosition = 0;
+            RuledModalSpellOption option;
+            option.modeIndex = 2;
+            option.needsTarget = true;
+            option.targets = offer;
+            state.handActions[ruled::v1::HAND_ACTION_CAST_SPELL]
+                .modalOptionsByCastKey[RuledClientState::handCastActionKey(6, 0, ruled::v1::CAST_METHOD_NORMAL)] = {
+                option};
+        } else {
+            state.validTargetsByHandSlot.insert(RuledClientState::spellTargetKey(6, 0), offer);
+        }
+        spell.activeTargetGroupPosition = 0;
+        EXPECT_FALSE(RuledPendingCast::activeGroupDividesCounters(spell, state));
+        spell.activeTargetGroupPosition = 1;
+        ASSERT_TRUE(RuledPendingCast::activeGroupDividesCounters(spell, state));
+
+        // One target takes everything, and three targets get one each: nothing to ask.
+        spell.selectedTargetOids = {205};
+        EXPECT_EQ(pending.prepareSpellCounterAllocation(state), RuledPendingCast::DamageAllocationStep::Ready);
+        EXPECT_EQ(spell.selectedTargetDamages, QVector<quint32>({3}));
+        spell.selectedTargetOids = {101, 205, 309};
+        EXPECT_EQ(pending.prepareSpellCounterAllocation(state), RuledPendingCast::DamageAllocationStep::Ready);
+        EXPECT_EQ(spell.selectedTargetDamages, QVector<quint32>({1, 1, 1}));
+        spell.selectedTargetOids = {101, 205, 309, 400};
+        EXPECT_EQ(pending.prepareSpellCounterAllocation(state), RuledPendingCast::DamageAllocationStep::Invalid);
+
+        spell.selectedTargetOids = {101, 205};
+        ASSERT_EQ(pending.prepareSpellCounterAllocation(state), RuledPendingCast::DamageAllocationStep::Allocating);
+        EXPECT_TRUE(pending.isInSpellDamageAllocationMode());
+        EXPECT_FALSE(pending.confirmSpellDamageAllocation());
+        EXPECT_EQ(pending.bumpSpellDamageAllocation(101, 1), RuledPendingCast::DamageAllocationChange::Changed);
+        EXPECT_EQ(pending.spellDamageAllocationForOid(101), 2);
+        ASSERT_TRUE(pending.confirmSpellDamageAllocation());
+        EXPECT_EQ(pending.spellDamageAllocationForOid(101), 2);
+        EXPECT_EQ(pending.spellDamageAllocationForOid(205), 1);
+
+        google::protobuf::RepeatedPtrField<ruled::v1::TargetRef> targets;
+        ASSERT_TRUE(ruledWriteSpellTargetGroup(offer, 0, {7}, {}, 0, targets));
+        ASSERT_TRUE(ruledWriteSpellTargetGroup(offer, 1, spell.selectedTargetOids, spell.selectedTargetDamages, 0, targets));
+        ASSERT_EQ(targets.size(), 3);
+        EXPECT_EQ(targets.Get(0).counter_amount(), 0u);
+        EXPECT_EQ(targets.Get(1).counter_amount(), 2u);
+        EXPECT_EQ(targets.Get(1).damage_amount(), 0u);
+        EXPECT_EQ(targets.Get(1).group_index(), 1u);
+        EXPECT_EQ(targets.Get(1).expected_zone_change_generation(), 4u);
+        EXPECT_EQ(targets.Get(2).counter_amount(), 1u);
+        EXPECT_TRUE(targets.Get(2).has_expected_zone_change_generation());
+        // A target that leaves during the split takes its own share with it, and the next group
+        // starts without one.
+        ASSERT_EQ(pending.prepareSpellCounterAllocation(state), RuledPendingCast::DamageAllocationStep::Allocating);
+        pending.bumpSpellDamageAllocation(205, 1);
+        auto &current = modal ? state.handActions[ruled::v1::HAND_ACTION_CAST_SPELL]
+                                    .modalOptionsByCastKey[RuledClientState::handCastActionKey(
+                                        6, 0, ruled::v1::CAST_METHOD_NORMAL)][0]
+                                    .targets
+                              : state.validTargetsByHandSlot[RuledClientState::spellTargetKey(6, 0)];
+        current.groups[1].validPermanentIds.remove(101);
+        spell.selectedTargetOidsByGroup = {{7}, {}};
+        if (modal)
+            spell.selectedModes[0].selectedTargetOidsByGroup = spell.selectedTargetOidsByGroup;
+        PendingActivatedAbility ability;
+        EXPECT_TRUE(reconcileRuledPendingTargets(spell, ability, state, 0));
+        EXPECT_EQ(spell.selectedTargetOids, QVector<quint32>({205}));
+        EXPECT_EQ(spell.targetDamageAllocations, QVector<int>({2}));
+        pending.loadCurrentTargetGroup(state);
+        EXPECT_FALSE(spell.dividesCounters);
+
+        // A target without its share or its offered identity is never sent.
+        EXPECT_FALSE(ruledWriteSpellTargetGroup(offer, 1, {101}, {}, 0, targets));
+        EXPECT_FALSE(ruledWriteSpellTargetGroup(offer, 1, {400}, {3}, 0, targets));
+    }
+}
+
 TEST(RuledPendingTargetProgressionTest, StoresGroupsAndModesBeforePaymentWithoutLosingSelections)
 {
     FakeHost host;
