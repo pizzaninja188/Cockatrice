@@ -1,0 +1,100 @@
+// Bloodrush creature cards (queue q210-01).
+[
+  (
+    name: "scab-clan charger bloodrushes an attacking creature",
+    setup: [Hand(card: "scab-clan_charger"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "scab-clan_charger", mana: "{1}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 4, 6), InZone("scab-clan_charger", "Graveyard")]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "scorchwalker bloodrushes an attacking creature",
+    setup: [Hand(card: "scorchwalker"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Rejected(Activate(source: "scorchwalker", mana: "{1}{R}{R}", targets: [Object("grizzly_bears")])),
+      Attack(["grizzly_bears"]),
+      Activate(source: "scorchwalker", mana: "{1}{R}{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 7, 3), InZone("scorchwalker", "Graveyard")]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "zhur-taa swine bloodrushes an attacking creature",
+    setup: [Hand(card: "zhur-taa_swine"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "zhur-taa_swine", mana: "{1}{R}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 7, 6), InZone("zhur-taa_swine", "Graveyard")]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2)]),
+    ],
+  ),
+  (
+    name: "viashino shanktail bloodrushes an attacking creature",
+    setup: [Hand(card: "viashino_shanktail"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "viashino_shanktail", mana: "{2}{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 5, 3), InZone("viashino_shanktail", "Graveyard"), Has("grizzly_bears", FirstStrike)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2), Lacks("grizzly_bears", FirstStrike)]),
+    ],
+  ),
+  (
+    name: "skarrg goliath bloodrushes an attacking creature",
+    setup: [Hand(card: "skarrg_goliath"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "skarrg_goliath", mana: "{5}{G}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 11, 11), InZone("skarrg_goliath", "Graveyard"), Has("grizzly_bears", Trample)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2), Lacks("grizzly_bears", Trample)]),
+    ],
+  ),
+  (
+    name: "wrecking ogre bloodrushes an attacking creature",
+    setup: [Hand(card: "wrecking_ogre"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "wrecking_ogre", mana: "{3}{R}{R}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 5, 5), InZone("wrecking_ogre", "Graveyard"), Has("grizzly_bears", DoubleStrike)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2), Lacks("grizzly_bears", DoubleStrike)]),
+    ],
+  ),
+  (
+    name: "wasteland viper bloodrushes an attacking creature",
+    setup: [Hand(card: "wasteland_viper"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "wasteland_viper", mana: "{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 3, 4), InZone("wasteland_viper", "Graveyard"), Has("grizzly_bears", Deathtouch)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2), Lacks("grizzly_bears", Deathtouch)]),
+    ],
+  ),
+  (
+    name: "ghor-clan rampager bloodrushes an attacking creature",
+    setup: [Hand(card: "ghor-clan_rampager"), Battlefield(card: "grizzly_bears")],
+    play: [
+      Attack(["grizzly_bears"]),
+      Activate(source: "ghor-clan_rampager", mana: "{R}{G}", targets: [Object("grizzly_bears")]),
+      ResolveAll,
+      Expect([PowerToughness("grizzly_bears", 6, 6), InZone("ghor-clan_rampager", "Graveyard"), Has("grizzly_bears", Trample)]),
+      AdvanceTo(1, "Upkeep"),
+      Expect([PowerToughness("grizzly_bears", 2, 2), Lacks("grizzly_bears", Trample)]),
+    ],
+  ),
+]

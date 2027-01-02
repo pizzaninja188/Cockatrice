@@ -1,0 +1,15 @@
+// Oracle 85d03947-a39a-4f4f-97c3-6d1094c9248e; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 207.2c, 602.1/602.2, 508.1a, 701.9a and 514.2. CR 702.4.
+(
+  id: "wrecking_ogre",
+  name: "Wrecking Ogre",
+  face_id: "wrecking_ogre",
+  mana_cost: "{4}{R}",
+  types: ["Creature", "Ogre", "Warrior"],
+  power: 3,
+  toughness: 3,
+  keywords: [DoubleStrike],
+  activated_abilities: [
+    (ability_id: "bloodrush", presentation: OracleLines([2]), source_zone: Hand, costs: [Mana("{3}{R}{R}"), DiscardSelf], effect: [PumpTarget(power: 3, toughness: 3, subject: Chosen((kind: Creature, combat_role: Attacking))), GrantKeywords(subject: Chosen((kind: Creature, combat_role: Attacking)), keywords: [DoubleStrike])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking creature", effect_indices: [0, 1])]))),
+  ],
+)

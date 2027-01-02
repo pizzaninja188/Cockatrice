@@ -1,0 +1,14 @@
+// Oracle dcc31cbf-f75d-4584-a97b-aa9d19d7b142; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 207.2c, 602.1/602.2, 508.1a, 701.9a and 514.2.
+(
+  id: "zhur-taa_swine",
+  name: "Zhur-Taa Swine",
+  face_id: "zhur_taa_swine",
+  mana_cost: "{3}{R}{G}",
+  types: ["Creature", "Boar"],
+  power: 5,
+  toughness: 4,
+  activated_abilities: [
+    (ability_id: "bloodrush", presentation: OracleLines([1]), source_zone: Hand, costs: [Mana("{1}{R}{G}"), DiscardSelf], effect: [PumpTarget(power: 5, toughness: 4, subject: Chosen((kind: Creature, combat_role: Attacking)))], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking creature", effect_indices: [0])]))),
+  ],
+)

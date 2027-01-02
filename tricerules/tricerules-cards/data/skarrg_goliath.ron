@@ -1,0 +1,15 @@
+// Oracle 72350461-8231-4737-a57f-f20fb5d179a3; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 207.2c, 602.1/602.2, 508.1a, 701.9a and 514.2. CR 702.19.
+(
+  id: "skarrg_goliath",
+  name: "Skarrg Goliath",
+  face_id: "skarrg_goliath",
+  mana_cost: "{6}{G}{G}",
+  types: ["Creature", "Beast"],
+  power: 9,
+  toughness: 9,
+  keywords: [Trample],
+  activated_abilities: [
+    (ability_id: "bloodrush", presentation: OracleLines([2]), source_zone: Hand, costs: [Mana("{5}{G}{G}"), DiscardSelf], effect: [PumpTarget(power: 9, toughness: 9, subject: Chosen((kind: Creature, combat_role: Attacking))), GrantKeywords(subject: Chosen((kind: Creature, combat_role: Attacking)), keywords: [Trample])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking creature", effect_indices: [0, 1])]))),
+  ],
+)

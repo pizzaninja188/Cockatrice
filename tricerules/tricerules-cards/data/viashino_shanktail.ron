@@ -1,0 +1,15 @@
+// Oracle 1e49f33b-84c0-4b68-abd4-e8c00b3ce98f; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 207.2c, 602.1/602.2, 508.1a, 701.9a and 514.2. CR 702.7.
+(
+  id: "viashino_shanktail",
+  name: "Viashino Shanktail",
+  face_id: "viashino_shanktail",
+  mana_cost: "{3}{R}",
+  types: ["Creature", "Lizard", "Warrior"],
+  power: 3,
+  toughness: 1,
+  keywords: [FirstStrike],
+  activated_abilities: [
+    (ability_id: "bloodrush", presentation: OracleLines([2]), source_zone: Hand, costs: [Mana("{2}{R}"), DiscardSelf], effect: [PumpTarget(power: 3, toughness: 1, subject: Chosen((kind: Creature, combat_role: Attacking))), GrantKeywords(subject: Chosen((kind: Creature, combat_role: Attacking)), keywords: [FirstStrike])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking creature", effect_indices: [0, 1])]))),
+  ],
+)

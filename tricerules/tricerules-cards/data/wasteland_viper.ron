@@ -1,0 +1,15 @@
+// Oracle e30b4eb8-6393-486a-9f8e-970ad2351d8a; source/rulings checked 2027-01-02 against the pinned Scryfall files.
+// CR 207.2c, 602.1/602.2, 508.1a, 701.9a and 514.2. CR 702.2.
+(
+  id: "wasteland_viper",
+  name: "Wasteland Viper",
+  face_id: "wasteland_viper",
+  mana_cost: "{G}",
+  types: ["Creature", "Snake"],
+  power: 1,
+  toughness: 2,
+  keywords: [Deathtouch],
+  activated_abilities: [
+    (ability_id: "bloodrush", presentation: OracleLines([2]), source_zone: Hand, costs: [Mana("{G}"), DiscardSelf], effect: [PumpTarget(power: 1, toughness: 2, subject: Chosen((kind: Creature, combat_role: Attacking))), GrantKeywords(subject: Chosen((kind: Creature, combat_role: Attacking)), keywords: [Deathtouch])], targeting: Some((groups: [(min: 1, max: 1, prompt: "Choose target attacking creature", effect_indices: [0, 1])]))),
+  ],
+)
