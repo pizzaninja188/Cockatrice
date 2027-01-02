@@ -287,3 +287,135 @@ fn issue_557_studious_first_year_rampant_growth_fetches_a_tapped_basic_land() {
     assert!(engine.state.players[0].library.contains(&taiga));
     assert!(no_copy_cast_action(&mut engine));
 }
+
+#[test]
+fn blazing_firesinger_seething_song_adds_five_red_mana() {
+    let mut engine = new_engine(55_706);
+    let (firesinger, copy) = enter_prepared(
+        &mut engine,
+        "blazing_firesinger_seething_song",
+        ManaGift {
+            r: 1,
+            c: 2,
+            ..Default::default()
+        },
+    );
+    assert_eq!(engine.effective_power(firesinger), Some(2));
+    assert_eq!(engine.effective_toughness(firesinger), Some(3));
+    cast_prepared_copy(
+        &mut engine,
+        firesinger,
+        copy,
+        vec![],
+        ManaGift {
+            r: 1,
+            c: 2,
+            ..Default::default()
+        },
+    );
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 0);
+    resolve_entire_stack_two_player(&mut engine);
+    assert_eq!(engine.state.players[0].mana_pool.unrestricted().red, 5);
+    assert_eq!(engine.state.players[1].mana_pool.unrestricted().red, 0);
+    assert!(no_copy_cast_action(&mut engine));
+}
+
+#[test]
+fn spellbook_seeker_careful_study_draws_two_then_discards_two() {
+    let mut engine = new_engine(55_707);
+    let (seeker, copy) = enter_prepared(
+        &mut engine,
+        "spellbook_seeker_careful_study",
+        ManaGift {
+            u: 1,
+            c: 3,
+            ..Default::default()
+        },
+    );
+    assert_eq!(engine.effective_power(seeker), Some(3));
+    assert_eq!(engine.effective_toughness(seeker), Some(3));
+    assert!(engine.effective_has_keyword(seeker, Keyword::Flying));
+    let hand = engine.state.players[0].hand.len();
+    let library = engine.state.players[0].library.len();
+    cast_prepared_copy(
+        &mut engine,
+        seeker,
+        copy,
+        vec![],
+        ManaGift {
+            u: 1,
+            ..Default::default()
+        },
+    );
+    let batch = pass_both_players_with_batch(&mut engine);
+    let choice = find_resolution_choice(&batch).expect("choose two cards to discard");
+    assert_eq!(engine.state.players[0].hand.len(), hand + 2, "draws first");
+    let chosen: Vec<u32> = choice
+        .candidate_object_ids
+        .iter()
+        .take(2)
+        .copied()
+        .collect();
+    engine
+        .apply_scenario_command(0, &submit_resolution_choice(chosen.clone()))
+        .unwrap();
+    assert_eq!(engine.state.players[0].hand.len(), hand);
+    assert_eq!(engine.state.players[0].library.len(), library - 2);
+    assert!(chosen
+        .iter()
+        .all(|id| engine.state.players[0].graveyard.contains(id)));
+}
+
+#[test]
+fn pompous_battlemage_improvised_act_loots_only_after_a_discard_and_triggers_prowess() {
+    for discard in [true, false] {
+        let mut engine = new_engine(55_708);
+        let (battlemage, copy) = enter_prepared(
+            &mut engine,
+            "pompous_battlemage_improvised_act",
+            ManaGift {
+                r: 1,
+                ..Default::default()
+            },
+        );
+        assert_eq!(engine.effective_power(battlemage), Some(1));
+        assert_eq!(engine.effective_toughness(battlemage), Some(1));
+        let hand = engine.state.players[0].hand.len();
+        let library = engine.state.players[0].library.len();
+        // The shared cast helper expects the copy on top, but prowess goes above it.
+        let command = inset_cast(&mut engine, copy, vec![]);
+        give_mana(
+            &mut engine,
+            0,
+            ManaGift {
+                r: 1,
+                ..Default::default()
+            },
+        );
+        engine.apply_scenario_command(0, &command).unwrap();
+        assert!(!engine.state.prepared_permanents.contains_key(&battlemage));
+        // Casting the copy is casting a noncreature spell: prowess resolves first.
+        pass_both_players_with_batch(&mut engine);
+        assert_eq!(engine.effective_power(battlemage), Some(2));
+        assert_eq!(engine.effective_toughness(battlemage), Some(2));
+        let batch = pass_both_players_with_batch(&mut engine);
+        let choice = find_resolution_choice(&batch).expect("may discard a card");
+        let chosen: Vec<u32> = choice
+            .candidate_object_ids
+            .iter()
+            .take(usize::from(discard))
+            .copied()
+            .collect();
+        engine
+            .apply_scenario_command(0, &submit_resolution_choice(chosen.clone()))
+            .unwrap();
+        assert_eq!(engine.state.players[0].hand.len(), hand);
+        assert_eq!(
+            engine.state.players[0].library.len(),
+            library - usize::from(discard)
+        );
+        assert!(chosen
+            .iter()
+            .all(|id| engine.state.players[0].graveyard.contains(id)));
+    }
+}

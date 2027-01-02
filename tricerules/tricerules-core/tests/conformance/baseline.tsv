@@ -328,6 +328,7 @@ blanchwood_treefolk	0	cast	exercised
 blasphemous_act	0	cast	exercised
 blaze	0	cast	exercised
 blazemire_verge	0	ability:1	exercised
+blazing_firesinger_seething_song	1	cast	intentional: face unavailable from hand
 bleachbone_verge	0	ability:1	exercised
 bleeding_woods	0	ability:0	exercised
 bleeding_woods	0	land	exercised
@@ -2518,6 +2519,7 @@ plundering_pirate	0	cast	exercised
 plunge_into_winter	0	cast	exercised
 poised_practitioner	0	cast	exercised
 polluted_mire	0	ability:1	exercised
+pompous_battlemage_improvised_act	1	cast	intentional: face unavailable from hand
 pond_prophet	0	cast	exercised
 pongify	0	cast	exercised
 porcelain_legionnaire	0	cast	exercised
@@ -3195,6 +3197,7 @@ spell_snare	0	cast	exercised
 spell_snip	0	ability:0	exercised
 spell_snip	0	cast	exercised
 spellbook	0	cast	exercised
+spellbook_seeker_careful_study	1	cast	intentional: face unavailable from hand
 spellgorger_weird	0	cast	exercised
 spellgyre	0	cast	exercised
 spicy_oatmeal_pizza	0	ability:0	exercised

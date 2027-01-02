@@ -1,0 +1,27 @@
+// Oracle 1bf505a7-292e-4642-83b6-8ff41ebe5d51; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// Preparation, CR 723 (shared behavior proven by #180 and #557). Copy of Seething Song.
+(
+  id: "blazing_firesinger_seething_song",
+  name: "Blazing Firesinger // Seething Song",
+  layout: Preparation,
+  faces: [
+    (
+      name: "Blazing Firesinger",
+      face_id: "blazing_firesinger",
+      mana_cost: "{2}{R}",
+      types: ["Creature", "Dwarf", "Bard"],
+      power: 2,
+      toughness: 3,
+      static_abilities: [(
+        ability_id: "enters_prepared", presentation: OracleLines([1]), definition: EntersPrepared,
+      )],
+    ),
+    (
+      name: "Seething Song",
+      face_id: "seething_song",
+      mana_cost: "{2}{R}",
+      types: ["Instant"],
+      spell_effect: [AddMana(amount: (r: 5), retention: EndOfStep)],
+    ),
+  ],
+)

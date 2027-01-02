@@ -1,0 +1,39 @@
+// Oracle 33e3793c-098f-4897-88f3-9f9ce9081e0f; source/rulings checked 2027-01-01 against the pinned Scryfall files.
+// Preparation, CR 723 (shared behavior proven by #180 and #557). CR 702.108a (prowess); CR 608.2c "if you do", copy of Reckless Racer's discard-then-draw.
+(
+  id: "pompous_battlemage_improvised_act",
+  name: "Pompous Battlemage // Improvised Act",
+  layout: Preparation,
+  faces: [
+    (
+      name: "Pompous Battlemage",
+      face_id: "pompous_battlemage",
+      mana_cost: "{R}",
+      types: ["Creature", "Goblin", "Sorcerer"],
+      power: 1,
+      toughness: 1,
+      triggered_abilities: [(
+        ability_id: "prowess", presentation: OracleLines([1]),
+        trigger: WheneverPlayerCastsSpell(caster: Controller, filter: (card_type: Some(Noncreature))),
+        effect: [PumpTarget(power: 1, toughness: 1, subject: Source)],
+      )],
+      static_abilities: [(
+        ability_id: "enters_prepared", presentation: OracleLines([2]), definition: EntersPrepared,
+      )],
+    ),
+    (
+      name: "Improvised Act",
+      face_id: "improvised_act",
+      mana_cost: "{R}",
+      types: ["Sorcery"],
+      spell_program: Some((body: (steps: [
+        (id: "discard_one", bind: ["discarded"], kind: Perform(Discard(quantity: OptionalExact(1)))),
+        (id: "draw_if_discarded", kind: IfResult(
+          condition: DiscardOutcome(result: "discarded", outcome: ChosenToPay),
+          yes: (steps: [(id: "draw_cards", kind: Perform(Draw(count: 1)))]),
+          no: (),
+        )),
+      ]))),
+    ),
+  ],
+)
